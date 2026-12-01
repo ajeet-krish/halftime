@@ -196,3 +196,41 @@ Check 9 (responsive): real layout bug, first occurrence, not in hardening-backlo
 Root cause: `halftime/src/index.css:82` `.badges { display: flex; gap: 8px; }` has no `flex-wrap`, and the paste input is fixed at `width: 180px` (`halftime/src/ui/WalletChip.tsx:27`), so the badge row cannot shrink below min-content (232px wallet chip). At 390px viewport the row measures 390px starting at x=16, right edge 406, producing 16px of horizontal page scroll and clipping the USE button.
 Expected: `.badges` wraps (like `.topbar` at index.css:61) or the input shrinks; actual: scrollWidth 406 > 390.
 Suggested fix: add `flex-wrap: wrap` to `.badges` (and/or `min-width: 0` plus a flexible input width). Owner: frontend work, orchestrator to delegate.
+
+# Halftime Test Results
+
+Last updated: 2026-12-01
+
+## 2026-12-01 - Futures axis and fixture v2: Test Report
+
+Scope: new `describe("futures axis")` block in `src/domain/__tests__/grouping.test.ts` (9 tests) plus new `src/data/__tests__/fixtureV2.test.ts` (4 tests). Existing 57 tests untouched and still green.
+
+### Results
+
+| Test | Verdict | Notes |
+|------|---------|-------|
+| futures axis: two futures positions with one tournamentId share a single tournament bucket | PASS | 1 bucket, groups unaffected, summary 2/1/4/0 |
+| futures axis: a futures position with a missing tournamentId goes to unmatched | PASS | unmatched, not dropped |
+| futures axis: a futures position with an empty string tournamentId goes to unmatched | PASS | unmatched, not dropped |
+| futures axis: futures takes precedence: a futures position with a valid matchId joins the tournament bucket | PASS | documented precedence, match group holds only non futures rows |
+| futures axis: tournamentId is ignored for non futures positions | PASS | MATCH_RESULT with tournamentId stays in match group |
+| futures axis: tournament buckets are sorted by tournamentId ascending | PASS | inputs inserted out of order |
+| futures axis: tournament labels map known ids and fall back to the raw id | PASS | ucl/epl/golden_boot map, "ucl-2027" stays raw |
+| futures axis: does not mutate matches or positions on the futures path | PASS | structuredClone comparison |
+| futures axis: positionCount accounts for every input exactly once across all three buckets | PASS | invariants on mixed set of 6 |
+| slate fixture v2: all six positions carry a market question ending in a question mark | PASS | 6 rows, each ends with "?" |
+| slate fixture v2: all six positions declare marketType MATCH_RESULT | PASS | 6 rows |
+| slate fixture v2: all six positions carry a non empty resolvesWhen condition | PASS | 6 rows |
+| slate fixture v2: no position carries a tournamentId until futures ship | PASS | key absent on every row |
+
+### Coverage summary
+
+- Full suite: 5 files, 70 tests, all passing (`npx vitest run`).
+- New coverage: all 8 spec items for the futures grouping axis plus the raw `tournamentLabel` map behavior, and the schema v2 fixture contract (question, market type, resolution condition, no tournamentId).
+- `npx tsc -b`: exit 0 (strict type check clean, includes the new JSON fixture import).
+- `npx oxlint` on both changed test files: exit 0.
+- No invariant failures: no bug found in `src/domain/grouping.ts` or `src/data/source.ts`.
+
+### Failure analysis
+
+None. No open backlog matches.

@@ -42,3 +42,27 @@ Last updated: 2026-12-01
 
 - Context: user decision on 2026-12-01 after mixed indentation in the Vite scaffold.
 - Decision: 4 space indent for TS and TSX; Vite generated CSS and `main.tsx` left at defaults.
+
+## 8. Expansion wave approved
+
+- Context: the plan had cut discovery, and the solo build needed a second headline beyond match-grouped PnL.
+- Decision: add Match Story as the second headline (a sub-panel of the match card, deepening it rather than competing with it), restore discovery as a MUST deliverable (RFS point b), and adopt a strict cut order: manual entry, live adapters, win-prob chips, season depth, Golden Boot leaderboard.
+- Rationale: the expansion window is real and discovery was cut by plan, not by rules. Trade-offs: more surface area to test before Dec 8, so the cut order protects the demo if time runs short.
+
+## 9. Anchor program promoted to build slot
+
+- Context: decision 6 made Anchor upside-only behind a Dec 3 timebox; the user explicitly directed promotion on 2026-12-01.
+- Decision: build the minimal ChainHead Anchor program in Phase 5 with a hard Dec 6 cutoff. Memo provenance stays the primary record, Anchor is a verified second record, and the demo never depends on it.
+- Rationale: explicit user directive plus a cheap one-instruction program. Trade-offs: build time spent on a record the demo can run without, mitigated by the hard cutoff.
+
+## 10. Stats honesty
+
+- Context: live stats and xG sources from research pass 2 carry licensing and reliability caveats (ESPN undocumented, FotMob unofficial only for live xG).
+- Decision: fixture-modeled xG is the default and is labeled in-chart as "modeled xG, fixture data"; live stats come from the ESPN free API behind a toggle; no official-data or live-xG claims; win-probability is labeled implied price, not prediction.
+- Rationale: judges will run fixtures (Jupiter is US-blocked) and the rules ban official-data claims. Trade-offs: the default demo shows modeled rather than live numbers, so the toggle and labels must be obvious.
+
+## 11. Position import strategy
+
+- Context: judges on US IPs cannot reach the Jupiter positions endpoint, but real identities need real imports.
+- Decision: wallet auto-import via Jupiter is the primary path for real identities (US-blocked for judges, so fixtures stay the judging default); manual add-position is tertiary and visibly marked as manual.
+- Rationale: primary path demonstrates the real product; fixture default keeps judging reproducible. Trade-offs: manual entry is deprioritized and marked, so it gets the least polish.

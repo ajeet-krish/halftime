@@ -17,7 +17,7 @@ Last updated: 2026-12-01 (second pass: live stats, xG, season stats, prediction 
 - `/positions?ownerPubkey=` returns cost basis, MTM value, P&L fields. `GET /events/scores` is the venue-provided score source.
 
 ### Dispute statistics (plan claims FLAGGED)
-- PLAN claims: 3,005 UMA disputes / 2,666 markets Jan 1–Oct 2 2026; 33.5% flip rate (853/2,543).
+- PLAN claims: 3,005 UMA disputes / 2,666 markets Jan 1 to Oct 2 2026; 33.5% flip rate (853/2,543).
 - BullpenBrief (a cited source, fetched): 545 of 143,286 markets disputed = 0.38%; $100k+ markets 1.45%; politics 1.89%; sports 0.27%. CC BY data CSV available. Does NOT support 3,005 or 33.5%.
 - polym.uk: 13.9% of 432 resolved disputes flipped the proposal (measured 2026-07-10). GambleFiHub: 1.05% of 81,348 markets disputed (Oct 27 2026).
 - VERDICT: 33.5% flip rate = UNVERIFIED, conflicts with at least two independent measurements. Use 0.38% dispute rate and 13.9% flip rate, or re-derive from Polymarket gamma API `umaResolutionStatuses`.
@@ -36,7 +36,7 @@ Last updated: 2026-12-01 (second pass: live stats, xG, season stats, prediction 
 
 ### Fastest credible 3-day path
 - Anchor for the thin provenance program only; pm-AMM consumed via `@pm-amm/sdk` (no program writing).
-- Vite + React + TS strict + polling (15–30s); `@solana/kit` + `@solana/react`; avoid deprecated `@solana/react-hooks`, avoid Gill.
+- Vite + React + TS strict + polling (15 to 30s); `@solana/kit` + `@solana/react`; avoid deprecated `@solana/react-hooks`, avoid Gill.
 - No custom indexer: Jupiter API + fixture mode; OrbitFlare WS optional. Helius/Geyser/GT overkill.
 - LiteSVM for program tests; Solana MCP (`list_sections`, `get_documentation`, `Solana_Documentation_Search`) for API verification; `program_autofixer` on all Rust.
 - Actions/Blinks only for share cards and venue deep links.

@@ -87,7 +87,7 @@ export default function App() {
 
     const result = useMemo<GroupingResult>(() => {
         if (data === null) {
-            return { groups: [], unmatched: [] };
+            return { groups: [], tournamentGroups: [], unmatched: [] };
         }
         return groupPositions(data.matches, data.positions);
     }, [data]);

@@ -84,3 +84,32 @@ Scope: claimed fixes F1 to F7 plus new-issue scan. Source: working tree under ha
 Fix verification: F1 PASS (verify.ts:70 requests encoding "jsonParsed"; extraction covers parsed string 151-155, base64 136-149, value-tag tuples 173-183, programIdIndex via accountKeys 202-220, base58 fallback 89-124; request body pinned in verify.test.ts:367). F2 PASS (pinned signatures verify.ts:362-366 and 381-385; five-field binding 295-318). F3 PASS (verify.test.ts, 16 tests: 10 verifyLocal, 5 verifyOnchain, 1 base58 helper). F4 PASS (App.tsx:157-160). F5 PASS (verify.ts:330-338 "expected genesis" detail, chainLink reused at 340). F6 PASS (provenanceWriter.ts side-effect free; record-provenance.ts:28 unconditional main().catch, no environment guard). F7 PASS (explorer pseudo-check removed; VerifyCard renders explorerUrl as a link at 73-84; friendly error copy at 92; chainLink reused).
 
 Patterns for other agents: regression tests that pin the outgoing RPC request body are the durable defense against request-shape and decoder-shape mismatches; keep them whenever an HTTP boundary is introduced.
+
+---
+
+## 2026-12-01 - Phase 5a: schema v2 + futures grouping + drawer enrichment review
+
+Verdict: FAIL
+
+Scope: uncommitted working tree under halftime/ on HEAD 28ba24f0d3c6473a40048b671854229ffd79a2e5. tsc -b clean and vitest 70/70 run by delegated tester session (verbatim output captured; not re-run in review session).
+
+| Severity | File:Line | Issue | Fix |
+|----------|-----------|-------|-----|
+| Medium | docs/architecture.md:21, 25 | Precedence doc contradicts implementation: arch doc says "PROP falls back to tournament or Unmatched" and "Unmatched ... for positions with no match and no tournament", but grouping.ts:45-57 and grouping.test.ts:270-290 route every non-FUTURES row by match rules only, so a PROP with a tournamentId and no match is unmatched (HB-004 recurrence) | Restate architecture.md to match grouping.ts: FUTURES with non-empty tournamentId buckets by tournament even with a matchId; everything else follows match rules |
+| Medium | src/App.tsx:95-109, src/ui/MatchRail.tsx:99, 101 | Known gap, 5d integration point: totalPnl iterates groups + unmatched but not tournamentGroups, and MatchRail renders only groups + unmatched (its empty-slate check at 101 also misfires for a futures-only slate). Fixture has zero FUTURES rows today (fixtureV2.test.ts:53-57 pins this), so no live miscalculation, but the first futures row silently vanishes from both PnL total and UI | 5d must consume tournamentGroups in totalPnl, MatchRail, and the empty-slate condition |
+| Low | src/ui/PositionDrawer.tsx:95-98, 151-156 | showBetSection uses !== undefined so an empty-string marketQuestion renders a blank Question row | Treat empty or whitespace-only strings as absent |
+| Low | src/ui/PositionDrawer.tsx:169-174 | Max payout row is gated behind enrichment presence though it is always computable from sizeCents | Render the row unconditionally or document the gate |
+
+Passes: partition invariant preserved (grouping.ts:68-99 routes each position exactly once; grouping.test.ts:364-397 asserts exactly-once across all three buckets), FUTURES edges covered (missing and empty tournamentId to unmatched, precedence over matchId both directions, tournamentId ignored for non-FUTURES: grouping.test.ts:212-290), schema back-compat (optional fields source.ts:64-70; fixtureClient.ts:56-59 spread passthrough; legacy-shaped rows in makePosition flow through grouping and drawer unharmed), drawer condition logic correct for defined values (PositionDrawer.tsx:95-102, 148-176), TS strict clean (npx tsc --noEmit exit 0), conventions clean (4-space TS/TSX, zero em/en dashes in halftime/ and docs/ per ripgrep), tests meaningful not tautological (edge cases, non-mutation, legacy rows, exactly-once accounting).
+
+Patterns for other agents: when a domain module and an architecture doc both describe routing precedence, one sentence in the doc can outlive a rewrite of the module; diff doc claims against the rewritten function, not against the previous doc. HB-004 occurrences now 16. HB-013 occurrences now 5 (the Phase 5a delegation again asked for "4-space TS/TSX" conventions in a TypeScript review).
+
+### 2026-12-01 - Phase 5a re-review
+
+Re-review of the three Phase 5a fix items. Verdict: PASS (all three confirmed).
+
+| Item | Verdict | Evidence |
+|------|---------|----------|
+| architecture.md precedence restated | Fixed | docs/architecture.md:21, 25 match grouping.ts:68-99 exactly: FUTURES with non-empty tournamentId to tournament bucket first (even with matchId), FUTURES missing/empty tournamentId to Unmatched, non-FUTURES follow matchId rules only with tournamentId ignored and no tournament fallback |
+| Drawer blank-value handling | Fixed | PositionDrawer.tsx:60-61 nonBlank helper; applied at :98-100; blank question/resolvesWhen rows skipped (:152-169); "What you are betting on" section unconditional with Max payout always rendered (:150-176); showBetSection removed (0 grep hits in halftime/) |
+| 5d gap remains documented-only | Confirmed accepted state | App.tsx:95-109 totalPnl iterates groups + unmatched only; MatchRail.tsx:99 destructures groups + unmatched only; fixture slate-soccer-3matches.json has zero FUTURES rows (all 6 rows MATCH_RESULT). No half-fix; deferred to Phase 5d as agreed |

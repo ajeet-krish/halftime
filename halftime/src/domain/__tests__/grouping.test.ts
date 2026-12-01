@@ -31,6 +31,19 @@ function makePosition(marketId: string, matchId: string | null): Position {
     };
 }
 
+/** FUTURES position; pass a tournamentId of undefined or "" to hit the unmatched path. */
+function makeFuturesPosition(
+    marketId: string,
+    tournamentId: string | undefined,
+    matchId: string | null = null
+): Position {
+    return {
+        ...makePosition(marketId, matchId),
+        marketType: "FUTURES",
+        tournamentId,
+    };
+}
+
 describe("groupPositions", () => {
     test("six positions across three matches produce exactly three groups", () => {
         const matches = [
@@ -164,5 +177,222 @@ describe("groupPositions", () => {
         expect(summary.matchCount).toBe(2);
         expect(summary.unmatchedCount).toBe(2);
         expect(summary.positionCount).toBe(5);
+    });
+});
+
+describe("futures axis", () => {
+    test("two futures positions with one tournamentId share a single tournament bucket", () => {
+        const matches = [makeMatch("m-early", 1000), makeMatch("m-mid", 2000)];
+        const positions = [
+            makePosition("p1", "m-early"),
+            makePosition("p2", "m-mid"),
+            makeFuturesPosition("f1", "ucl-2027"),
+            makeFuturesPosition("f2", "ucl-2027"),
+        ];
+
+        const result = groupPositions(matches, positions);
+        const summary = groupingSummary(result);
+
+        expect(result.tournamentGroups).toHaveLength(1);
+        const bucket = result.tournamentGroups[0];
+        expect(bucket.tournamentId).toBe("ucl-2027");
+        expect(bucket.positions.map((position) => position.marketId)).toEqual(["f1", "f2"]);
+
+        // match groups are unaffected by the futures rows
+        expect(result.groups.map((group) => group.match.id)).toEqual(["m-early", "m-mid"]);
+        expect(result.groups.map((group) => group.positions.length)).toEqual([1, 1]);
+        expect(result.unmatched).toEqual([]);
+
+        expect(summary.matchCount).toBe(2);
+        expect(summary.tournamentCount).toBe(1);
+        expect(summary.positionCount).toBe(4);
+        expect(summary.unmatchedCount).toBe(0);
+    });
+
+    test("a futures position with a missing tournamentId goes to unmatched", () => {
+        const matches = [makeMatch("m-a", 1000)];
+        const positions = [
+            makePosition("p1", "m-a"),
+            makeFuturesPosition("f1", undefined),
+        ];
+
+        const result = groupPositions(matches, positions);
+        const summary = groupingSummary(result);
+
+        expect(result.tournamentGroups).toEqual([]);
+        expect(result.unmatched.map((position) => position.marketId)).toEqual(["f1"]);
+        expect(summary.tournamentCount).toBe(0);
+        expect(summary.unmatchedCount).toBe(1);
+        expect(summary.positionCount).toBe(2);
+    });
+
+    test("a futures position with an empty string tournamentId goes to unmatched", () => {
+        const matches = [makeMatch("m-a", 1000)];
+        const positions = [
+            makePosition("p1", "m-a"),
+            makeFuturesPosition("f1", ""),
+        ];
+
+        const result = groupPositions(matches, positions);
+        const summary = groupingSummary(result);
+
+        expect(result.tournamentGroups).toEqual([]);
+        expect(result.unmatched.map((position) => position.marketId)).toEqual(["f1"]);
+        expect(summary.tournamentCount).toBe(0);
+        expect(summary.unmatchedCount).toBe(1);
+        expect(summary.positionCount).toBe(2);
+    });
+
+    test("futures takes precedence: a futures position with a valid matchId joins the tournament bucket", () => {
+        const matches = [makeMatch("m-a", 1000), makeMatch("m-b", 2000)];
+        const positions = [
+            makePosition("p1", "m-a"),
+            makeFuturesPosition("f1", "epl", "m-a"),
+        ];
+
+        const result = groupPositions(matches, positions);
+        const summary = groupingSummary(result);
+
+        expect(result.tournamentGroups).toHaveLength(1);
+        expect(result.tournamentGroups[0].tournamentId).toBe("epl");
+        expect(result.tournamentGroups[0].positions.map((position) => position.marketId)).toEqual([
+            "f1",
+        ]);
+        // the match group exists but holds only the non futures position
+        expect(result.groups.map((group) => group.match.id)).toEqual(["m-a"]);
+        expect(result.groups[0].positions.map((position) => position.marketId)).toEqual(["p1"]);
+        expect(result.unmatched).toEqual([]);
+        expect(summary.matchCount).toBe(1);
+        expect(summary.tournamentCount).toBe(1);
+        expect(summary.positionCount).toBe(2);
+    });
+
+    test("tournamentId is ignored for non futures positions", () => {
+        const matches = [makeMatch("m-a", 1000)];
+        const positions = [
+            {
+                ...makePosition("p1", "m-a"),
+                marketType: "MATCH_RESULT" as const,
+                tournamentId: "ucl-2027",
+            },
+        ];
+
+        const result = groupPositions(matches, positions);
+        const summary = groupingSummary(result);
+
+        expect(result.tournamentGroups).toEqual([]);
+        expect(result.groups.map((group) => group.match.id)).toEqual(["m-a"]);
+        expect(result.groups[0].positions.map((position) => position.marketId)).toEqual(["p1"]);
+        expect(result.unmatched).toEqual([]);
+        expect(summary.tournamentCount).toBe(0);
+        expect(summary.matchCount).toBe(1);
+        expect(summary.positionCount).toBe(1);
+    });
+
+    test("tournament buckets are sorted by tournamentId ascending", () => {
+        const matches = [makeMatch("m-a", 1000)];
+        const positions = [
+            makePosition("p1", "m-a"),
+            // inserted deliberately out of tournamentId order
+            makeFuturesPosition("f1", "ucl-2027"),
+            makeFuturesPosition("f2", "epl-2026"),
+        ];
+
+        const result = groupPositions(matches, positions);
+
+        expect(result.tournamentGroups.map((group) => group.tournamentId)).toEqual([
+            "epl-2026",
+            "ucl-2027",
+        ]);
+        // the inputs keep their original order
+        expect(positions.map((position) => position.marketId)).toEqual(["p1", "f1", "f2"]);
+    });
+
+    test("tournament labels map known ids and fall back to the raw id", () => {
+        const matches = [makeMatch("m-a", 1000)];
+        const positions = [
+            makeFuturesPosition("f1", "ucl"),
+            makeFuturesPosition("f2", "epl"),
+            makeFuturesPosition("f3", "golden_boot"),
+            makeFuturesPosition("f4", "ucl-2027"),
+        ];
+
+        const result = groupPositions(matches, positions);
+
+        const labelById = new Map(
+            result.tournamentGroups.map((group) => [group.tournamentId, group.label])
+        );
+        expect(labelById.get("ucl")).toBe("Champions League");
+        expect(labelById.get("epl")).toBe("Premier League");
+        expect(labelById.get("golden_boot")).toBe("Golden Boot");
+        // unknown ids keep their raw form
+        expect(labelById.get("ucl-2027")).toBe("ucl-2027");
+    });
+
+    test("does not mutate matches or positions on the futures path", () => {
+        const matches = [makeMatch("m-b", 2000), makeMatch("m-a", 1000)];
+        const positions = [
+            makePosition("p1", "m-a"),
+            makeFuturesPosition("f1", "ucl-2027"),
+            makeFuturesPosition("f2", ""),
+            makeFuturesPosition("f3", undefined, "m-b"),
+            makePosition("p2", null),
+        ];
+        const matchesBefore = structuredClone(matches);
+        const positionsBefore = structuredClone(positions);
+
+        const result = groupPositions(matches, positions);
+
+        expect(matches).toEqual(matchesBefore);
+        expect(positions).toEqual(positionsBefore);
+        expect(matches.map((match) => match.id)).toEqual(["m-b", "m-a"]);
+        expect(positions.map((position) => position.marketId)).toEqual([
+            "p1",
+            "f1",
+            "f2",
+            "f3",
+            "p2",
+        ]);
+
+        const summary = groupingSummary(result);
+        expect(summary.matchCount).toBe(1);
+        expect(summary.tournamentCount).toBe(1);
+        expect(summary.unmatchedCount).toBe(3);
+        expect(summary.positionCount).toBe(5);
+    });
+
+    test("positionCount accounts for every input exactly once across all three buckets", () => {
+        const matches = [makeMatch("m-a", 1000), makeMatch("m-b", 2000)];
+        const positions = [
+            makePosition("p1", "m-a"),
+            makePosition("p2", "m-b"),
+            makePosition("p3", null),
+            makeFuturesPosition("f1", "ucl-2027"),
+            makeFuturesPosition("f2", "epl-2026"),
+            makeFuturesPosition("f3", undefined),
+        ];
+
+        const result = groupPositions(matches, positions);
+        const summary = groupingSummary(result);
+
+        const inGroups = result.groups.reduce((sum, group) => sum + group.positions.length, 0);
+        const inTournaments = result.tournamentGroups.reduce(
+            (sum, group) => sum + group.positions.length,
+            0
+        );
+
+        expect(inGroups + inTournaments + result.unmatched.length).toBe(positions.length);
+        expect(summary.positionCount).toBe(positions.length);
+        expect(summary.matchCount).toBe(2);
+        expect(summary.tournamentCount).toBe(2);
+        expect(summary.unmatchedCount).toBe(2);
+
+        // each input marketId appears in exactly one bucket
+        const bucketedIds = [
+            ...result.groups.flatMap((group) => group.positions.map((p) => p.marketId)),
+            ...result.tournamentGroups.flatMap((group) => group.positions.map((p) => p.marketId)),
+            ...result.unmatched.map((position) => position.marketId),
+        ].sort();
+        expect(bucketedIds).toEqual(positions.map((position) => position.marketId).sort());
     });
 });

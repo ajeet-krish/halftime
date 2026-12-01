@@ -1,5 +1,7 @@
 # Halftime: Game-Day Tracker for Soccer Prediction Markets
 
+**Live demo: https://halftime-kris-74da.vercel.app** (fixture mode, no wallet or API key needed; open "Verify record" in any position drawer to check the devnet provenance live)
+
 **The game-day cockpit for soccer prediction markets: one screen, grouped by match, with live PnL in exact cents and a "who resolves this and how" panel you can verify on chain.**
 
 Halftime is a read-only dashboard for the multi-match fan. On a Saturday afternoon you hold six open positions across three live matches, maybe on two venues, and no venue shows you the whole picture: each one shows its own slice, grouped by category, in pro-trader language. Halftime regroups everything under the matches you actually care about, puts the live score and your PnL on the same screen, and opens into a resolution panel that quotes the venue's own criteria verbatim and links to an on-chain record you can check yourself. It is for fans who think in matches, not tickers.
@@ -7,8 +9,6 @@ Halftime is a read-only dashboard for the multi-match fan. On a Saturday afterno
 What Halftime is not matters just as much. Halftime is not a venue: it holds no funds, runs no order book, matches no orders, and never signs a trade for you. It is not advice, not a recommendation, and not a claim about returns. The judging demo runs on a synthetic fixture slate with a visible badge, all provenance records are written on devnet with play money, and the wallet connection is display only.
 
 ## Screenshots
-
-Pending capture (the demo build is finishing; image paths below are final).
 
 ![Halftime cockpit overview with three match cards and the slate PnL ticker](screenshots/01-cockpit-overview.png)
 
@@ -33,7 +33,7 @@ Pending capture (the demo build is finishing; image paths below are final).
 
 ## Demo video
 
-Demo video pending: [YouTube link](https://www.youtube.com/watch?v=VIDEO_ID)
+Demo video pending: Loom link goes here (pitch, 3 minutes)
 
 ![Halftime demo video thumbnail](screenshots/demo-thumbnail.png)
 

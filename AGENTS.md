@@ -38,7 +38,8 @@ cargo test   # for programs/ once it exists
 | 1 | Contracts, integer cents money engine, fixtures, match grouping | Complete |
 | 2 | Cockpit UI (match rail, drawer, topbar, disclosure footer) | Complete |
 | 3 | Solana layer (memo provenance, verify, wallet), tests, review | Complete |
-| 4 | Screenshots, demo video, submission (deadline Dec 8 4pm ET) | In Progress |
+| 4 | Rebrand to Halftime, screenshots, GitHub, Vercel deploy | Complete |
+| 5 | Videos (Loom) and hackathon submission (deadline Dec 8 4pm ET) | In Progress |
 
 ## Deep Docs
 

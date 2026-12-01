@@ -113,3 +113,24 @@ Re-review of the three Phase 5a fix items. Verdict: PASS (all three confirmed).
 | architecture.md precedence restated | Fixed | docs/architecture.md:21, 25 match grouping.ts:68-99 exactly: FUTURES with non-empty tournamentId to tournament bucket first (even with matchId), FUTURES missing/empty tournamentId to Unmatched, non-FUTURES follow matchId rules only with tournamentId ignored and no tournament fallback |
 | Drawer blank-value handling | Fixed | PositionDrawer.tsx:60-61 nonBlank helper; applied at :98-100; blank question/resolvesWhen rows skipped (:152-169); "What you are betting on" section unconditional with Max payout always rendered (:150-176); showBetSection removed (0 grep hits in halftime/) |
 | 5d gap remains documented-only | Confirmed accepted state | App.tsx:95-109 totalPnl iterates groups + unmatched only; MatchRail.tsx:99 destructures groups + unmatched only; fixture slate-soccer-3matches.json has zero FUTURES rows (all 6 rows MATCH_RESULT). No half-fix; deferred to Phase 5d as agreed |
+
+## 2026-12-01 - Phase 5b: StatsSource + Match Story xG deep dive review
+
+Verdict: PASS
+
+Scope: uncommitted working tree under halftime/ on HEAD 97bd9c2. tsc clean, 111/111 vitest, vite build, and 11/11 site pass are orchestrator-reported and were not spot-verified (review session has no shell). Source reads were spot-verified directly; integer math was spot-verified by running the transcribed algorithms in a JS runtime (9/9 formatScaledXg vectors including negatives and truncation, xgSharePct, yMaxScaledFor).
+
+Residual findings (not blocking):
+
+| Severity | File:Line | Issue | Fix |
+|----------|-----------|-------|-----|
+| Low | src/data/fixtureStatsClient.ts:73-101, 165 | Load validation checks top-level shapes only; TeamStats and XgPoint field types are unvalidated, so a malformed bundled entry would pass load and throw in render (BigInt at MatchStory.tsx:52) outside the App.tsx:88 stats catch and crash the app (no error boundary) | Validate scaled strings as /^-?[0-9]+$/ in describeEntryProblem or add a render error boundary |
+| Low | src/index.css:697-705 | Dead rule .xg-team-key .dot; XgChart.tsx:331-361 renders inline styled aria-hidden spans instead (dead-selector pattern from the Phase 2 review) | Use the class in XgChart or delete the rule |
+| Low | src/ui/MatchRail.tsx:161-172 | Toggle carries aria-expanded but no aria-controls, and the MatchStory panel has no id to reference | Add id on the panel and aria-controls on the button |
+| Low | src/data/__tests__/fixtureStats.test.ts:169-178 | GOAL event count vs slate scoreline asserted in total only; per-team split (events grouped by team vs score.a and score.b) is untested | Assert per-team goal counts |
+| Info | src/data/statsSource.ts:33 | Contract field XgEvent.minuteLabel is never rendered (XgChart shows event.label) nor tested | Drop from the contract or render it |
+| Info | src/ui/MatchStory.tsx:36-38 | xgSharePct integer truncation makes bar widths sum to 99.99 in asymmetric cases (19200 vs 7300) | Cosmetic; give the rounding remainder to home if exact 100 is wanted |
+
+Passes: integer math discipline (formatScaledXg BigInt only, statsSource.ts:74-83; possession BigInt, MatchStory.tsx:52-53; all display values stay on formatScaledXg), geometry-only Number() conversions documented (XgChart.tsx:46-53 scaledToNumberForPixels; MatchStory.tsx:11-14, 23-27, 54-55), series and label consistency (team A maps to home series at XgChart.tsx:265 and MatchStory.tsx:68-69, finals equal xgScaled per fixtureStats.test.ts:112-123, GOAL totals match scoreline per fixtureStats.test.ts:169-178), stats failure never breaks cockpit load (App.tsx:77-92 nested try/catch, silent empty map, loadError untouched), TS strict no any (grep clean except pre-existing main.tsx:6 scaffold), hooks rules (MatchRail.tsx:105 useState before the early return at 107), a11y (aria-expanded MatchRail.tsx:164, role img plus aria-label with sourceLabel XgChart.tsx:169-170, empty states XgChart.tsx:163 and MatchStory.tsx:45), CSS class resolution (all used classes defined at index.css:565-712 and 759-780), conventions (4-space TS/TSX, zero em or en dashes per ripgrep), honesty labels ("modeled xG, fixture data" in all three fixture sourceLabels at stats-soccer-3matches.json:38, 72, 102, chart caption XgChart.tsx:363, aria-label XgChart.tsx:170, pinned by fixtureStats.test.ts:206-214 and XgChart.test.tsx:47-49), tests meaningful (non-mutation, monotonicity, cross-fixture checks, truncation semantics, error path).
+
+Patterns for other agents: bundle-shipped fixture data that is parsed with BigInt at render time needs field-level validation at load or an error boundary, because the best-effort load try/catch cannot catch render throws. HB-013 occurrences now 6 (the Phase 5b delegation again asked for "4-space TS/TSX" conventions in a TypeScript review; incremented in hardening-backlog.md).

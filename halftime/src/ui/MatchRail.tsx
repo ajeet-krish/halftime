@@ -1,12 +1,17 @@
+import { useState } from "react";
 import type { GroupingResult } from "../domain/grouping";
 import type { Match, Position } from "../data/source";
+import type { MatchStats } from "../data/statsSource";
 import { parse_scaled, pnl_cents, format_cents_signed } from "../domain/money";
+import { MatchStory } from "./MatchStory";
 
 interface MatchRailProps {
     /** One group per match that holds positions, plus positions with no match. */
     result: GroupingResult;
     /** Opens the drawer for the selected position. */
     onSelectPosition: (position: Position) => void;
+    /** Per match stats feed powering the expanded story panel. */
+    statsByMatch?: Record<string, MatchStats | null>;
 }
 
 interface PositionRowProps {
@@ -95,8 +100,9 @@ function PositionRow({ position, onSelectPosition }: PositionRowProps) {
  * Cockpit rail: a live score strip, one card per match with its positions as
  * nested rows, then the unmatched bucket. Empty slate renders a single notice.
  */
-export function MatchRail({ result, onSelectPosition }: MatchRailProps) {
+export function MatchRail({ result, onSelectPosition, statsByMatch }: MatchRailProps) {
     const { groups, unmatched } = result;
+    const [expandedMatchId, setExpandedMatchId] = useState<string | null>(null);
 
     if (groups.length === 0 && unmatched.length === 0) {
         return <div className="empty-state">No open positions on this slate.</div>;
@@ -152,6 +158,18 @@ export function MatchRail({ result, onSelectPosition }: MatchRailProps) {
                                     <span>{statusText(match)}</span>
                                 )}
                                 <span className={sumClass}>{format_cents_signed(sum)}</span>
+                                <button
+                                    type="button"
+                                    className="match-story-toggle"
+                                    aria-expanded={expandedMatchId === match.id}
+                                    onClick={() =>
+                                        setExpandedMatchId(
+                                            expandedMatchId === match.id ? null : match.id
+                                        )
+                                    }
+                                >
+                                    {expandedMatchId === match.id ? "Hide stats" : "Match stats"}
+                                </button>
                             </div>
                         </div>
                         {positions.map((position, index) => (
@@ -161,6 +179,13 @@ export function MatchRail({ result, onSelectPosition }: MatchRailProps) {
                                 onSelectPosition={onSelectPosition}
                             />
                         ))}
+                        {expandedMatchId === match.id && (
+                            <MatchStory
+                                stats={(statsByMatch ?? {})[match.id] ?? null}
+                                homeLabel={match.teamA}
+                                awayLabel={match.teamB}
+                            />
+                        )}
                     </section>
                 );
             })}

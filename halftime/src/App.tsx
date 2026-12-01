@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 
 import proofJson from "../fixtures/provenance-proof.json";
 import { FixtureClient, loadDefaultFixture } from "./data/fixtureClient";
+import { loadDefaultFixtureStats } from "./data/fixtureStatsClient";
 import type { Match, Position, ProvenanceRecord } from "./data/source";
+import type { MatchStats } from "./data/statsSource";
 import { groupPositions } from "./domain/grouping";
 import type { GroupingResult } from "./domain/grouping";
 import { pnl_cents, parse_scaled } from "./domain/money";
@@ -47,6 +49,9 @@ export default function App() {
     const [data, setData] = useState<SlateData | null>(null);
     const [selected, setSelected] = useState<Position | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
+    const [statsByMatch, setStatsByMatch] = useState<
+        Record<string, MatchStats | null>
+    >({});
 
     useEffect(() => {
         let cancelled = false;
@@ -68,6 +73,23 @@ export default function App() {
                     return;
                 }
                 setData({ matches, positions, provenance });
+
+                try {
+                    const statsClient = await loadDefaultFixtureStats();
+                    const entries = await Promise.all(
+                        matches.map(
+                            async (m) =>
+                                [m.id, await statsClient.getMatchStats(m.id)] as const,
+                        ),
+                    );
+                    if (!cancelled) {
+                        setStatsByMatch(Object.fromEntries(entries));
+                    }
+                } catch {
+                    if (!cancelled) {
+                        setStatsByMatch({});
+                    }
+                }
             } catch (error) {
                 if (cancelled) {
                     return;
@@ -167,7 +189,11 @@ export default function App() {
                     fixtureLabel={source.getLabel()}
                     totalPnlCents={totalPnl}
                 />
-                <MatchRail result={result} onSelectPosition={setSelected} />
+                <MatchRail
+                    result={result}
+                    onSelectPosition={setSelected}
+                    statsByMatch={statsByMatch}
+                />
                 <DisclosureFooter
                     fixtureLabel={source.getLabel()}
                     isFixture={source.mode === "fixture"}

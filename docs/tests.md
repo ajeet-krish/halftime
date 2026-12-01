@@ -234,3 +234,68 @@ Scope: new `describe("futures axis")` block in `src/domain/__tests__/grouping.te
 ### Failure analysis
 
 None. No open backlog matches.
+
+## 2026-12-01 - Stats fixture and XgChart: Test Report
+
+Test files added (no src changes):
+
+- `halftime/src/data/__tests__/fixtureStats.test.ts` (38 tests)
+- `halftime/src/ui/__tests__/XgChart.test.tsx` (3 tests)
+
+Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). HEAD 97bd9c2; source blobs: statsSource.ts 0a1ab28, fixtureStatsClient.ts b291e39, XgChart.tsx 899f5b1, stats fixture a6d8bcd, slate fixture 977d80e.
+
+### Results
+
+| Test | Verdict | Notes |
+|------|---------|-------|
+| loadDefaultFixtureStats resolves with a non empty label and fixture mode | PASS | mode "fixture", label trimmed length > 0 |
+| fixture carries exactly three stats entries with the slate match ids | PASS | raw stats length 3, ids match, all three resolve via getMatchStats |
+| getMatchStats returns a copy: mutating one result does not affect a second call | PASS | mutated shots, xgScaled, series push, point value, events; second call intact |
+| getMatchStats unknown match id returns null | PASS | "match-nope-xxx" and "" both null |
+| series invariants: A and B start at minute 0 with value 0 (3 ids) | PASS | toEqual {minute: 0, valueScaled: "0"} |
+| series invariants: values monotone non decreasing by BigInt compare (3 ids) | PASS | BigInt(curr) >= BigInt(prev) on every adjacent pair, both series |
+| series invariants: last series value equals team xgScaled total (3 ids) | PASS | A ends home.xgScaled, B ends away.xgScaled |
+| series invariants: every minute integer >= 0 and non decreasing (3 ids) | PASS | Number.isInteger plus order check on both series |
+| cross check: possession home + away === 10000n (3 ids) | PASS | bigint sum exact |
+| cross check: shots on target never exceed shots (3 ids) | PASS | home and away both |
+| cross check: GOAL event count matches slate scoreline (3 ids) | PASS | ars-che 2, liv-bri 2, mci-new 0 |
+| cross check: PERIOD events only when series reaches minute 45 (3 ids) | PASS | two matches have PERIOD at 45 with final minute >= 45; mci-new final minute 12 has none |
+| cross check: sourceLabel is "modeled xG, fixture data" (3 ids) | PASS | exact string |
+| formatScaledXg: 0 -> 0.00, 19200 -> 1.92, 10000 -> 1.00, 500 -> 0.05, 12345 -> 1.23 | PASS | 5 table cases |
+| formatScaledXg truncation cases 12345 -> 1.23, 12999 -> 1.29, 9999 -> 0.99 | PASS | integer division proven (12345 / 100 = 123) |
+| formatScaledXg throws on "abc" | PASS | BigInt SyntaxError |
+| XgChart team key shows both teams with formatted finals, caption shows sourceLabel | PASS | "Arsenal 1.92", "Chelsea 0.73", caption p tag exact |
+| XgChart svg carries role img with aria label naming both teams | PASS | svg tag has role="img" plus both team names |
+| XgChart empty series render the fallback text and no svg | PASS | "No xG data for this match." present, "<svg" absent |
+
+### Evidence Artifacts
+
+| Artifact Type | Command / Capture Method | Result Summary | Source SHA |
+|---------------|--------------------------|----------------|------------|
+| Full suite | `npx vitest run` in halftime/ | Test Files 7 passed (7), Tests 111 passed (111) | 97bd9c2 |
+| Full suite verbose | `npx vitest run --reporter=verbose` in halftime/ | 41 new tests all pass, 111 total | 97bd9c2 |
+| Type check | `npx tsc -b --force` in halftime/ | tsc exit 0 | 97bd9c2 |
+| Lint of new files | `npx oxlint src/data/__tests__/fixtureStats.test.ts src/ui/__tests__/XgChart.test.tsx` | oxlint exit 0 | 97bd9c2 |
+| Invariant: possession conservation | home.possessionScaled + away.possessionScaled === 10000n for all 3 matches | PASS (3 tests) | a6d8bcd |
+| Invariant: xG series conservation | last cumulative point equals the team xgScaled total, both teams, all 3 matches | PASS (3 tests) | a6d8bcd |
+| Invariant: scoreline consistency | GOAL event count equals slate score.a + score.b (2, 2, 0) | PASS (3 tests) | a6d8bcd / 977d80e |
+| Invariant: fixture copy isolation | mutating a returned MatchStats does not change the next getMatchStats result | PASS (1 test) | b291e39 |
+
+### Coverage Summary
+
+- loadDefaultFixtureStats: resolve, label, mode, exactly 3 entries, slate id match, plus the structural validation path already exercised by the loader itself.
+- getMatchStats: defensive copy across home, away, series points, and events; null for unknown and empty ids.
+- Series invariants per entry (4 invariants x 3 matches): zero origin, BigInt monotonicity, final value equals team xG total, integer non negative ordered minutes.
+- Cross checks per entry (5 x 3): possession sum 10000, shots on target <= shots, GOAL count vs slate scoreline, PERIOD only at final minute >= 45, sourceLabel exact.
+- formatScaledXg: 5 pinned cases, 3 truncation cases, 1 SyntaxError throw case.
+- XgChart: real component rendered via react-dom/server (no jsdom or testing library in this project, so DOM query APIs are unavailable): team key finals, caption sourceLabel, GOAL and PERIOD labels, svg role img aria label, empty state fallback with no svg.
+- Not covered: live ESPN stats adapter (does not exist yet), interactive or layout behavior of XgChart (needs a browser, covered by the Playwright site pass), CHANCE event rendering.
+
+### Failure Analysis
+
+None. All 111 tests pass (41 new plus 70 prior). No src bug found: the fixture client, stats contract, and XgChart match the spec.
+
+### Notes for Other Agents
+
+- Observation (low, not a failure): `formatScaledXg("")` returns "0.00" instead of throwing, because `BigInt("")` is 0n. Only "abc" was in scope and it throws correctly. If empty string input ever reaches the formatter from a live adapter, consider an explicit guard.
+- XgChart tests render to a string with `renderToStaticMarkup`; if a DOM based test environment (jsdom + testing library) is added later, these can be migrated to element queries, but the current form needs zero new dependencies.

@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "label": "fixture data: modeled match stats and xG, not live",
+  "stats": [
+    {
+      "matchId": "match-ars-che",
+      "home": { "possessionScaled": "5800", "shots": 12, "shotsOnTarget": 5, "corners": 6, "fouls": 8, "xgScaled": "19200" },
+      "away": { "possessionScaled": "4200", "shots": 8, "shotsOnTarget": 3, "corners": 3, "fouls": 11, "xgScaled": "11400" },
+      "xgSeries": {
+        "A": [
+          { "minute": 0, "valueScaled": "0" },
+          { "minute": 6, "valueScaled": "800" },
+          { "minute": 14, "valueScaled": "2400" },
+          { "minute": 23, "valueScaled": "6400" },
+          { "minute": 33, "valueScaled": "8100" },
+          { "minute": 45, "valueScaled": "9200" },
+          { "minute": 59, "valueScaled": "13400" },
+          { "minute": 67, "valueScaled": "19200" }
+        ],
+        "B": [
+          { "minute": 0, "valueScaled": "0" },
+          { "minute": 9, "valueScaled": "1500" },
+          { "minute": 28, "valueScaled": "3200" },
+          { "minute": 41, "valueScaled": "5100" },
+          { "minute": 51, "valueScaled": "7300" },
+          { "minute": 60, "valueScaled": "9600" },
+          { "minute": 67, "valueScaled": "11400" }
+        ]
+      },
+      "events": [
+        { "minute": 23, "minuteLabel": "23'", "team": "A", "kind": "GOAL", "label": "Saka" },
+        { "minute": 14, "minuteLabel": "14'", "team": "A", "kind": "CHANCE", "label": "Havertz" },
+        { "minute": 41, "minuteLabel": "41'", "team": "B", "kind": "CHANCE", "label": "Jackson" },
+        { "minute": 45, "minuteLabel": "45'", "team": "A", "kind": "PERIOD", "label": "Half time" },
+        { "minute": 51, "minuteLabel": "51'", "team": "B", "kind": "GOAL", "label": "Palmer" },
+        { "minute": 59, "minuteLabel": "59'", "team": "A", "kind": "CHANCE", "label": "Martinelli" }
+      ],
+      "sourceLabel": "modeled xG, fixture data",
+      "lastUpdatedTs": 1772890800000
+    },
+    {
+      "matchId": "match-liv-bri",
+      "home": { "possessionScaled": "6100", "shots": 14, "shotsOnTarget": 6, "corners": 7, "fouls": 6, "xgScaled": "22600" },
+      "away": { "possessionScaled": "3900", "shots": 6, "shotsOnTarget": 2, "corners": 2, "fouls": 9, "xgScaled": "6400" },
+      "xgSeries": {
+        "A": [
+          { "minute": 0, "valueScaled": "0" },
+          { "minute": 7, "valueScaled": "1100" },
+          { "minute": 12, "valueScaled": "5600" },
+          { "minute": 24, "valueScaled": "8900" },
+          { "minute": 38, "valueScaled": "12400" },
+          { "minute": 45, "valueScaled": "13800" },
+          { "minute": 47, "valueScaled": "17200" },
+          { "minute": 54, "valueScaled": "22600" }
+        ],
+        "B": [
+          { "minute": 0, "valueScaled": "0" },
+          { "minute": 10, "valueScaled": "900" },
+          { "minute": 22, "valueScaled": "2300" },
+          { "minute": 36, "valueScaled": "3700" },
+          { "minute": 45, "valueScaled": "4600" },
+          { "minute": 54, "valueScaled": "6400" }
+        ]
+      },
+      "events": [
+        { "minute": 12, "minuteLabel": "12'", "team": "A", "kind": "GOAL", "label": "Salah" },
+        { "minute": 24, "minuteLabel": "24'", "team": "A", "kind": "CHANCE", "label": "Nunez" },
+        { "minute": 36, "minuteLabel": "36'", "team": "B", "kind": "CHANCE", "label": "Ferguson" },
+        { "minute": 45, "minuteLabel": "45'", "team": "A", "kind": "PERIOD", "label": "Half time" },
+        { "minute": 47, "minuteLabel": "47'", "team": "A", "kind": "GOAL", "label": "Gakpo" }
+      ],
+      "sourceLabel": "modeled xG, fixture data",
+      "lastUpdatedTs": 1772899200000
+    },
+    {
+      "matchId": "match-mci-new",
+      "home": { "possessionScaled": "6700", "shots": 4, "shotsOnTarget": 1, "corners": 2, "fouls": 2, "xgScaled": "5200" },
+      "away": { "possessionScaled": "3300", "shots": 1, "shotsOnTarget": 0, "corners": 0, "fouls": 3, "xgScaled": "1100" },
+      "xgSeries": {
+        "A": [
+          { "minute": 0, "valueScaled": "0" },
+          { "minute": 3, "valueScaled": "400" },
+          { "minute": 5, "valueScaled": "1100" },
+          { "minute": 7, "valueScaled": "1900" },
+          { "minute": 10, "valueScaled": "3400" },
+          { "minute": 12, "valueScaled": "5200" }
+        ],
+        "B": [
+          { "minute": 0, "valueScaled": "0" },
+          { "minute": 2, "valueScaled": "150" },
+          { "minute": 4, "valueScaled": "450" },
+          { "minute": 6, "valueScaled": "700" },
+          { "minute": 9, "valueScaled": "900" },
+          { "minute": 12, "valueScaled": "1100" }
+        ]
+      },
+      "events": [
+        { "minute": 5, "minuteLabel": "5'", "team": "A", "kind": "CHANCE", "label": "Haaland" },
+        { "minute": 9, "minuteLabel": "9'", "team": "B", "kind": "CHANCE", "label": "Isak" },
+        { "minute": 10, "minuteLabel": "10'", "team": "A", "kind": "CHANCE", "label": "Foden" }
+      ],
+      "sourceLabel": "modeled xG, fixture data",
+      "lastUpdatedTs": 1772890580000
+    }
+  ]
+}

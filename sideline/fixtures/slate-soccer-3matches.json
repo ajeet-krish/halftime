@@ -116,8 +116,8 @@
       "disputeSignal": null
     },
     {
-      "marketId": "mkt-ovr-total-1",
-      "matchId": null,
+      "marketId": "mkt-mci-new-1",
+      "matchId": "match-mci-new",
       "eventPubkey": "8Ba3NtV6kQmR2xWdF7pLcY9gHu4ZjEs5Tn",
       "side": "YES",
       "sizeCents": "9000",
@@ -125,7 +125,7 @@
       "markPriceScaled": "5200",
       "venue": "kalshi",
       "resolutionAuthority": "Venue admin",
-      "criteriaText": "This market resolves to Yes if total goals scored across the listed Premier League matches exceed the stated threshold by the end of the match day, per the official competition feed. Results are graded once every listed match has finished.",
+      "criteriaText": "This market resolves to Yes if Manchester City wins the match scheduled for the listed date, per the official result reported by the venue.",
       "disputeSignal": null
     }
   ],

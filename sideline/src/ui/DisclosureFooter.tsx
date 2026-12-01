@@ -9,7 +9,7 @@ function DisclosureFooter({ fixtureLabel, isFixture }: DisclosureFooterProps) {
             <p>
                 <strong>Devnet play money.</strong> Sideline is a read-only cockpit. It never holds funds, never signs trades, and is not a venue.
                 {isFixture
-                    ? ` Scores and positions shown are fixture data: ${fixtureLabel}.`
+                    ? ` Scores and positions shown are ${fixtureLabel}.`
                     : ' Scores are venue-provided via the Jupiter Prediction API.'}
             </p>
             <p>

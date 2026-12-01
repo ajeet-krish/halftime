@@ -10,19 +10,19 @@ What Sideline is not matters just as much. Sideline is not a venue: it holds no 
 
 Pending capture (the demo build is finishing; image paths below are final).
 
-![Sideline cockpit overview with three match cards and the slate PnL ticker](screenshots/cockpit-overview.png)
+![Sideline cockpit overview with three match cards and the slate PnL ticker](screenshots/01-cockpit-overview.png)
 
-![Match card with the live score bug and three nested position rows showing PnL](screenshots/match-card.png)
+![Match card with the live score bug and three nested position rows showing PnL](screenshots/02-match-card.png)
 
-![Position drawer open with PnL detail, resolution authority chip, verbatim criteria quote, and dispute badge](screenshots/position-drawer.png)
+![Position drawer open with PnL detail, resolution authority chip, verbatim criteria quote, and dispute badge](screenshots/03-position-drawer.png)
 
-![On-chain verify card showing a PASS check ledger and a Solana explorer link](screenshots/verify-card.png)
+![On-chain verify card showing a PASS check ledger and a Solana explorer link](screenshots/04-verify-card.png)
 
-![Wallet chip in the topbar showing a truncated address with the paste-a-public-key fallback](screenshots/wallet-chip.png)
+![Wallet chip in the topbar showing a truncated address with the paste-a-public-key fallback](screenshots/05-wallet-chip.png)
 
-![Disclosure footer with data source labels, fixture notice, and play money disclosure](screenshots/disclosure-footer.png)
+![Disclosure footer with data source labels, fixture notice, and play money disclosure](screenshots/06-disclosure-footer.png)
 
-![Topbar fixture badge indicating the demo is running on recorded data](screenshots/fixture-badge.png)
+![Topbar fixture badge indicating the demo is running on recorded data](screenshots/07-fixture-badge.png)
 
 ## Primary Features
 
@@ -45,7 +45,7 @@ Open the app and you land on one screen: a topbar with the slate PnL ticker, the
 
 The slate PnL in the topbar is the sum of every nested position, recomputed from integer cents with bigint math, so no floating point error creeps into what you see. When a mark updates, the score and the PnL move together on the same screen.
 
-![Match rail with three match cards, six nested positions, and slate PnL ticker](screenshots/cockpit-overview.png)
+![Match rail with three match cards, six nested positions, and slate PnL ticker](screenshots/01-cockpit-overview.png)
 
 ### Match card with nested positions
 
@@ -53,7 +53,7 @@ Each match card carries the score bug at the top and one row per position: side,
 
 Positions never get dropped. The grouping engine assigns each position to a match by event id with a title fallback, and anything unmatched shows up in the explicit bucket with its own summary count.
 
-![Match card with score bug and nested position rows](screenshots/match-card.png)
+![Match card with score bug and nested position rows](screenshots/02-match-card.png)
 
 ### Position drawer: resolution transparency
 
@@ -61,7 +61,7 @@ Tap a position row and the drawer shows the money detail (entry, mark, PnL in ce
 
 Where a provenance record exists, the drawer links it and offers one-click verify. Sideline quotes criteria, it does not interpret them, and it never claims an outcome the venue has not settled.
 
-![Position drawer with PnL detail, authority chip, verbatim criteria, and dispute badge](screenshots/position-drawer.png)
+![Position drawer with PnL detail, authority chip, verbatim criteria, and dispute badge](screenshots/03-position-drawer.png)
 
 ### On-chain verify card
 
@@ -69,25 +69,25 @@ The verify card runs the check in front of you and shows a PASS/FAIL ledger: can
 
 Trust comes from reproducibility, not assertion: nothing is hard-coded as "verified". If any single line fails, the card shows FAIL with the reason.
 
-![Verify card with PASS ledger and explorer link](screenshots/verify-card.png)
+![Verify card with PASS ledger and explorer link](screenshots/04-verify-card.png)
 
 ### Wallet chip and paste fallback
 
 The topbar wallet chip connects a wallet in read-only mode or accepts a pasted public key, then displays a truncated address so you can see which account you are inspecting. The app never requests a signature and never constructs a trade. If no wallet extension is present (a common judge laptop situation), the paste-a-public-key fallback still shows the full cockpit.
 
-![Wallet chip with truncated address and paste fallback](screenshots/wallet-chip.png)
+![Wallet chip with truncated address and paste fallback](screenshots/05-wallet-chip.png)
 
 ### Disclosure footer
 
 A footer is always on screen with the data source label (fixture or live), the play-money notice, the soccer-only data rights scope, and the plain statement that Sideline is not a venue and not advice. It is deliberately boring and deliberately permanent.
 
-![Disclosure footer with honesty signals](screenshots/disclosure-footer.png)
+![Disclosure footer with honesty signals](screenshots/06-disclosure-footer.png)
 
 ### Fixture badge
 
 The judging demo runs on a synthetic Saturday slate (3 matches, 6 positions, one resolved market) with zero network calls, so it works on a hostile conference network. The topbar carries a visible "fixture data" badge whenever fixtures are active, and live mode (Jupiter Prediction API, which needs an API key and blocks US IPs) is a bonus with automatic fallback, never a demo dependency.
 
-![Topbar fixture badge](screenshots/fixture-badge.png)
+![Topbar fixture badge](screenshots/07-fixture-badge.png)
 
 ## Use of Solana
 

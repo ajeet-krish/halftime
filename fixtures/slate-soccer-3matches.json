@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "label": "fixture data: synthetic Saturday soccer slate, not live",
+  "captured_at_ts": 1765000000000,
+  "matches": [
+    {
+      "id": "match-ars-che",
+      "competition": "Premier League",
+      "teamA": "Arsenal",
+      "teamB": "Chelsea",
+      "kickoffTs": 1772886600000,
+      "status": "LIVE",
+      "score": {
+        "a": 1,
+        "b": 1,
+        "clockLabel": "67'",
+        "sourceLabel": "fixture",
+        "lastUpdatedTs": 1772890800000
+      }
+    },
+    {
+      "id": "match-liv-bri",
+      "competition": "Premier League",
+      "teamA": "Liverpool",
+      "teamB": "Brighton",
+      "kickoffTs": 1772895600000,
+      "status": "LIVE",
+      "score": {
+        "a": 2,
+        "b": 0,
+        "clockLabel": "54'",
+        "sourceLabel": "fixture",
+        "lastUpdatedTs": 1772899200000
+      }
+    },
+    {
+      "id": "match-mci-new",
+      "competition": "Premier League",
+      "teamA": "Manchester City",
+      "teamB": "Newcastle",
+      "kickoffTs": 1772904600000,
+      "status": "LIVE",
+      "score": {
+        "a": 0,
+        "b": 0,
+        "clockLabel": "12'",
+        "sourceLabel": "fixture",
+        "lastUpdatedTs": 1772905800000
+      }
+    }
+  ],
+  "positions": [
+    {
+      "marketId": "mkt-ars-che-1",
+      "matchId": "match-ars-che",
+      "eventPubkey": "7kQm2xWvB5nHd9RjTfYc3LpSa8EgUz4VrN6iXw",
+      "side": "YES",
+      "sizeCents": "2500",
+      "entryPriceScaled": "3400",
+      "markPriceScaled": "7100",
+      "venue": "polymarket",
+      "resolutionAuthority": "Uma oracle",
+      "criteriaText": "This market resolves to Yes if Arsenal wins the match scheduled for the listed date, per the official result reported by the venue.",
+      "disputeSignal": null
+    },
+    {
+      "marketId": "mkt-ars-che-2",
+      "matchId": "match-ars-che",
+      "eventPubkey": "3FhGdR8mKpW2vQyNs7TbXa9LcJ5eZu4HnV6kRw",
+      "side": "NO",
+      "sizeCents": "5000",
+      "entryPriceScaled": "6200",
+      "markPriceScaled": "5400",
+      "venue": "kalshi",
+      "resolutionAuthority": "Venue admin",
+      "criteriaText": "This market resolves to Yes if the match ends in a draw after regulation time, using the score recorded by the official competition feed.",
+      "disputeSignal": null
+    },
+    {
+      "marketId": "mkt-ars-che-3",
+      "matchId": "match-ars-che",
+      "eventPubkey": "9XzP4tWqNc7VbMhLk2RfDgS5yUaEj3HnQp6Zo",
+      "side": "YES",
+      "sizeCents": "1000",
+      "entryPriceScaled": "5600",
+      "markPriceScaled": "3200",
+      "venue": "polymarket",
+      "resolutionAuthority": "Uma oracle",
+      "criteriaText": "This market resolves to Yes if at least three goals are scored in the match, counting regulation time only, per the official match report.",
+      "disputeSignal": true
+    },
+    {
+      "marketId": "mkt-liv-bri-1",
+      "matchId": "match-liv-bri",
+      "eventPubkey": "5Nm8RjT2vKdWpLcXhY7gFb4aZs9UqE6nHr",
+      "side": "YES",
+      "sizeCents": "4000",
+      "entryPriceScaled": "7800",
+      "markPriceScaled": "8200",
+      "venue": "kalshi",
+      "resolutionAuthority": "Venue admin",
+      "criteriaText": "This market resolves to Yes if Liverpool wins the match scheduled for the listed date, per the official result reported by the venue.",
+      "disputeSignal": null
+    },
+    {
+      "marketId": "mkt-liv-bri-2",
+      "matchId": "match-liv-bri",
+      "eventPubkey": "2Qw7KmVnB4xTz8RjP5dLc9HgYa3Uf6SeN",
+      "side": "NO",
+      "sizeCents": "1250",
+      "entryPriceScaled": "3500",
+      "markPriceScaled": "3800",
+      "venue": "polymarket",
+      "resolutionAuthority": "Uma oracle",
+      "criteriaText": "This market resolves to Yes if Brighton keeps a clean sheet in the match, using the final score published by the official competition feed.",
+      "disputeSignal": null
+    },
+    {
+      "marketId": "mkt-mci-new-1",
+      "matchId": "match-mci-new",
+      "eventPubkey": "8Ba3NtV6kQmR2xWdF7pLcY9gHu4ZjEs5Tn",
+      "side": "YES",
+      "sizeCents": "9000",
+      "entryPriceScaled": "4900",
+      "markPriceScaled": "5200",
+      "venue": "kalshi",
+      "resolutionAuthority": "Venue admin",
+      "criteriaText": "This market resolves to Yes if Manchester City wins the match scheduled for the listed date, per the official result reported by the venue.",
+      "disputeSignal": null
+    }
+  ],
+  "provenance": [
+    {
+      "marketId": "mkt-ars-che-1",
+      "outcome": "YES",
+      "source": "fixture-replay",
+      "timestamp": 1765000000000,
+      "priorHash": "a3f5c8d1e9b2746013fac5d8e7b40926cf1d5a83b7e2f04c9d6185af3b27c90e"
+    }
+  ]
+}

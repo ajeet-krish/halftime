@@ -1,0 +1,13 @@
+{
+  "signature": "3JzDLbdtnddFGefar6Sc8jch6oGJyeB5WC5DAfjGKgcFyXUMGAaXXtwYcxq6ShGy7tscRhtJcBUMWzxFXFEpTVeH",
+  "memo": "halftime:v1:{\"marketId\":\"mkt-ars-che-1\",\"outcome\":\"YES\",\"priorHash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"recordHash\":\"63ca4a1d235f5e48dffedfd3449cb4f5e71bd3235dc5865570b0c5136ff9ba2b\",\"schemaVersion\":1,\"source\":\"halftime-demo\",\"timestamp\":1796162647968}",
+  "record": {
+    "marketId": "mkt-ars-che-1",
+    "outcome": "YES",
+    "source": "halftime-demo",
+    "timestamp": 1796162647968,
+    "priorHash": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "cluster": "devnet",
+  "writtenAt": 1796162649243
+}

@@ -1,0 +1,187 @@
+import { useEffect, useMemo, useState } from "react";
+
+import proofJson from "../fixtures/provenance-proof.json";
+import { FixtureClient, loadDefaultFixture } from "./data/fixtureClient";
+import type { Match, Position, ProvenanceRecord } from "./data/source";
+import { groupPositions } from "./domain/grouping";
+import type { GroupingResult } from "./domain/grouping";
+import { pnl_cents, parse_scaled } from "./domain/money";
+import { SolanaWalletProvider } from "./solana/wallet";
+import { Topbar } from "./ui/Topbar";
+import MatchRail from "./ui/MatchRail";
+import PositionDrawer from "./ui/PositionDrawer";
+import DisclosureFooter from "./ui/DisclosureFooter";
+
+interface SlateData {
+    matches: Match[];
+    positions: Position[];
+    provenance: ProvenanceRecord[];
+}
+
+interface ProvenanceProof {
+    signature: string;
+    memo: string;
+    record: {
+        marketId: string;
+        outcome: string;
+        source: string;
+        timestamp: number;
+        priorHash: string;
+    };
+    cluster: string;
+    writtenAt: number;
+}
+
+const proof = proofJson as ProvenanceProof;
+
+function positionPnl(position: Position): bigint {
+    return pnl_cents(
+        parse_scaled(position.entryPriceScaled),
+        parse_scaled(position.markPriceScaled),
+        position.sizeCents,
+    );
+}
+
+export default function App() {
+    const [source, setSource] = useState<FixtureClient | null>(null);
+    const [data, setData] = useState<SlateData | null>(null);
+    const [selected, setSelected] = useState<Position | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
+
+    useEffect(() => {
+        let cancelled = false;
+
+        async function boot(): Promise<void> {
+            try {
+                const client = await loadDefaultFixture();
+                if (cancelled) {
+                    return;
+                }
+                setSource(client);
+
+                const [matches, positions, provenance] = await Promise.all([
+                    client.getMatches(),
+                    client.getPositions(),
+                    client.getProvenance(),
+                ]);
+                if (cancelled) {
+                    return;
+                }
+                setData({ matches, positions, provenance });
+            } catch (error) {
+                if (cancelled) {
+                    return;
+                }
+                setLoadError(
+                    error instanceof Error ? error.message : String(error),
+                );
+            }
+        }
+
+        void boot();
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    const result = useMemo<GroupingResult>(() => {
+        if (data === null) {
+            return { groups: [], unmatched: [] };
+        }
+        return groupPositions(data.matches, data.positions);
+    }, [data]);
+
+    const totalPnl = useMemo<bigint>(() => {
+        if (data === null) {
+            return 0n;
+        }
+        let total = 0n;
+        for (const group of result.groups) {
+            for (const position of group.positions) {
+                total += positionPnl(position);
+            }
+        }
+        for (const position of result.unmatched) {
+            total += positionPnl(position);
+        }
+        return total;
+    }, [data, result]);
+
+    const selectedRecord = useMemo<ProvenanceRecord | null>(() => {
+        if (selected === null) {
+            return null;
+        }
+        if (proof.record.marketId === selected.marketId) {
+            return proof.record as ProvenanceRecord;
+        }
+        if (data === null) {
+            return null;
+        }
+        return (
+            data.provenance.find((r) => r.marketId === selected.marketId) ??
+            null
+        );
+    }, [data, selected]);
+
+    if (loadError !== null) {
+        return (
+            <SolanaWalletProvider>
+                <div className="app-shell">
+                    <div className="empty-state">
+                        Could not load the fixture slate: {loadError}
+                    </div>
+                </div>
+            </SolanaWalletProvider>
+        );
+    }
+
+    if (source === null || data === null) {
+        return (
+            <SolanaWalletProvider>
+                <div className="app-shell">
+                    <div>Loading fixture slate...</div>
+                </div>
+            </SolanaWalletProvider>
+        );
+    }
+
+    const selectedMatch =
+        selected === null
+            ? null
+            : (data.matches.find((match) => match.id === selected.matchId) ??
+              null);
+
+    // from fixtures/provenance-proof.json, written by the driver script;
+    // the signature only applies when the selected position is the proof's market
+    const provenanceSignature: string | null =
+        selected !== null && selected.marketId === proof.record.marketId
+            ? proof.signature
+            : null;
+
+    return (
+        <SolanaWalletProvider>
+            <div className="app-shell">
+                <Topbar
+                    mode={source.mode}
+                    fixtureLabel={source.getLabel()}
+                    totalPnlCents={totalPnl}
+                />
+                <MatchRail result={result} onSelectPosition={setSelected} />
+                <DisclosureFooter
+                    fixtureLabel={source.getLabel()}
+                    isFixture={source.mode === "fixture"}
+                />
+                {selected !== null && (
+                    <PositionDrawer
+                        position={selected}
+                        match={selectedMatch}
+                        onClose={() => setSelected(null)}
+                        provenanceRecord={selectedRecord}
+                        provenanceSignature={provenanceSignature}
+                    />
+                )}
+            </div>
+        </SolanaWalletProvider>
+    );
+}

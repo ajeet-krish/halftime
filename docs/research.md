@@ -1,4 +1,4 @@
-# Sideline (Solana Perps and Prediction Markets 2026) Research Notes
+# Halftime (Solana Perps and Prediction Markets 2026) Research Notes
 
 Last updated: 2026-12-01
 

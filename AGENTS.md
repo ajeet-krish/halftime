@@ -1,11 +1,11 @@
-# Sideline (Solana Perps and Prediction Markets Hackathon)
+# Halftime (Solana Perps and Prediction Markets Hackathon)
 
 Solo build: a match-grouped live PnL cockpit for soccer prediction markets. This one killer feature is the pitch. Submission deadline is Dec 8 2026, 4:00pm ET; target is the $50K main track pool. The PREDICT pm-AMM bounty is dropped: a side-feature market card is ineligible, so do no bounty work. Devnet play money only; never claim official data, custody, compliance, or returns.
 
 ## Quick Commands
 
 ```bash
-cd sideline
+cd halftime
 npm install
 npm run build
 npm test
@@ -28,8 +28,8 @@ cargo test   # for programs/ once it exists
 - PLAN.md: architecture, phased build plan, judge demo script.
 - RULES.md: hackathon rules, timeline, sponsor bounties.
 - docs/research.md: verified Jupiter API, pm-AMM, dispute stats, competitor, and score-feed notes.
-- sideline/: Vite React TS scaffold with src/App.tsx and src/data/source.ts (PredictionSource contracts).
-- Target structure: sideline/src/data (PredictionSource adapters, fixture recorder), sideline/src/domain (grouping, money, discovery, rights), sideline/src/ui (MatchRail, PositionDrawer, DisclosureFooter), fixtures/, programs/ (thin Anchor provenance program).
+- halftime/: Vite React TS scaffold with src/App.tsx and src/data/source.ts (PredictionSource contracts).
+- Target structure: halftime/src/data (PredictionSource adapters, fixture recorder), halftime/src/domain (grouping, money, discovery, rights), halftime/src/ui (MatchRail, PositionDrawer, DisclosureFooter), fixtures/, programs/ (thin Anchor provenance program).
 
 ## Status
 
@@ -48,4 +48,4 @@ cargo test   # for programs/ once it exists
 - Reviews: docs/reviews.md
 - Tests: docs/tests.md
 
-Only research.md exists today; the rest are created lazily as work reaches them.
+Only research.md existed at plan time; all five deep docs exist now and each is appended as work reaches it.

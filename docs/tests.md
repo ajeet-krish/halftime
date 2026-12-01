@@ -1,4 +1,4 @@
-# Sideline Test Results
+# Halftime Test Results
 
 Last updated: 2026-12-01
 
@@ -6,10 +6,10 @@ Last updated: 2026-12-01
 
 Test files added (no src changes):
 
-- `sideline/src/domain/__tests__/money.test.ts` (17 tests)
-- `sideline/src/domain/__tests__/grouping.test.ts` (5 tests)
+- `halftime/src/domain/__tests__/money.test.ts` (17 tests)
+- `halftime/src/domain/__tests__/grouping.test.ts` (5 tests)
 
-Command: `npx vitest run` from `sideline/` (Vitest 5.1.2)
+Command: `npx vitest run` from `halftime/` (Vitest 5.1.2)
 
 ### Results
 
@@ -51,13 +51,13 @@ None. All 22 tests pass. `npx tsc -b --force` also exits 0, so the new test file
 
 ### Notes for Other Agents
 
-- Observation (resolved 2026-12-01): `sideline/tsconfig.app.json` now sets `"strict": true` (orchestrator enabled it after this note; zero fallout, tsc clean). The tests are written strict style (no any, explicit types) regardless.
+- Observation (resolved 2026-12-01): `halftime/tsconfig.app.json` now sets `"strict": true` (orchestrator enabled it after this note; zero fallout, tsc clean). The tests are written strict style (no any, explicit types) regardless.
 
 ## 2026-12-01 - Solana provenance module: Test Report
 
-Test file added (no src changes): `sideline/src/solana/__tests__/provenance.test.ts` (19 tests).
+Test file added (no src changes): `halftime/src/solana/__tests__/provenance.test.ts` (19 tests).
 
-Command: `npx vitest run --reporter=verbose` from `sideline/` (Vitest 5.1.2). Source SHA: fa41fcb.
+Command: `npx vitest run --reporter=verbose` from `halftime/` (Vitest 5.1.2). Source SHA: fa41fcb.
 
 ### Results
 
@@ -68,7 +68,7 @@ Command: `npx vitest run --reporter=verbose` from `sideline/` (Vitest 5.1.2). So
 | recordHash is deterministic for the same record | PASS | two calls equal |
 | recordHash changes when the timestamp changes | PASS | timestamp 100 vs 101 |
 | recordHash differs between a genesis priorHash and a different priorHash | PASS | GENESIS_HASH vs 64 f chars |
-| encodeMemo starts with the sideline memo prefix | PASS | startsWith "sideline:v1:" |
+| encodeMemo starts with the halftime memo prefix | PASS | startsWith "halftime:v1:" |
 | parseMemo of encodeMemo returns the same fields and recordHash | PASS | round trip preserves all 5 fields; returned recordHash equals await recordHash(r) |
 | parseMemo rejects a memo without the prefix | PASS | ok false, non-empty error |
 | parseMemo rejects garbage JSON after the prefix | PASS | ok false, non-empty error |
@@ -81,14 +81,14 @@ Command: `npx vitest run --reporter=verbose` from `sideline/` (Vitest 5.1.2). So
 | chainLink returns true for a record with the genesis priorHash | PASS | GENESIS_HASH case |
 | explorerTxUrl builds the devnet explorer link for a signature | PASS | exact URL with ?cluster=devnet |
 | GENESIS_HASH is exactly 64 zero characters | PASS | length 64, ^0{64}$ |
-| MEMO_PREFIX is sideline:v1: | PASS | exact equality |
+| MEMO_PREFIX is halftime:v1: | PASS | exact equality |
 
 ### Evidence Artifacts
 
 | Artifact | Command | Result | Source SHA |
 |----------|---------|--------|------------|
-| Full suite (verbose) | `npx vitest run --reporter=verbose` in sideline/ | Test Files 3 passed (3), Tests 41 passed (41) | fa41fcb |
-| Type check | `npx tsc -b --force` in sideline/ | tsc exit 0 | fa41fcb |
+| Full suite (verbose) | `npx vitest run --reporter=verbose` in halftime/ | Test Files 3 passed (3), Tests 41 passed (41) | fa41fcb |
+| Type check | `npx tsc -b --force` in halftime/ | tsc exit 0 | fa41fcb |
 | Invariant: memo round trip | parseMemo(encodeMemo(r)) equals r plus matching recordHash | PASS (1 test) | fa41fcb |
 | Invariant: hash determinism and sensitivity | same record twice yields equal hash; any change to timestamp or priorHash yields a different hash | PASS (3 tests) | fa41fcb |
 | Invariant: chain genesis link | chainLink(GENESIS_HASH, recordWithGenesisPrior) is true | PASS (1 test) | fa41fcb |
@@ -111,9 +111,9 @@ None. All 41 tests pass (19 new plus 22 prior). No src bugs found: provenance.ts
 
 ## 2026-12-01 - Phase 3 (code review F3): verify.ts Test Report
 
-Test file added (no src changes): `sideline/src/solana/__tests__/verify.test.ts` (16 tests).
+Test file added (no src changes): `halftime/src/solana/__tests__/verify.test.ts` (16 tests).
 
-Command: `npx vitest run` from `sideline/` (Vitest 5.1.2). Source SHA: HEAD 8d86ad4, verify.ts blob 2f54bc7.
+Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). Source SHA: HEAD 8d86ad4, verify.ts blob 2f54bc7.
 
 ### Results
 
@@ -140,9 +140,9 @@ Command: `npx vitest run` from `sideline/` (Vitest 5.1.2). Source SHA: HEAD 8d86
 
 | Artifact | Command | Result | Source SHA |
 |----------|---------|--------|------------|
-| Full suite | `npx vitest run` in sideline/ | Test Files 4 passed (4), Tests 57 passed (57) | 8d86ad4 (verify.ts blob 2f54bc7) |
-| Full suite verbose | `npx vitest run --reporter=verbose` in sideline/ | 16 new verify tests all pass, 57 total | 8d86ad4 |
-| Type check | `npx tsc -b --force` in sideline/ | tsc exit 0 | 8d86ad4 |
+| Full suite | `npx vitest run` in halftime/ | Test Files 4 passed (4), Tests 57 passed (57) | 8d86ad4 (verify.ts blob 2f54bc7) |
+| Full suite verbose | `npx vitest run --reporter=verbose` in halftime/ | 16 new verify tests all pass, 57 total | 8d86ad4 |
+| Type check | `npx tsc -b --force` in halftime/ | tsc exit 0 | 8d86ad4 |
 | Lint of new file | `npx oxlint src/solana/__tests__/verify.test.ts` | oxlint exit 0 | 8d86ad4 |
 | Invariant: fixture memo integrity | recomputed SHA-256 of the canonical payload equals the recordHash inside fixtures/provenance-proof.json (55d3aea969d422a693d87a88fdfd5174be527873ec9cc86bc459579293af9ac4) | PASS | 2b74747 |
 | Invariant: local round trip | encodeMemo(record) then verifyLocal against the same record yields ok true with four passed checks | PASS (1 test) | 8d86ad4 |
@@ -166,9 +166,9 @@ None. All 57 tests pass (16 new plus 41 prior). No src bug found in verify.ts: e
 
 ## 2026-12-01 - Interactive UI test pass: Site Test Report
 
-Test script added (no src changes): `sideline/scripts/test-site.mjs` (Playwright, chromium, headless).
-Command: `node scripts/test-site.mjs` from `sideline/` against the Vite dev server at http://localhost:5173.
-Source SHA: 34826b4b7d9d5ca956cda51dc24b5be81309a619. Screenshots: `sideline/screenshots/test/01-desktop-fullpage.png`, `02-drawer-open.png`, `03-mobile-viewport.png`.
+Test script added (no src changes): `halftime/scripts/test-site.mjs` (Playwright, chromium, headless).
+Command: `node scripts/test-site.mjs` from `halftime/` against the Vite dev server at http://localhost:5173.
+Source SHA: 34826b4b7d9d5ca956cda51dc24b5be81309a619. Screenshots: `halftime/screenshots/test/01-desktop-fullpage.png`, `02-drawer-open.png`, `03-mobile-viewport.png`.
 
 ### Results
 
@@ -179,7 +179,7 @@ Source SHA: 34826b4b7d9d5ca956cda51dc24b5be81309a619. Screenshots: `sideline/scr
 | 3 PnL math spot check | PASS | rows [925, -400, -240, 160, 37, 270] sum 752 cents = slate 752 cents, exact match |
 | 4 Drawer interactions | PASS | open, Escape, backdrop click at (100, 400) hit .drawer-backdrop and closed, inner click kept open, close button closed |
 | 5 Focus behavior | PASS | on open activeElement is button.drawer-close; after Escape focus is body (reported only) |
-| 6 Verify flow (real devnet) | PASS | 6 PASS lines, 0 FAIL, "Verified", explorer href explorer.solana.com/tx/2fmz9...9x5mj?cluster=devnet, link visible |
+| 6 Verify flow (real devnet) | PASS | 6 PASS lines, 0 FAIL, "Verified", explorer href explorer.solana.com/tx/3JzDL...VTVeH?cluster=devnet, link visible |
 | 7 Cross-match drawer | PASS | market chip mkt-liv-bri-1 correct; no "On-chain record" section renders (provenance record is null for non-proof markets), section titles: Side and size, Unrealized PnL, Resolution, Criteria |
 | 8 Paste wallet fallback | PASS | chip "7kQm...6iXw" matches 4+...+4; Clear removes chip and input visible again; input stays visible while chip shown (noted as UI nit) |
 | 9 Responsive 390x844 | FAIL | document.scrollWidth 406 vs innerWidth 390 (16px horizontal page scroll); .badges row right=406 uncontained, USE button clipped; score chip right=423 is inside overflow-x:auto strip (contained); badges/cards/drawer all visible, drawer width 390 fits |
@@ -193,6 +193,6 @@ Covers console errors across the whole run, structural counts, money display con
 ### Failure Analysis
 
 Check 9 (responsive): real layout bug, first occurrence, not in hardening-backlog.md.
-Root cause: `sideline/src/index.css:82` `.badges { display: flex; gap: 8px; }` has no `flex-wrap`, and the paste input is fixed at `width: 180px` (`sideline/src/ui/WalletChip.tsx:27`), so the badge row cannot shrink below min-content (232px wallet chip). At 390px viewport the row measures 390px starting at x=16, right edge 406, producing 16px of horizontal page scroll and clipping the USE button.
+Root cause: `halftime/src/index.css:82` `.badges { display: flex; gap: 8px; }` has no `flex-wrap`, and the paste input is fixed at `width: 180px` (`halftime/src/ui/WalletChip.tsx:27`), so the badge row cannot shrink below min-content (232px wallet chip). At 390px viewport the row measures 390px starting at x=16, right edge 406, producing 16px of horizontal page scroll and clipping the USE button.
 Expected: `.badges` wraps (like `.topbar` at index.css:61) or the input shrinks; actual: scrollWidth 406 > 390.
 Suggested fix: add `flex-wrap: wrap` to `.badges` (and/or `min-width: 0` plus a flexible input width). Owner: frontend work, orchestrator to delegate.

@@ -1,4 +1,4 @@
-# Sideline Reviews
+# Halftime Reviews
 
 Last updated: 2026-12-01
 
@@ -6,7 +6,7 @@ Last updated: 2026-12-01
 
 Verdict: FAIL
 
-Scope: src/App.tsx, src/ui/MatchRail.tsx, src/ui/PositionDrawer.tsx, src/ui/Topbar.tsx, src/ui/DisclosureFooter.tsx, src/index.css. Source: working tree under sideline/ (no git repo, no SHA available).
+Scope: src/App.tsx, src/ui/MatchRail.tsx, src/ui/PositionDrawer.tsx, src/ui/Topbar.tsx, src/ui/DisclosureFooter.tsx, src/index.css. Source: working tree under halftime/ (no git repo, no SHA available).
 
 | Severity | File:Line | Issue | Fix |
 |----------|-----------|-------|-----|
@@ -48,13 +48,13 @@ Note: tsc clean, 22/22 vitest, vite build pass are orchestrator-reported and wer
 
 Verdict: FAIL
 
-Scope: src/solana/provenance.ts, src/solana/verify.ts, src/solana/config.ts, src/solana/wallet.tsx, src/ui/VerifyCard.tsx, src/ui/WalletChip.tsx, scripts/record-provenance.ts, src/App.tsx, src/ui/Topbar.tsx. Source: working tree under sideline/ (no git repo, no SHA available). npm test (41/41) is orchestrator-reported and was not spot-verified (review session has no shell).
+Scope: src/solana/provenance.ts, src/solana/verify.ts, src/solana/config.ts, src/solana/wallet.tsx, src/ui/VerifyCard.tsx, src/ui/WalletChip.tsx, scripts/record-provenance.ts, src/App.tsx, src/ui/Topbar.tsx. Source: working tree under halftime/ (no git repo, no SHA available). npm test (41/41) is orchestrator-reported and was not spot-verified (review session has no shell).
 
 | Severity | File:Line | Issue | Fix |
 |----------|-----------|-------|-----|
-| Critical | src/solana/verify.ts:63, 152 | getTransaction requested with encoding "json", but memo extraction assumes jsonParsed shape: json instructions carry programIdIndex and base58 data (Solana docs: "json returns compiled instructions with account indexes"; Solscan: json data is base58), so findMemoInstruction (line 152) never matches instr.programId and verifyOnchain against live tx 2fmz9... always fails the "memo program" check; even past that, base64ToUtf8 (72-80, 115-126) misdecodes base58 data | Request encoding "jsonParsed" (spl-memo is server-parsed, parsed = memo string) or resolve programIdIndex via message.accountKeys and base58-decode instruction data |
+| Critical | src/solana/verify.ts:63, 152 | getTransaction requested with encoding "json", but memo extraction assumes jsonParsed shape: json instructions carry programIdIndex and base58 data (Solana docs: "json returns compiled instructions with account indexes"; Solscan: json data is base58), so findMemoInstruction (line 152) never matches instr.programId and verifyOnchain against live tx 3JzDL...VTVeH always fails the "memo program" check; even past that, base64ToUtf8 (72-80, 115-126) misdecodes base58 data | Request encoding "jsonParsed" (spl-memo is server-parsed, parsed = memo string) or resolve programIdIndex via message.accountKeys and base58-decode instruction data |
 | High | src/solana/verify.ts:159-221, src/ui/VerifyCard.tsx:34-40 | No binding between the verified memo and the displayed record: "record hash matches" is self-referential and no check compares marketId, outcome, source, timestamp to the rendered record, so a valid memo for a different market reports "Verified" | Pass the expected record into verifyLocal/verifyOnchain and fail when any memo field differs |
-| High | src/solana/verify.ts (whole file) | Zero tests for verify.ts: the 41 passing tests cover money, grouping, provenance only, so the encoding mismatch survives | Add tests with a captured devnet getTransaction response (both encodings) for signature 2fmz9... and verifyLocal negative cases |
+| High | src/solana/verify.ts (whole file) | Zero tests for verify.ts: the 41 passing tests cover money, grouping, provenance only, so the encoding mismatch survives | Add tests with a captured devnet getTransaction response (both encodings) for signature 3JzDL...VTVeH and verifyLocal negative cases |
 | Medium | src/App.tsx:155-156 | provenanceSignature is proof.signature for every selected position regardless of market, so any market with a fixture provenance record would verify the mkt-ars-che-1 memo | Pass the signature only when selectedRecord matches proof.record.marketId, else null |
 | Medium | src/solana/verify.ts:209-210 | prevHash null marks "chain link" as passing ("genesis") without requiring the memo priorHash to be GENESIS_HASH; the check is skipped exactly for the live demo record | Require priorHash === GENESIS_HASH when prevHash is null |
 | Medium | scripts/record-provenance.ts:212-216 vs 9 | isDirectRun() keyed on the VITEST env contradicts the documented "import writeRecord() and call it directly" path: importing the module outside Vitest runs main(), sending a devnet tx and overwriting the proof file as an import side effect (HB-021 recurrence) | Split writeRecord into a side-effect-free module and keep CLI main in the entry file |
@@ -73,7 +73,7 @@ Patterns for other agents: match the RPC encoding to the decoder shape (json = p
 
 Verdict: PASS
 
-Scope: claimed fixes F1 to F7 plus new-issue scan. Source: working tree under sideline/ (no git repo, no SHA available). tsc, vitest (57/57), and vite build are orchestrator-reported and were not spot-verified (review session has no shell). Fix verification was done by source reads with line references.
+Scope: claimed fixes F1 to F7 plus new-issue scan. Source: working tree under halftime/ (no git repo, no SHA available). tsc, vitest (57/57), and vite build are orchestrator-reported and were not spot-verified (review session has no shell). Fix verification was done by source reads with line references.
 
 | Severity | File:Line | Issue | Fix |
 |----------|-----------|-------|-----|

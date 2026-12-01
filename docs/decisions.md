@@ -1,4 +1,4 @@
-# Sideline Decision Log
+# Halftime Decision Log
 
 Last updated: 2026-12-01
 

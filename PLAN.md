@@ -1,6 +1,8 @@
-# Sideline: Game-Day Cockpit for Soccer and Ice Hockey Prediction Markets
+# Halftime: Game-Day Cockpit for Soccer and Ice Hockey Prediction Markets
 
 Architecture and build plan. Last updated: 2026-11-23.
+
+Renamed from Sideline to Halftime on 2026-12-01 (user decision).
 
 This document is the starting point for the Solana "Perps and Prediction Markets" hackathon build. It contains the hackathon facts, the product definition, the intended architecture, and step by step instructions for the coding agent. The build is solo, devnet only, with play money. Read the whole document before writing code.
 
@@ -30,9 +32,9 @@ Never represent the product as legally compliant, custody-safe, or investment-re
 
 ### 2.1 One-line pitch
 
-Sideline is a game-day cockpit for soccer and ice hockey prediction markets: one screen groups a fan's open positions by match, shows live scores and PnL in exact cents, discloses who resolves each market and how, and suggests markets based on the matches the fan already follows.
+Halftime is a game-day cockpit for soccer and ice hockey prediction markets: one screen groups a fan's open positions by match, shows live scores and PnL in exact cents, discloses who resolves each market and how, and suggests markets based on the matches the fan already follows.
 
-Working name: Sideline. Rename freely if a better name appears, but keep the "cockpit, not a venue" framing.
+Working name: Halftime. Rename freely if a better name appears, but keep the "cockpit, not a venue" framing.
 
 ### 2.2 Why soccer and ice hockey
 
@@ -155,7 +157,7 @@ The adapter boundary is the highest-value architectural decision: Jupiter's beta
 | `src/ui/MatchRail.tsx` | Match cards, score strip, nested positions | Port layout language from settlement-race `RaceTrack`, `LaneView`, `TimelineControl`, `EventLog` |
 | `src/ui/PositionDrawer.tsx` | Resolution authority, criteria, provenance affordance | Quotes criteria verbatim, never interprets |
 | `src/ui/DisclosureFooter.tsx` | Data-source labels, geoblock notice, play-money badge | Always rendered |
-| `programs/sideline-provenance` | Thin Anchor program: resolution record accounts and `anchor_chain_head` | Port of settlement-race `anchor_chain_head`, `evidence`, and chain verification. No FX escrow logic |
+| `programs/halftime-provenance` | Thin Anchor program: resolution record accounts and `anchor_chain_head` | Port of settlement-race `anchor_chain_head`, `evidence`, and chain verification. No FX escrow logic |
 | `src/devnet/pmAmmCard.ts` | Optional devnet pm-AMM market card | Gated behind US-1 through US-6. Honest devnet label |
 
 ### 4.3 Data contracts (minimum)
@@ -228,8 +230,8 @@ These instructions assume a fresh repo in this folder. Work in order. Report blo
 ### Step 1, scaffold the app (Day 1)
 
 ```bash
-npm create vite@latest sideline -- --template react-ts
-cd sideline
+npm create vite@latest halftime -- --template react-ts
+cd halftime
 npm install @solana/kit @solana/react @solana/kit-plugin-wallet
 npm install -D vitest @types/node
 ```
@@ -272,7 +274,7 @@ Rehearse the script in section 6 in fixture mode with zero network calls. Record
 ```bash
 npm run build
 npm test
-cargo test --manifest-path programs/sideline-provenance/Cargo.toml  # when the program exists
+cargo test --manifest-path programs/halftime-provenance/Cargo.toml  # when the program exists
 anchor test                                                        # if Anchor workspace is added
 ```
 

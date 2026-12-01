@@ -1,10 +1,10 @@
-# Sideline Architecture
+# Halftime Architecture
 
 Last updated: 2026-12-01
 
 ## Overview
 
-Fixture-first game-day cockpit for soccer prediction markets. One killer feature: match-grouped live PnL. React 19, TypeScript strict, Vite, app in `sideline/`.
+Fixture-first game-day cockpit for soccer prediction markets. One killer feature: match-grouped live PnL. React 19, TypeScript strict, Vite, app in `halftime/`.
 
 ## Data flow
 
@@ -13,7 +13,7 @@ Fixture-first game-day cockpit for soccer prediction markets. One killer feature
 ## Solana layer (Phase 3)
 
 - SPL Memo provenance records on devnet; default over Anchor, which is an upside-only upgrade behind a hard timebox.
-- Provenance core: canonical JSON, SHA-256 record hash, memo format `sideline:v1:{...}` with `priorHash` chain (genesis 64 zeros).
+- Provenance core: canonical JSON, SHA-256 record hash, memo format `halftime:v1:{...}` with `priorHash` chain (genesis 64 zeros).
 - Writer: dedicated devnet driver keypair via CLI script (single-writer pattern). Connected wallet is read-only; wallet-signed write is Option C, a gated stretch goal only.
 - Verify: local recompute plus on-chain `getTransaction` byte-compare, with explorer links.
 

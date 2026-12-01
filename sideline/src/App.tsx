@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
+import proofJson from "../fixtures/provenance-proof.json";
 import { FixtureClient, loadDefaultFixture } from "./data/fixtureClient";
 import type { Match, Position, ProvenanceRecord } from "./data/source";
 import { groupPositions } from "./domain/grouping";
@@ -16,6 +17,22 @@ interface SlateData {
     positions: Position[];
     provenance: ProvenanceRecord[];
 }
+
+interface ProvenanceProof {
+    signature: string;
+    memo: string;
+    record: {
+        marketId: string;
+        outcome: string;
+        source: string;
+        timestamp: number;
+        priorHash: string;
+    };
+    cluster: string;
+    writtenAt: number;
+}
+
+const proof = proofJson as ProvenanceProof;
 
 function positionPnl(position: Position): bigint {
     return pnl_cents(
@@ -92,7 +109,13 @@ export default function App() {
     }, [data, result]);
 
     const selectedRecord = useMemo<ProvenanceRecord | null>(() => {
-        if (data === null || selected === null) {
+        if (selected === null) {
+            return null;
+        }
+        if (proof.record.marketId === selected.marketId) {
+            return proof.record as ProvenanceRecord;
+        }
+        if (data === null) {
             return null;
         }
         return (
@@ -129,8 +152,8 @@ export default function App() {
             : (data.matches.find((match) => match.id === selected.matchId) ??
               null);
 
-    // filled in from fixtures/provenance-proof.json once the driver script runs
-    const provenanceSignature: string | null = null;
+    // from fixtures/provenance-proof.json, written by the driver script
+    const provenanceSignature: string | null = proof.signature;
 
     return (
         <SolanaWalletProvider>

@@ -82,9 +82,13 @@ body {
 .badges {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
 }
 
 .badge {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -348,6 +352,38 @@ body {
   color: var(--pnl-down);
 }
 
+/* Verify checks */
+.verify-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.verify-checks .pos-sub {
+  overflow-wrap: anywhere;
+}
+
+.verify-verdict {
+  font-weight: 600;
+  font-family: var(--font-data);
+}
+
+.verify-verdict.ok {
+  color: var(--pnl-up);
+}
+
+.verify-verdict.fail {
+  color: var(--pnl-down);
+}
+
+.check-pass {
+  color: var(--pnl-up);
+}
+
+.check-fail {
+  color: var(--pnl-down);
+}
+
 /* Unmatched and empty states */
 .unmatched-section {
   border-top: 1px dashed var(--line);
@@ -404,13 +440,13 @@ body {
   top: 16px;
   right: 16px;
   background: none;
-  border: 1px solid var(--line);
+  border: 1px solid var(--chalk-dim);
   color: var(--chalk);
   border-radius: 8px;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   cursor: pointer;
-  font-size: 16px;
+  font-size: 18px;
   font-family: var(--font-body);
 }
 
@@ -559,5 +595,10 @@ body {
 
   .match-pnl {
     font-size: 14px;
+  }
+
+  .score-strip {
+    -webkit-mask-image: linear-gradient(to right, #000 90%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 90%, transparent 100%);
   }
 }

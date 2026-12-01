@@ -59,9 +59,15 @@ export function PositionDrawer({
     onClose,
 }: PositionDrawerProps) {
     const closeRef = useRef<HTMLButtonElement | null>(null);
+    const triggerRef = useRef<HTMLElement | null>(null);
 
     useEffect(() => {
+        triggerRef.current =
+            document.activeElement instanceof HTMLElement ? document.activeElement : null;
         closeRef.current?.focus();
+        return () => {
+            triggerRef.current?.focus();
+        };
     }, []);
 
     useEffect(() => {

@@ -88,7 +88,7 @@ export function WalletChip(props: WalletChipProps) {
                 </button>
             )}
 
-            {props.address === null && (
+            {props.address === null && props.pasted === null && (
                 <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
                     <input
                         type="text"

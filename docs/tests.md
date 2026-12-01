@@ -163,3 +163,36 @@ None. All 57 tests pass (16 new plus 41 prior). No src bug found in verify.ts: e
 
 - The base58 helper lives only inside the test file and is pinned to five known vectors, so a broken helper cannot silently make the fallback test pass for the wrong reason.
 - verifyOnchain sets explorerUrl before fetching, so a missing or unreachable transaction still returns a non null explorerUrl. The tests document that behavior rather than change it.
+
+## 2026-12-01 - Interactive UI test pass: Site Test Report
+
+Test script added (no src changes): `sideline/scripts/test-site.mjs` (Playwright, chromium, headless).
+Command: `node scripts/test-site.mjs` from `sideline/` against the Vite dev server at http://localhost:5173.
+Source SHA: 34826b4b7d9d5ca956cda51dc24b5be81309a619. Screenshots: `sideline/screenshots/test/01-desktop-fullpage.png`, `02-drawer-open.png`, `03-mobile-viewport.png`.
+
+### Results
+
+| Test | Verdict | Notes |
+|------|---------|-------|
+| 1 Console cleanliness | PASS | 0 pageerrors, 0 console.error, 0 warnings; only vite debug (6) and React DevTools info (3) |
+| 2 Load and structure | PASS | 3 match cards, 6 position rows, 3 score chips, slate "+$7.52" matches regex, Fixture data + Devnet badges visible, footer 3 paragraphs |
+| 3 PnL math spot check | PASS | rows [925, -400, -240, 160, 37, 270] sum 752 cents = slate 752 cents, exact match |
+| 4 Drawer interactions | PASS | open, Escape, backdrop click at (100, 400) hit .drawer-backdrop and closed, inner click kept open, close button closed |
+| 5 Focus behavior | PASS | on open activeElement is button.drawer-close; after Escape focus is body (reported only) |
+| 6 Verify flow (real devnet) | PASS | 6 PASS lines, 0 FAIL, "Verified", explorer href explorer.solana.com/tx/2fmz9...9x5mj?cluster=devnet, link visible |
+| 7 Cross-match drawer | PASS | market chip mkt-liv-bri-1 correct; no "On-chain record" section renders (provenance record is null for non-proof markets), section titles: Side and size, Unrealized PnL, Resolution, Criteria |
+| 8 Paste wallet fallback | PASS | chip "7kQm...6iXw" matches 4+...+4; Clear removes chip and input visible again; input stays visible while chip shown (noted as UI nit) |
+| 9 Responsive 390x844 | FAIL | document.scrollWidth 406 vs innerWidth 390 (16px horizontal page scroll); .badges row right=406 uncontained, USE button clipped; score chip right=423 is inside overflow-x:auto strip (contained); badges/cards/drawer all visible, drawer width 390 fits |
+| 10 Reduced motion | PASS | live-pill::before animationName "none" with prefers-reduced-motion: reduce |
+| 11 Loading state | PASS | match cards visible after 129 ms, no lingering "Loading fixture slate..." |
+
+### Coverage Summary
+
+Covers console errors across the whole run, structural counts, money display consistency (engine invariant: row PnL sum equals slate total, 752 cents), all four drawer dismissal paths, focus management, live devnet verification with explorer link, cross-market drawer provenance rendering, paste address fallback, mobile overflow detection (separating page-scroll overflow from contained scroll regions), reduced motion, and load timing. Invariant check: the six displayed position PnL values sum exactly to the displayed slate PnL, proving the row and slate views derive from the same integer cents engine.
+
+### Failure Analysis
+
+Check 9 (responsive): real layout bug, first occurrence, not in hardening-backlog.md.
+Root cause: `sideline/src/index.css:82` `.badges { display: flex; gap: 8px; }` has no `flex-wrap`, and the paste input is fixed at `width: 180px` (`sideline/src/ui/WalletChip.tsx:27`), so the badge row cannot shrink below min-content (232px wallet chip). At 390px viewport the row measures 390px starting at x=16, right edge 406, producing 16px of horizontal page scroll and clipping the USE button.
+Expected: `.badges` wraps (like `.topbar` at index.css:61) or the input shrinks; actual: scrollWidth 406 > 390.
+Suggested fix: add `flex-wrap: wrap` to `.badges` (and/or `min-width: 0` plus a flexible input width). Owner: frontend work, orchestrator to delegate.

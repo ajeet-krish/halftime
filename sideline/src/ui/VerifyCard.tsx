@@ -67,7 +67,7 @@ export function VerifyCard({ record, signature }: VerifyCardProps) {
             <div aria-live="polite">
                 {result !== null && (
                     <>
-                        <p className={result.ok ? "dispute-none" : "dispute-badge"}>
+                        <p className={result.ok ? "verify-verdict ok" : "verify-verdict fail"}>
                             {result.ok ? "Verified" : "Verification failed"}
                         </p>
                         {result.explorerUrl !== null && (
@@ -82,11 +82,16 @@ export function VerifyCard({ record, signature }: VerifyCardProps) {
                                 </a>
                             </p>
                         )}
-                        {result.checks.map((check, index) => (
-                            <p className="pos-sub" key={`${check.name}-${index}`}>
-                                {check.passed ? "PASS" : "FAIL"} {check.name}: {check.detail}
-                            </p>
-                        ))}
+                        <div className="verify-checks">
+                            {result.checks.map((check, index) => (
+                                <p
+                                    className={check.passed ? "pos-sub check-pass" : "pos-sub check-fail"}
+                                    key={`${check.name}-${index}`}
+                                >
+                                    {check.passed ? "PASS" : "FAIL"} {check.name}: {check.detail}
+                                </p>
+                            ))}
+                        </div>
                     </>
                 )}
                 {error !== null && <p className="pos-sub">FAIL verify could not run: {error}</p>}

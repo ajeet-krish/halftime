@@ -22,7 +22,10 @@ export function Topbar(props: TopbarProps) {
 
     return (
         <header className="topbar">
-            <div className="brand">Sideline</div>
+            <div className="brand">
+                <img src="/favicon.svg" alt="" className="brand-logo" aria-hidden="true" />
+                Sideline
+            </div>
             <div className="badges">
                 {props.mode === "fixture" && (
                     <span className="badge badge-fixture" title={props.fixtureLabel}>

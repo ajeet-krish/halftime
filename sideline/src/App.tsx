@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { FixtureClient, loadDefaultFixture } from "./data/fixtureClient";
-import type { Match, Position } from "./data/source";
+import type { Match, Position, ProvenanceRecord } from "./data/source";
 import { groupPositions } from "./domain/grouping";
 import type { GroupingResult } from "./domain/grouping";
 import { pnl_cents, parse_scaled } from "./domain/money";
+import { SolanaWalletProvider } from "./solana/wallet";
 import { Topbar } from "./ui/Topbar";
 import MatchRail from "./ui/MatchRail";
 import PositionDrawer from "./ui/PositionDrawer";
@@ -13,6 +14,7 @@ import DisclosureFooter from "./ui/DisclosureFooter";
 interface SlateData {
     matches: Match[];
     positions: Position[];
+    provenance: ProvenanceRecord[];
 }
 
 function positionPnl(position: Position): bigint {
@@ -40,14 +42,15 @@ export default function App() {
                 }
                 setSource(client);
 
-                const [matches, positions] = await Promise.all([
+                const [matches, positions, provenance] = await Promise.all([
                     client.getMatches(),
                     client.getPositions(),
+                    client.getProvenance(),
                 ]);
                 if (cancelled) {
                     return;
                 }
-                setData({ matches, positions });
+                setData({ matches, positions, provenance });
             } catch (error) {
                 if (cancelled) {
                     return;
@@ -88,21 +91,35 @@ export default function App() {
         return total;
     }, [data, result]);
 
+    const selectedRecord = useMemo<ProvenanceRecord | null>(() => {
+        if (data === null || selected === null) {
+            return null;
+        }
+        return (
+            data.provenance.find((r) => r.marketId === selected.marketId) ??
+            null
+        );
+    }, [data, selected]);
+
     if (loadError !== null) {
         return (
-            <div className="app-shell">
-                <div className="empty-state">
-                    Could not load the fixture slate: {loadError}
+            <SolanaWalletProvider>
+                <div className="app-shell">
+                    <div className="empty-state">
+                        Could not load the fixture slate: {loadError}
+                    </div>
                 </div>
-            </div>
+            </SolanaWalletProvider>
         );
     }
 
     if (source === null || data === null) {
         return (
-            <div className="app-shell">
-                <div>Loading fixture slate...</div>
-            </div>
+            <SolanaWalletProvider>
+                <div className="app-shell">
+                    <div>Loading fixture slate...</div>
+                </div>
+            </SolanaWalletProvider>
         );
     }
 
@@ -112,25 +129,32 @@ export default function App() {
             : (data.matches.find((match) => match.id === selected.matchId) ??
               null);
 
+    // filled in from fixtures/provenance-proof.json once the driver script runs
+    const provenanceSignature: string | null = null;
+
     return (
-        <div className="app-shell">
-            <Topbar
-                mode={source.mode}
-                fixtureLabel={source.getLabel()}
-                totalPnlCents={totalPnl}
-            />
-            <MatchRail result={result} onSelectPosition={setSelected} />
-            <DisclosureFooter
-                fixtureLabel={source.getLabel()}
-                isFixture={source.mode === "fixture"}
-            />
-            {selected !== null && (
-                <PositionDrawer
-                    position={selected}
-                    match={selectedMatch}
-                    onClose={() => setSelected(null)}
+        <SolanaWalletProvider>
+            <div className="app-shell">
+                <Topbar
+                    mode={source.mode}
+                    fixtureLabel={source.getLabel()}
+                    totalPnlCents={totalPnl}
                 />
-            )}
-        </div>
+                <MatchRail result={result} onSelectPosition={setSelected} />
+                <DisclosureFooter
+                    fixtureLabel={source.getLabel()}
+                    isFixture={source.mode === "fixture"}
+                />
+                {selected !== null && (
+                    <PositionDrawer
+                        position={selected}
+                        match={selectedMatch}
+                        onClose={() => setSelected(null)}
+                        provenanceRecord={selectedRecord}
+                        provenanceSignature={provenanceSignature}
+                    />
+                )}
+            </div>
+        </SolanaWalletProvider>
     );
 }

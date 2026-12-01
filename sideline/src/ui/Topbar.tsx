@@ -1,5 +1,7 @@
 import { format_cents_signed } from "../domain/money";
 import type { SourceMode } from "../data/source";
+import { useWalletAddress, usePasteAddress } from "../solana/wallet";
+import { WalletChip } from "./WalletChip";
 
 interface TopbarProps {
     mode: SourceMode;
@@ -8,6 +10,9 @@ interface TopbarProps {
 }
 
 export function Topbar(props: TopbarProps) {
+    const { address, connecting, connect, disconnect } = useWalletAddress();
+    const { pasted, setPasted } = usePasteAddress();
+
     const pnlClass =
         props.totalPnlCents > 0n
             ? "slate-pnl-value pos"
@@ -28,6 +33,14 @@ export function Topbar(props: TopbarProps) {
                     <span className="badge badge-devnet">Live mode</span>
                 )}
                 <span className="badge badge-devnet">Devnet play money</span>
+                <WalletChip
+                    address={address}
+                    pasted={pasted}
+                    connecting={connecting}
+                    onConnect={connect}
+                    onDisconnect={disconnect}
+                    onPaste={setPasted}
+                />
             </div>
             <div className="slate-pnl">
                 <div className="slate-pnl-label">This slate</div>

@@ -1,16 +1,19 @@
 import { useEffect, useRef } from "react";
 
-import type { Match, Position } from "../data/source";
+import type { Match, Position, ProvenanceRecord } from "../data/source";
 import {
     parse_scaled,
     pnl_cents,
     format_cents_signed,
     exposure_cents,
 } from "../domain/money";
+import { VerifyCard } from "./VerifyCard";
 
 interface PositionDrawerProps {
     position: Position;
     match: Match | null;
+    provenanceRecord: ProvenanceRecord | null;
+    provenanceSignature: string | null;
     onClose: () => void;
 }
 
@@ -48,7 +51,13 @@ function teamsLine(match: Match): string {
     return `${match.teamA} ${a}-${b} ${match.teamB}, ${clockLabel}, ${match.competition}`;
 }
 
-export function PositionDrawer({ position, match, onClose }: PositionDrawerProps) {
+export function PositionDrawer({
+    position,
+    match,
+    provenanceRecord,
+    provenanceSignature,
+    onClose,
+}: PositionDrawerProps) {
     const closeRef = useRef<HTMLButtonElement | null>(null);
 
     useEffect(() => {
@@ -163,6 +172,8 @@ export function PositionDrawer({ position, match, onClose }: PositionDrawerProps
                         )}
                     </p>
                 </section>
+
+                <VerifyCard record={provenanceRecord} signature={provenanceSignature} />
 
                 <section className="drawer-section">
                     <h3>Criteria (quoted verbatim)</h3>

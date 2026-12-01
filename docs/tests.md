@@ -51,4 +51,60 @@ None. All 22 tests pass. `npx tsc -b --force` also exits 0, so the new test file
 
 ### Notes for Other Agents
 
-- Observation (not a test failure): `sideline/tsconfig.app.json` does not set `"strict": true` even though AGENTS.md requires TypeScript strict. The tests are written strict style (no any, explicit types) regardless. Orchestrator may want tech lead to enable strict and fix any fallout.
+- Observation (resolved 2026-12-01): `sideline/tsconfig.app.json` now sets `"strict": true` (orchestrator enabled it after this note; zero fallout, tsc clean). The tests are written strict style (no any, explicit types) regardless.
+
+## 2026-12-01 - Solana provenance module: Test Report
+
+Test file added (no src changes): `sideline/src/solana/__tests__/provenance.test.ts` (19 tests).
+
+Command: `npx vitest run --reporter=verbose` from `sideline/` (Vitest 5.1.2). Source SHA: fa41fcb.
+
+### Results
+
+| Test | Verdict | Notes |
+|------|---------|-------|
+| canonicalJson produces the pinned sorted key string for a fixed record | PASS | exact pinned string, key order marketId, outcome, priorHash, source, timestamp |
+| recordHash returns 64 lowercase hex characters | PASS | regex ^[0-9a-f]{64}$ plus length 64 |
+| recordHash is deterministic for the same record | PASS | two calls equal |
+| recordHash changes when the timestamp changes | PASS | timestamp 100 vs 101 |
+| recordHash differs between a genesis priorHash and a different priorHash | PASS | GENESIS_HASH vs 64 f chars |
+| encodeMemo starts with the sideline memo prefix | PASS | startsWith "sideline:v1:" |
+| parseMemo of encodeMemo returns the same fields and recordHash | PASS | round trip preserves all 5 fields; returned recordHash equals await recordHash(r) |
+| parseMemo rejects a memo without the prefix | PASS | ok false, non-empty error |
+| parseMemo rejects garbage JSON after the prefix | PASS | ok false, non-empty error |
+| parseMemo rejects schemaVersion 2 | PASS | unsupported schemaVersion |
+| parseMemo rejects a priorHash that is not 64 hex characters | PASS | priorHash "xyz" |
+| parseMemo rejects a timestamp given as a string | PASS | timestamp "100" |
+| parseMemo rejects an empty string | PASS | ok false, non-empty error |
+| chainLink returns true when prevHash matches the record priorHash | PASS | 64 a chars |
+| chainLink returns false when prevHash does not match | PASS | a chars vs b chars |
+| chainLink returns true for a record with the genesis priorHash | PASS | GENESIS_HASH case |
+| explorerTxUrl builds the devnet explorer link for a signature | PASS | exact URL with ?cluster=devnet |
+| GENESIS_HASH is exactly 64 zero characters | PASS | length 64, ^0{64}$ |
+| MEMO_PREFIX is sideline:v1: | PASS | exact equality |
+
+### Evidence Artifacts
+
+| Artifact | Command | Result | Source SHA |
+|----------|---------|--------|------------|
+| Full suite (verbose) | `npx vitest run --reporter=verbose` in sideline/ | Test Files 3 passed (3), Tests 41 passed (41) | fa41fcb |
+| Type check | `npx tsc -b --force` in sideline/ | tsc exit 0 | fa41fcb |
+| Invariant: memo round trip | parseMemo(encodeMemo(r)) equals r plus matching recordHash | PASS (1 test) | fa41fcb |
+| Invariant: hash determinism and sensitivity | same record twice yields equal hash; any change to timestamp or priorHash yields a different hash | PASS (3 tests) | fa41fcb |
+| Invariant: chain genesis link | chainLink(GENESIS_HASH, recordWithGenesisPrior) is true | PASS (1 test) | fa41fcb |
+
+### Coverage Summary
+
+- canonicalJson: pinned exact output with sorted keys.
+- recordHash: format (64 lowercase hex), determinism, sensitivity to timestamp and priorHash.
+- encodeMemo/parseMemo: prefix, full round trip including recordHash equality, and 6 failure modes (missing prefix, garbage JSON, schemaVersion 2, bad priorHash, string timestamp, empty string) each asserting ok false and a non-empty error.
+- chainLink: match, mismatch, genesis case. explorerTxUrl exact URL. Constants: GENESIS_HASH 64 zeros, MEMO_PREFIX exact.
+- Not covered: PROVENANCE_SCHEMA_VERSION value assertion (implicitly covered by round trip), explorerAddressUrl, RPC_URL env override, live Solana RPC integration (needs network and devnet).
+
+### Failure Analysis
+
+None. All 41 tests pass (19 new plus 22 prior). No src bugs found: provenance.ts and config.ts behave as specified.
+
+### Notes for Other Agents
+
+- The round trip, hash determinism, and genesis chain link serve as the invariant style checks for this module (it is a hashing/memo module, not physics, so no conservation or stability invariant applies).

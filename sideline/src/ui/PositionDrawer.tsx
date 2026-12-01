@@ -19,13 +19,8 @@ interface PositionDrawerProps {
  * with two fractional digits, using bigint arithmetic only.
  */
 function scaledToDollarString(s: string): string {
-    const v = BigInt(s);
-    const neg = v < 0n;
-    const abs = neg ? -v : v;
-    const whole = abs / 100n;
-    const frac = abs % 100n;
-    const fracStr = frac < 10n ? `0${frac}` : `${frac}`;
-    return `${neg ? "-" : ""}$${whole}.${fracStr}`;
+    const cents = parse_scaled(s) / 100n;
+    return centsToDollarString(cents);
 }
 
 /** Renders integer cents as "$X.XX" with no sign, bigint arithmetic only. */
@@ -41,7 +36,7 @@ function centsToDollarString(cents: bigint): string {
 function pnlClass(pnl: bigint): string {
     if (pnl > 0n) return "match-pnl pos";
     if (pnl < 0n) return "match-pnl neg";
-    return "match-pnl neutral";
+    return "match-pnl";
 }
 
 function teamsLine(match: Match): string {
@@ -80,12 +75,8 @@ export function PositionDrawer({ position, match, onClose }: PositionDrawerProps
     return (
         <div
             className="drawer-backdrop"
-            onClick={onClose}
-            aria-hidden="true"
-            onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                    onClose();
-                }
+            onClick={(event) => {
+                if (event.target === event.currentTarget) onClose();
             }}
         >
             <div
@@ -93,6 +84,16 @@ export function PositionDrawer({ position, match, onClose }: PositionDrawerProps
                 role="dialog"
                 aria-modal="true"
                 aria-label="Position detail"
+                onKeyDown={(event) => {
+                    if (event.key !== "Tab") return;
+                    const focusables = event.currentTarget.querySelectorAll<HTMLElement>(
+                        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+                    );
+                    if (focusables.length <= 1) {
+                        event.preventDefault();
+                        closeRef.current?.focus();
+                    }
+                }}
             >
                 <button
                     type="button"
@@ -117,24 +118,22 @@ export function PositionDrawer({ position, match, onClose }: PositionDrawerProps
 
                 <section className="drawer-section">
                     <h3>Side and size</h3>
-                    <dl className="drawer-kv">
-                        <div>
-                            <dt>Side</dt>
-                            <dd>{position.side}</dd>
-                        </div>
-                        <div>
-                            <dt>Size</dt>
-                            <dd>{centsToDollarString(position.sizeCents)}</dd>
-                        </div>
-                        <div>
-                            <dt>Entry price</dt>
-                            <dd>{scaledToDollarString(position.entryPriceScaled)}</dd>
-                        </div>
-                        <div>
-                            <dt>Mark price</dt>
-                            <dd>{scaledToDollarString(position.markPriceScaled)}</dd>
-                        </div>
-                    </dl>
+                    <div className="drawer-kv">
+                        <span className="k">Side</span>
+                        <span className="v">{position.side}</span>
+                    </div>
+                    <div className="drawer-kv">
+                        <span className="k">Size</span>
+                        <span className="v">{centsToDollarString(position.sizeCents)}</span>
+                    </div>
+                    <div className="drawer-kv">
+                        <span className="k">Entry price</span>
+                        <span className="v">{scaledToDollarString(position.entryPriceScaled)}</span>
+                    </div>
+                    <div className="drawer-kv">
+                        <span className="k">Mark price</span>
+                        <span className="v">{scaledToDollarString(position.markPriceScaled)}</span>
+                    </div>
                 </section>
 
                 <section className="drawer-section">
@@ -157,8 +156,10 @@ export function PositionDrawer({ position, match, onClose }: PositionDrawerProps
                     <p>
                         {position.disputeSignal === true ? (
                             <span className="dispute-badge">Dispute flagged</span>
-                        ) : (
+                        ) : position.disputeSignal === false ? (
                             <span className="dispute-none">No dispute signal</span>
+                        ) : (
+                            <span className="dispute-none">Dispute status unknown</span>
                         )}
                     </p>
                 </section>

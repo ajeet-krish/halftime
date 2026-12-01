@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Solana driver keypair (never commit private key material)
+driver-keypair.json
+scripts/driver-keypair.json

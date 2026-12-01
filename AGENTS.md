@@ -35,9 +35,9 @@ cargo test   # for programs/ once it exists
 
 | Phase | Description | Status |
 |-------|-------------|--------|
-| 1 | Contracts, integer cents money engine, fixtures, match grouping | In Progress |
-| 2 | Cockpit UI (match rail, drawer, footer, discovery strip) | Not started |
-| 3 | Solana layer (provenance program), video, submission | Not started |
+| 1 | Contracts, integer cents money engine, fixtures, match grouping | Complete |
+| 2 | Cockpit UI (match rail, drawer, topbar, disclosure footer) | Complete |
+| 3 | Solana layer (provenance tx), video, submission | In Progress |
 
 ## Deep Docs
 

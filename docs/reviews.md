@@ -43,3 +43,44 @@ Residual findings (not blocking, carried or informational):
 | Info | src/ui/PositionDrawer.tsx:22 | Sub-cent scaled values truncate at cent display precision (for example "3450" -> $0.34) | Acceptable at cents precision; document if exact scaled display is ever needed |
 
 Note: tsc clean, 22/22 vitest, vite build pass are orchestrator-reported and were not spot-verified (reviewer session has no shell access). Source reads of PositionDrawer.tsx, index.css, and money.ts were spot-verified directly.
+
+## 2026-12-01 - Phase 3: Solana layer (provenance, verify, wallet) review
+
+Verdict: FAIL
+
+Scope: src/solana/provenance.ts, src/solana/verify.ts, src/solana/config.ts, src/solana/wallet.tsx, src/ui/VerifyCard.tsx, src/ui/WalletChip.tsx, scripts/record-provenance.ts, src/App.tsx, src/ui/Topbar.tsx. Source: working tree under sideline/ (no git repo, no SHA available). npm test (41/41) is orchestrator-reported and was not spot-verified (review session has no shell).
+
+| Severity | File:Line | Issue | Fix |
+|----------|-----------|-------|-----|
+| Critical | src/solana/verify.ts:63, 152 | getTransaction requested with encoding "json", but memo extraction assumes jsonParsed shape: json instructions carry programIdIndex and base58 data (Solana docs: "json returns compiled instructions with account indexes"; Solscan: json data is base58), so findMemoInstruction (line 152) never matches instr.programId and verifyOnchain against live tx 2fmz9... always fails the "memo program" check; even past that, base64ToUtf8 (72-80, 115-126) misdecodes base58 data | Request encoding "jsonParsed" (spl-memo is server-parsed, parsed = memo string) or resolve programIdIndex via message.accountKeys and base58-decode instruction data |
+| High | src/solana/verify.ts:159-221, src/ui/VerifyCard.tsx:34-40 | No binding between the verified memo and the displayed record: "record hash matches" is self-referential and no check compares marketId, outcome, source, timestamp to the rendered record, so a valid memo for a different market reports "Verified" | Pass the expected record into verifyLocal/verifyOnchain and fail when any memo field differs |
+| High | src/solana/verify.ts (whole file) | Zero tests for verify.ts: the 41 passing tests cover money, grouping, provenance only, so the encoding mismatch survives | Add tests with a captured devnet getTransaction response (both encodings) for signature 2fmz9... and verifyLocal negative cases |
+| Medium | src/App.tsx:155-156 | provenanceSignature is proof.signature for every selected position regardless of market, so any market with a fixture provenance record would verify the mkt-ars-che-1 memo | Pass the signature only when selectedRecord matches proof.record.marketId, else null |
+| Medium | src/solana/verify.ts:209-210 | prevHash null marks "chain link" as passing ("genesis") without requiring the memo priorHash to be GENESIS_HASH; the check is skipped exactly for the live demo record | Require priorHash === GENESIS_HASH when prevHash is null |
+| Medium | scripts/record-provenance.ts:212-216 vs 9 | isDirectRun() keyed on the VITEST env contradicts the documented "import writeRecord() and call it directly" path: importing the module outside Vitest runs main(), sending a devnet tx and overwriting the proof file as an import side effect (HB-021 recurrence) | Split writeRecord into a side-effect-free module and keep CLI main in the entry file |
+| Medium | src/App.tsx:3, tsconfig.app.json:26 | JSON import outside include ["src"] with no resolveJsonModule; standard TS fails tsc -b (TS2732). Not spot-verified (no shell in review session) | Run npm run build; add resolveJsonModule or move the proof under src/; typecheck scripts/ too |
+| Low | src/solana/verify.ts:251-253 | "explorer" check always reports passed true, so failed runs mix "PASS explorer" into the failure list | Render the explorer link outside the check list |
+| Low | src/solana/provenance.ts:160-162 vs src/solana/verify.ts:212 | chainLink() duplicated by the inline comparison in localChecks | Reuse chainLink |
+| Low | src/solana/config.ts:16, src/ui/VerifyCard.tsx:42-43 | Unencoded signature interpolated into explorer href; raw exception strings rendered in the verify card (HB-015-adjacent) | encodeURIComponent(signature); map known errors to friendly copy |
+| Low | src/ui/WalletChip.tsx:92-109 | Paste input has no Enter/form submit and accepts any string without base58 validation | Form submit or Enter handler; validate address shape |
+| Info | src/App.tsx:111-125 | Fixture provenance record for mkt-ars-che-1 (source "fixture-replay", priorHash a3f5...) is silently shadowed by the proof record | Document precedence or align records |
+
+Passes: hash chain integrity (pure JS SHA-256 recomputation of the canonical payload reproduces pinned recordHash 55d3aea969d422a693d87a88fdfd5174be527873ec9cc86bc459579293af9ac4 and regenerates the live memo byte for byte, FIPS "abc" sanity vector first), memo round trip tests (provenance.test.ts), bigint-only money paths (VerifyCard renders no money; Topbar uses format_cents_signed with bigint), no private key material in src/ and driver keypair gitignored (.gitignore:27-28), no signing in UI paths (walletWithoutSigner plugin; node_modules typetests confirm no signer or identity subscription), no eval or DOM injection, TS strict with no any and no non-null assertions in reviewed files, hooks order and effect cleanup (App boot effect cancellation, useSyncExternalStore with stable subscribe), VerifyCard aria-live polite and disabled-while-running button, WalletChip aria-labels on input and buttons, 4-space indent in all reviewed files, em-dash and double-hyphen ban (ripgrep 0 matches in ts, tsx, md).
+
+Patterns for other agents: match the RPC encoding to the decoder shape (json = programIdIndex + base58; jsonParsed = programId + parsed) before writing extraction code; a self-hash recomputation proves memo integrity but never proves the memo matches the data on screen, so bind the two explicitly; run-guards keyed on runner environment heuristics (argv, VITEST) fail one invocation mode or the other, so split the CLI entry from the importable module. HB-013 occurrences now 4 (the Phase 2 review claimed an increment to 3 that never landed in the file; the "4-space TS/TSX" checklist item in this phase's spec is the recurrence). HB-021 occurrences now 2 and escalated (run-guard assumption recurred in the same script).
+
+### 2026-12-01 - Phase 3 Re-review: verify fix pass (F1 through F7)
+
+Verdict: PASS
+
+Scope: claimed fixes F1 to F7 plus new-issue scan. Source: working tree under sideline/ (no git repo, no SHA available). tsc, vitest (57/57), and vite build are orchestrator-reported and were not spot-verified (review session has no shell). Fix verification was done by source reads with line references.
+
+| Severity | File:Line | Issue | Fix |
+|----------|-----------|-------|-----|
+| Low | src/ui/VerifyCard.tsx:34 | chain link check is self-referential in the UI path: prevHash is derived from the same displayed record's priorHash, so chainLink always passes; only the memo-record binding is meaningful there | Accept as inherent single-record design, or verify against an independently stored previous hash |
+| Low | src/solana/config.ts:16, 23 | signature and address still interpolated into explorer URLs without encodeURIComponent (original Low, not claimed fixed in this pass) | encodeURIComponent on the interpolated segment |
+| Low | src/ui/VerifyCard.tsx:92 | friendly "verify could not run" wrapper added, but the raw exception message is still rendered verbatim | map known error strings to friendly copy |
+
+Fix verification: F1 PASS (verify.ts:70 requests encoding "jsonParsed"; extraction covers parsed string 151-155, base64 136-149, value-tag tuples 173-183, programIdIndex via accountKeys 202-220, base58 fallback 89-124; request body pinned in verify.test.ts:367). F2 PASS (pinned signatures verify.ts:362-366 and 381-385; five-field binding 295-318). F3 PASS (verify.test.ts, 16 tests: 10 verifyLocal, 5 verifyOnchain, 1 base58 helper). F4 PASS (App.tsx:157-160). F5 PASS (verify.ts:330-338 "expected genesis" detail, chainLink reused at 340). F6 PASS (provenanceWriter.ts side-effect free; record-provenance.ts:28 unconditional main().catch, no environment guard). F7 PASS (explorer pseudo-check removed; VerifyCard renders explorerUrl as a link at 73-84; friendly error copy at 92; chainLink reused).
+
+Patterns for other agents: regression tests that pin the outgoing RPC request body are the durable defense against request-shape and decoder-shape mismatches; keep them whenever an HTTP boundary is introduced.

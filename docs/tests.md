@@ -108,3 +108,58 @@ None. All 41 tests pass (19 new plus 22 prior). No src bugs found: provenance.ts
 ### Notes for Other Agents
 
 - The round trip, hash determinism, and genesis chain link serve as the invariant style checks for this module (it is a hashing/memo module, not physics, so no conservation or stability invariant applies).
+
+## 2026-12-01 - Phase 3 (code review F3): verify.ts Test Report
+
+Test file added (no src changes): `sideline/src/solana/__tests__/verify.test.ts` (16 tests).
+
+Command: `npx vitest run` from `sideline/` (Vitest 5.1.2). Source SHA: HEAD 8d86ad4, verify.ts blob 2f54bc7.
+
+### Results
+
+| Test | Verdict | Notes |
+|------|---------|-------|
+| verifyLocal passes every check for a genesis memo verified against its own record | PASS | ok true, all four checks pass, explorerUrl null, chain link detail mentions genesis |
+| verifyLocal rejects a memo verified against a record with a different marketId | PASS | binding (F2): ok false, detail names marketId plus both values, hash and chain checks still pass |
+| verifyLocal rejects a different outcome in the expected record | PASS | parametrized, field mismatch detail names outcome and the expected value |
+| verifyLocal rejects a different timestamp in the expected record | PASS | parametrized, field mismatch detail names timestamp and the expected value |
+| verifyLocal rejects a different source in the expected record | PASS | parametrized, field mismatch detail names source and the expected value |
+| verifyLocal fails the chain link when a non genesis record is checked with a null prevHash | PASS | detail contains "expected genesis" plus the first 8 hash chars, other three checks pass |
+| verifyLocal fails the chain link when prevHash does not match the record priorHash | PASS | priorHash 64 a chars against prevHash 64 b chars, detail contains both hashes |
+| verifyLocal passes the chain link when prevHash matches the record priorHash | PASS | 64 a chars on both sides, ok true |
+| verifyLocal fails memo parses for plain garbage with no provenance prefix | PASS | ok false, all four checks present and failed, explorerUrl null |
+| verifyLocal fails memo parses for provenance prefix followed by invalid JSON | PASS | prefix present but body not valid JSON |
+| verifyOnchain verifies the real devnet proof from a canned jsonParsed transaction | PASS | real fixture signature, memo, and record; six checks in order all pass; explorerUrl contains signature and cluster=devnet |
+| verifyOnchain reports a missing transaction when the RPC result is null | PASS | result null, single failed "transaction found" check, no throw |
+| verifyOnchain fails the rpc reachable check when fetch rejects | PASS | single failed "rpc reachable" check carrying the fetch error message, no throw |
+| verifyOnchain fails the rpc reachable check when the RPC returns an error object | PASS | detail contains "RPC error" and the RPC message |
+| verifyOnchain decodes a json encoded memo instruction by programIdIndex and base58 data | PASS | plain string accountKeys, programIdIndex 3, base58 data decodes, all six checks pass |
+| base58 helper encodes the known vectors used to build the json fallback fixture | PASS | "", "1", "112", hello Cn8eVZg, hello world StV1DL6CwTryKyV |
+
+### Evidence Artifacts
+
+| Artifact | Command | Result | Source SHA |
+|----------|---------|--------|------------|
+| Full suite | `npx vitest run` in sideline/ | Test Files 4 passed (4), Tests 57 passed (57) | 8d86ad4 (verify.ts blob 2f54bc7) |
+| Full suite verbose | `npx vitest run --reporter=verbose` in sideline/ | 16 new verify tests all pass, 57 total | 8d86ad4 |
+| Type check | `npx tsc -b --force` in sideline/ | tsc exit 0 | 8d86ad4 |
+| Lint of new file | `npx oxlint src/solana/__tests__/verify.test.ts` | oxlint exit 0 | 8d86ad4 |
+| Invariant: fixture memo integrity | recomputed SHA-256 of the canonical payload equals the recordHash inside fixtures/provenance-proof.json (55d3aea969d422a693d87a88fdfd5174be527873ec9cc86bc459579293af9ac4) | PASS | 2b74747 |
+| Invariant: local round trip | encodeMemo(record) then verifyLocal against the same record yields ok true with four passed checks | PASS (1 test) | 8d86ad4 |
+| Invariant: encoding and shape lock | canned jsonParsed response passes while the captured RPC request body must contain "encoding":"jsonParsed" | PASS (1 test) | 8d86ad4 |
+
+### Coverage Summary
+
+- verifyLocal: happy path with exact check order, binding mismatch on marketId (F2), parametrized mismatches on outcome, timestamp, and source (three cases), chain link genesis negative, chain link mismatch, chain link match, and two garbage memo shapes (no prefix, prefix plus invalid JSON).
+- verifyOnchain: happy path against the real devnet fixture with a canned jsonParsed response, null result (transaction missing), fetch rejection, RPC error payload, and the json encoded fallback (programIdIndex plus base58 data decoded by a local base58 helper pinned to known vectors).
+- Regression lock for the F3 Critical bug class: the test asserts the outgoing getTransaction request body requests encoding jsonParsed, so requesting a different encoding while parsing a jsonParsed shape now fails the suite.
+- Not covered: live network calls to devnet (fetch is stubbed everywhere), HTTP non ok RPC responses (covered indirectly by the rejection and error payload paths), and explorerAddressUrl.
+
+### Failure Analysis
+
+None. All 57 tests pass (16 new plus 41 prior). No src bug found in verify.ts: every requested behavior matched expected behavior, including the jsonParsed and base58 decode paths.
+
+### Notes for Other Agents
+
+- The base58 helper lives only inside the test file and is pinned to five known vectors, so a broken helper cannot silently make the fallback test pass for the wrong reason.
+- verifyOnchain sets explorerUrl before fetching, so a missing or unreachable transaction still returns a non null explorerUrl. The tests document that behavior rather than change it.

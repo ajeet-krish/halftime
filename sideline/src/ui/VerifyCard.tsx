@@ -34,10 +34,10 @@ export function VerifyCard({ record, signature }: VerifyCardProps) {
         const prevHash = record.priorHash === GENESIS_HASH ? null : record.priorHash;
         try {
             if (signature !== null) {
-                setResult(await verifyOnchain(signature, prevHash));
+                setResult(await verifyOnchain(signature, record, prevHash));
             } else {
                 const memo = await encodeMemo(record);
-                setResult(await verifyLocal(memo, prevHash));
+                setResult(await verifyLocal(memo, record, prevHash));
             }
         } catch (thrown) {
             setError(thrown instanceof Error ? thrown.message : String(thrown));
@@ -70,11 +70,6 @@ export function VerifyCard({ record, signature }: VerifyCardProps) {
                         <p className={result.ok ? "dispute-none" : "dispute-badge"}>
                             {result.ok ? "Verified" : "Verification failed"}
                         </p>
-                        {result.checks.map((check, index) => (
-                            <p className="pos-sub" key={`${check.name}-${index}`}>
-                                {check.passed ? "PASS" : "FAIL"} {check.name}: {check.detail}
-                            </p>
-                        ))}
                         {result.explorerUrl !== null && (
                             <p>
                                 <a
@@ -87,9 +82,14 @@ export function VerifyCard({ record, signature }: VerifyCardProps) {
                                 </a>
                             </p>
                         )}
+                        {result.checks.map((check, index) => (
+                            <p className="pos-sub" key={`${check.name}-${index}`}>
+                                {check.passed ? "PASS" : "FAIL"} {check.name}: {check.detail}
+                            </p>
+                        ))}
                     </>
                 )}
-                {error !== null && <p className="pos-sub">FAIL verify: {error}</p>}
+                {error !== null && <p className="pos-sub">FAIL verify could not run: {error}</p>}
             </div>
         </section>
     );

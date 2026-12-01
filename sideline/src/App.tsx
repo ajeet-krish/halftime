@@ -152,8 +152,12 @@ export default function App() {
             : (data.matches.find((match) => match.id === selected.matchId) ??
               null);
 
-    // from fixtures/provenance-proof.json, written by the driver script
-    const provenanceSignature: string | null = proof.signature;
+    // from fixtures/provenance-proof.json, written by the driver script;
+    // the signature only applies when the selected position is the proof's market
+    const provenanceSignature: string | null =
+        selected !== null && selected.marketId === proof.record.marketId
+            ? proof.signature
+            : null;
 
     return (
         <SolanaWalletProvider>

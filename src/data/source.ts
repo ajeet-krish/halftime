@@ -8,9 +8,16 @@
  *   - JSON-facing fields are decimal strings, never floats
  *   - Position.sizeCents is bigint in memory and must be written as a decimal
  *     string at any JSON boundary
+ *
+ * Schema v2: Position carries optional enrichment fields (market question,
+ * market type, tournament, resolution condition); legacy fixture rows without
+ * them remain valid.
  */
 
 export type Side = "YES" | "NO";
+
+/** What kind of market a position is on. */
+export type MarketType = "MATCH_RESULT" | "FUTURES" | "PROP";
 
 export interface Score {
     a: number;
@@ -53,6 +60,14 @@ export interface Position {
     /** quoted verbatim, never interpreted */
     criteriaText: string;
     disputeSignal: boolean | null;
+    /** Plain-language question the market resolves (venue's own wording). */
+    marketQuestion?: string;
+    /** Market classification; absent on legacy fixture rows. */
+    marketType?: MarketType;
+    /** Tournament/competition key for FUTURES positions (e.g. "ucl-2027"). */
+    tournamentId?: string | null;
+    /** Human readable resolution condition (venue wording, never paraphrased elsewhere). */
+    resolvesWhen?: string;
 }
 
 export interface ResolutionInfo {

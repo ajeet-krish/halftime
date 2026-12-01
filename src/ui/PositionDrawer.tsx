@@ -6,6 +6,7 @@ import {
     pnl_cents,
     format_cents_signed,
     exposure_cents,
+    max_payout_cents,
 } from "../domain/money";
 import { VerifyCard } from "./VerifyCard";
 
@@ -51,6 +52,14 @@ function teamsLine(match: Match): string {
     return `${match.teamA} ${a}-${b} ${match.teamB}, ${clockLabel}, ${match.competition}`;
 }
 
+function sentenceCase(value: string): string {
+    const lowered = value.toLowerCase();
+    return lowered.charAt(0).toUpperCase() + lowered.slice(1);
+}
+
+const nonBlank = (value: string | undefined): string | undefined =>
+    value !== undefined && value.trim() !== "" ? value : undefined;
+
 export function PositionDrawer({
     position,
     match,
@@ -86,6 +95,13 @@ export function PositionDrawer({
     const mark = parse_scaled(position.markPriceScaled);
     const pnl = pnl_cents(entry, mark, position.sizeCents);
     const exposure = exposure_cents(mark, position.sizeCents);
+    const question = nonBlank(position.marketQuestion);
+    const resolvesWhen = nonBlank(position.resolvesWhen);
+    const marketType = nonBlank(position.marketType);
+    const marketTypeLabel =
+        marketType !== undefined
+            ? sentenceCase(marketType.replace(/_/g, " "))
+            : undefined;
 
     return (
         <div
@@ -130,6 +146,34 @@ export function PositionDrawer({
                         ? teamsLine(match)
                         : "Unmatched position"}
                 </p>
+
+                <section className="drawer-section">
+                    <h3>What you are betting on</h3>
+                    {question !== undefined && (
+                        <div className="drawer-kv">
+                            <span className="k">Question</span>
+                            <span className="v">{question}</span>
+                        </div>
+                    )}
+                    {marketTypeLabel !== undefined && (
+                        <div className="drawer-kv">
+                            <span className="k">Market type</span>
+                            <span className="v">{marketTypeLabel}</span>
+                        </div>
+                    )}
+                    {resolvesWhen !== undefined && (
+                        <div className="drawer-kv">
+                            <span className="k">Resolves</span>
+                            <span className="v">{resolvesWhen}</span>
+                        </div>
+                    )}
+                    <div className="drawer-kv">
+                        <span className="k">Max payout</span>
+                        <span className="v">
+                            {centsToDollarString(max_payout_cents(position.sizeCents))}
+                        </span>
+                    </div>
+                </section>
 
                 <section className="drawer-section">
                     <h3>Side and size</h3>

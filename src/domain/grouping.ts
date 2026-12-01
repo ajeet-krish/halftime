@@ -9,22 +9,51 @@ export interface MatchGroup {
 }
 
 /**
- * Result of grouping: matches that hold at least one position (ordered by
- * kickoffTs ascending) plus every position that could not be mapped.
+ * A tournament bucket for FUTURES positions that map to no single match.
  */
-export interface GroupingResult {
-    groups: MatchGroup[];
-    unmatched: Position[];
+export interface TournamentGroup {
+    tournamentId: string;
+    label: string;
+    positions: Position[];
 }
 
 /**
- * Buckets positions under their matches for the match rail.
+ * Result of grouping: matches that hold at least one position (ordered by
+ * kickoffTs ascending), tournament buckets for FUTURES positions (ordered
+ * by tournamentId ascending), plus every position that could not be mapped.
+ */
+export interface GroupingResult {
+    groups: MatchGroup[];
+    tournamentGroups: TournamentGroup[];
+    unmatched: Position[];
+}
+
+const TOURNAMENT_LABELS: Record<string, string> = {
+    ucl: "Champions League",
+    epl: "Premier League",
+    golden_boot: "Golden Boot",
+};
+
+function tournamentLabel(id: string): string {
+    const known = TOURNAMENT_LABELS[id];
+    return known !== undefined ? known : id;
+}
+
+/**
+ * Buckets positions under their matches and tournaments for the match rail.
  *
- * A position is unmatched when matchId is null or the matchId is not present
- * in the matches list. Groups are emitted only for matches that received at
- * least one position, sorted by kickoffTs ascending; positions inside a group
- * and inside unmatched keep their input order. Every input position appears
- * exactly once across groups and unmatched, and no input is mutated.
+ * Precedence: the FUTURES check runs before match bucketing, so a position
+ * with marketType "FUTURES" and a non-empty tournamentId goes to its
+ * tournament bucket even when it carries a matchId. A FUTURES position with
+ * a missing or empty tournamentId is unmatched. Every other position keeps
+ * the match rules: matchId null, or a matchId not present in the matches
+ * list, is unmatched; otherwise the position joins that match's group.
+ *
+ * Groups are emitted only for matches that received at least one position,
+ * sorted by kickoffTs ascending; tournament buckets are sorted by
+ * tournamentId ascending. Positions inside a bucket and inside unmatched
+ * keep their input order. Every input position appears exactly once across
+ * groups, tournamentGroups, and unmatched, and no input is mutated.
  */
 export function groupPositions(matches: Match[], positions: Position[]): GroupingResult {
     const matchById = new Map<string, Match>();
@@ -33,9 +62,28 @@ export function groupPositions(matches: Match[], positions: Position[]): Groupin
     }
 
     const groupByMatchId = new Map<string, MatchGroup>();
+    const groupByTournamentId = new Map<string, TournamentGroup>();
     const unmatched: Position[] = [];
 
     for (const position of positions) {
+        if (position.marketType === "FUTURES") {
+            const tournamentId = position.tournamentId;
+            if (typeof tournamentId === "string" && tournamentId !== "") {
+                let bucket = groupByTournamentId.get(tournamentId);
+                if (bucket === undefined) {
+                    bucket = {
+                        tournamentId,
+                        label: tournamentLabel(tournamentId),
+                        positions: [],
+                    };
+                    groupByTournamentId.set(tournamentId, bucket);
+                }
+                bucket.positions.push(position);
+            } else {
+                unmatched.push(position);
+            }
+            continue;
+        }
         const match =
             position.matchId === null ? undefined : matchById.get(position.matchId);
         if (match === undefined) {
@@ -53,15 +101,28 @@ export function groupPositions(matches: Match[], positions: Position[]): Groupin
     const groups = Array.from(groupByMatchId.values());
     groups.sort((a, b) => a.match.kickoffTs - b.match.kickoffTs);
 
-    return { groups, unmatched };
+    const tournamentGroups = Array.from(groupByTournamentId.values());
+    tournamentGroups.sort((a, b) => {
+        if (a.tournamentId < b.tournamentId) {
+            return -1;
+        }
+        if (a.tournamentId > b.tournamentId) {
+            return 1;
+        }
+        return 0;
+    });
+
+    return { groups, tournamentGroups, unmatched };
 }
 
 /**
- * Counts the groups, the total number of positions (in groups plus
- * unmatched), and the unmatched positions only.
+ * Counts the match groups, the tournament buckets, the total number of
+ * positions (in groups plus tournamentGroups plus unmatched), and the
+ * unmatched positions only.
  */
 export function groupingSummary(result: GroupingResult): {
     matchCount: number;
+    tournamentCount: number;
     positionCount: number;
     unmatchedCount: number;
 } {
@@ -69,10 +130,14 @@ export function groupingSummary(result: GroupingResult): {
     for (const group of result.groups) {
         positionCount += group.positions.length;
     }
+    for (const tournament of result.tournamentGroups) {
+        positionCount += tournament.positions.length;
+    }
     positionCount += result.unmatched.length;
 
     return {
         matchCount: result.groups.length,
+        tournamentCount: result.tournamentGroups.length,
         positionCount,
         unmatchedCount: result.unmatched.length,
     };

@@ -61,6 +61,9 @@
       "venue": "polymarket",
       "resolutionAuthority": "Uma oracle",
       "criteriaText": "This market resolves to Yes if Arsenal wins the match scheduled for the listed date, per the official result reported by the venue.",
+      "marketQuestion": "Will Arsenal win vs Chelsea?",
+      "marketType": "MATCH_RESULT",
+      "resolvesWhen": "Final whistle of the listed match, per official result",
       "disputeSignal": null
     },
     {
@@ -74,6 +77,9 @@
       "venue": "kalshi",
       "resolutionAuthority": "Venue admin",
       "criteriaText": "This market resolves to Yes if the match ends in a draw after regulation time, using the score recorded by the official competition feed.",
+      "marketQuestion": "Will the match end in a draw?",
+      "marketType": "MATCH_RESULT",
+      "resolvesWhen": "After regulation time, per official competition feed",
       "disputeSignal": null
     },
     {
@@ -87,6 +93,9 @@
       "venue": "polymarket",
       "resolutionAuthority": "Uma oracle",
       "criteriaText": "This market resolves to Yes if at least three goals are scored in the match, counting regulation time only, per the official match report.",
+      "marketQuestion": "Will there be 3+ goals?",
+      "marketType": "MATCH_RESULT",
+      "resolvesWhen": "At the end of the match, per official match report",
       "disputeSignal": true
     },
     {
@@ -100,6 +109,9 @@
       "venue": "kalshi",
       "resolutionAuthority": "Venue admin",
       "criteriaText": "This market resolves to Yes if Liverpool wins the match scheduled for the listed date, per the official result reported by the venue.",
+      "marketQuestion": "Will Liverpool win vs Brighton?",
+      "marketType": "MATCH_RESULT",
+      "resolvesWhen": "Final whistle, per official result",
       "disputeSignal": null
     },
     {
@@ -113,6 +125,9 @@
       "venue": "polymarket",
       "resolutionAuthority": "Uma oracle",
       "criteriaText": "This market resolves to Yes if Brighton keeps a clean sheet in the match, using the final score published by the official competition feed.",
+      "marketQuestion": "Will Brighton keep a clean sheet?",
+      "marketType": "MATCH_RESULT",
+      "resolvesWhen": "After regulation time, per official competition feed",
       "disputeSignal": null
     },
     {
@@ -126,6 +141,9 @@
       "venue": "kalshi",
       "resolutionAuthority": "Venue admin",
       "criteriaText": "This market resolves to Yes if Manchester City wins the match scheduled for the listed date, per the official result reported by the venue.",
+      "marketQuestion": "Will Man City win vs Newcastle?",
+      "marketType": "MATCH_RESULT",
+      "resolvesWhen": "Final whistle of the listed match, per official result",
       "disputeSignal": null
     }
   ],

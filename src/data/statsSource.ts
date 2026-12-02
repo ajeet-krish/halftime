@@ -9,6 +9,8 @@
  *
  * Implementations: FixtureStatsClient (fixture-first, default for judging)
  * and a future live ESPN adapter.
+ *
+ * Phase 5g: MatchStats may carry optional pre-match season context and venue lines.
  */
 
 import type { SourceMode } from "./source";
@@ -23,6 +25,31 @@ export interface TeamStats {
     fouls: number;
     /** Total expected goals for the team, scaled: 10000 = 1.0 xG. */
     xgScaled: string;
+}
+
+/** Pre-match season context for one team. Counts are integers; xG is scaled (10000 = 1.0). */
+export interface SeasonTeamStats {
+    /** Last five results, oldest first, single letters: W, D, L (e.g. "WWDLL"). */
+    formLast5: string;
+    played: number;
+    wins: number;
+    draws: number;
+    losses: number;
+    goalsFor: number;
+    goalsAgainst: number;
+    /** Season total xG scored, scaled: 10000 = 1.0. */
+    xgForScaled: string;
+    /** Season total xG conceded, scaled: 10000 = 1.0. */
+    xgAgainstScaled: string;
+    points: number;
+}
+
+/** Key venue prices for one match. All scaled integers where 10000 = 1.00 (implied decimal odds fraction, i.e. 5400 = 54% implied). */
+export interface MatchLines {
+    /** Three-way moneyline implied prices; may sum below 10000 when the venue holds margin. */
+    moneyline: { home: string; draw: string; away: string };
+    /** Goal total market: line label (e.g. "2.5") plus over/under implied prices. */
+    total: { line: string; over: string; under: string };
 }
 
 /** One cumulative point on a team's xG timeline. */
@@ -53,6 +80,10 @@ export interface MatchStats {
     /** Cumulative step series keyed by team. */
     xgSeries: { A: XgPoint[]; B: XgPoint[] };
     events: XgEvent[];
+    /** Pre-match season context per team; absent on legacy fixture rows. */
+    season?: { home: SeasonTeamStats; away: SeasonTeamStats };
+    /** Venue prices for the match; absent on legacy fixture rows. */
+    lines?: MatchLines;
     /** Provenance label shown in the UI, e.g. "modeled xG, fixture data". */
     sourceLabel: string;
     /** epoch ms */

@@ -35,6 +35,14 @@
         { "minute": 51, "minuteLabel": "51'", "team": "B", "kind": "GOAL", "label": "Palmer" },
         { "minute": 59, "minuteLabel": "59'", "team": "A", "kind": "CHANCE", "label": "Martinelli" }
       ],
+      "season": {
+        "home": { "formLast5": "WWDWW", "played": 14, "wins": 11, "draws": 2, "losses": 1, "goalsFor": 31, "goalsAgainst": 9, "xgForScaled": "29400", "xgAgainstScaled": "11800", "points": 35 },
+        "away": { "formLast5": "DWWDL", "played": 14, "wins": 7, "draws": 4, "losses": 3, "goalsFor": 24, "goalsAgainst": 15, "xgForScaled": "21600", "xgAgainstScaled": "16900", "points": 25 }
+      },
+      "lines": {
+        "moneyline": { "home": "5400", "draw": "2600", "away": "2000" },
+        "total": { "line": "2.5", "over": "5100", "under": "4900" }
+      },
       "sourceLabel": "modeled xG, fixture data",
       "lastUpdatedTs": 1772890800000
     },
@@ -69,6 +77,14 @@
         { "minute": 45, "minuteLabel": "45'", "team": "A", "kind": "PERIOD", "label": "Half time" },
         { "minute": 47, "minuteLabel": "47'", "team": "A", "kind": "GOAL", "label": "Gakpo" }
       ],
+      "season": {
+        "home": { "formLast5": "WWDLW", "played": 14, "wins": 9, "draws": 3, "losses": 2, "goalsFor": 28, "goalsAgainst": 13, "xgForScaled": "26100", "xgAgainstScaled": "14200", "points": 30 },
+        "away": { "formLast5": "LDWLL", "played": 14, "wins": 5, "draws": 4, "losses": 5, "goalsFor": 18, "goalsAgainst": 19, "xgForScaled": "16800", "xgAgainstScaled": "19100", "points": 19 }
+      },
+      "lines": {
+        "moneyline": { "home": "6100", "draw": "2400", "away": "1500" },
+        "total": { "line": "3.0", "over": "5200", "under": "4800" }
+      },
       "sourceLabel": "modeled xG, fixture data",
       "lastUpdatedTs": 1772899200000
     },
@@ -99,6 +115,14 @@
         { "minute": 9, "minuteLabel": "9'", "team": "B", "kind": "CHANCE", "label": "Isak" },
         { "minute": 10, "minuteLabel": "10'", "team": "A", "kind": "CHANCE", "label": "Foden" }
       ],
+      "season": {
+        "home": { "formLast5": "WWWLW", "played": 14, "wins": 10, "draws": 2, "losses": 2, "goalsFor": 33, "goalsAgainst": 12, "xgForScaled": "31200", "xgAgainstScaled": "13400", "points": 32 },
+        "away": { "formLast5": "DWLWD", "played": 14, "wins": 6, "draws": 5, "losses": 3, "goalsFor": 19, "goalsAgainst": 14, "xgForScaled": "17900", "xgAgainstScaled": "15600", "points": 23 }
+      },
+      "lines": {
+        "moneyline": { "home": "5700", "draw": "2500", "away": "1800" },
+        "total": { "line": "2.5", "over": "4800", "under": "5200" }
+      },
       "sourceLabel": "modeled xG, fixture data",
       "lastUpdatedTs": 1772890580000
     }

@@ -54,6 +54,20 @@ export class FixtureStatsClient implements StatsSource {
                 B: found.xgSeries.B.map((point) => ({ ...point })),
             },
             events: found.events.map((event) => ({ ...event })),
+            season:
+                found.season !== undefined
+                    ? {
+                          home: { ...found.season.home },
+                          away: { ...found.season.away },
+                      }
+                    : undefined,
+            lines:
+                found.lines !== undefined
+                    ? {
+                          moneyline: { ...found.lines.moneyline },
+                          total: { ...found.lines.total },
+                      }
+                    : undefined,
         };
     }
 

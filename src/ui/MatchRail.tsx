@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { ReactNode } from "react";
 import type { GroupingResult } from "../domain/grouping";
 import type { Match, Position } from "../data/source";
 import type { MatchStats } from "../data/statsSource";
@@ -25,6 +26,23 @@ interface PositionRowProps {
 /** First three characters of a team name, uppercased ("Arsenal" to "ARS"). */
 function abbr(name: string): string {
     return name.slice(0, 3).toUpperCase();
+}
+
+/** Oldest-first form string ("WWDLL") as per result cells, rendered left to right. */
+function renderForm(form: string): ReactNode {
+    return form.split("").map((ch, index) => (
+        <span
+            className={"form-cell " + (ch === "W" ? "win" : ch === "D" ? "draw" : "loss")}
+            key={index}
+        >
+            {ch}
+        </span>
+    ));
+}
+
+/** Scaled integer price (10000 = 100%) as an integer percent label, bigint math only. */
+function pct(scaled: string): string {
+    return `${(BigInt(scaled) / 100n).toString()}%`;
 }
 
 /** Human readable market label: "mkt-ars-che-1" to "ars che 1". */
@@ -156,6 +174,7 @@ export function MatchRail({
                         ? `${match.score.a}-${match.score.b}`
                         : "vs";
                 const bucket = exposure?.buckets.find((b) => b.key === match.id);
+                const stats = (statsByMatch ?? {})[match.id] ?? null;
 
                 return (
                     <section
@@ -230,6 +249,39 @@ export function MatchRail({
                                 </div>
                             );
                         })()}
+                        {stats?.season && (
+                            <div className="form-row" aria-label="Last five results">
+                                <span className="form-team">{abbr(match.teamA)}</span>
+                                <span className="form-cells">
+                                    {renderForm(stats.season.home.formLast5)}
+                                </span>
+                                <span className="form-team form-away">{abbr(match.teamB)}</span>
+                                <span className="form-cells">
+                                    {renderForm(stats.season.away.formLast5)}
+                                </span>
+                            </div>
+                        )}
+                        {stats?.lines && (
+                            <div className="market-board" title="Venue prices, not predictions">
+                                <span className="mb-label">Lines</span>
+                                <span className="mb-cell">
+                                    <span className="mb-key">HOME</span>
+                                    {pct(stats.lines.moneyline.home)}
+                                </span>
+                                <span className="mb-cell">
+                                    <span className="mb-key">DRAW</span>
+                                    {pct(stats.lines.moneyline.draw)}
+                                </span>
+                                <span className="mb-cell">
+                                    <span className="mb-key">AWAY</span>
+                                    {pct(stats.lines.moneyline.away)}
+                                </span>
+                                <span className="mb-cell">
+                                    <span className="mb-key">O/U {stats.lines.total.line}</span>
+                                    {pct(stats.lines.total.over)} / {pct(stats.lines.total.under)}
+                                </span>
+                            </div>
+                        )}
                         {positions.map((position, index) => (
                             <PositionRow
                                 key={`${position.marketId}:${index}`}

@@ -237,3 +237,209 @@ describe("formatScaledXg", () => {
         expect(() => formatScaledXg("abc")).toThrow();
     });
 });
+
+/**
+ * Phase 5g: optional MatchStats.season and MatchStats.lines coverage.
+ * Validates the fixture shape (10 SeasonTeamStats fields per team,
+ * record and points formulas, moneyline and total price sums),
+ * the spread copy in FixtureStatsClient, and cross consistency with
+ * the slate fixture.
+ */
+describe("phase 5g season and lines", () => {
+    const ALL_SEASON_FIELDS: readonly string[] = [
+        "formLast5",
+        "played",
+        "wins",
+        "draws",
+        "losses",
+        "goalsFor",
+        "goalsAgainst",
+        "xgForScaled",
+        "xgAgainstScaled",
+        "points",
+    ];
+    const SEASON_COUNT_FIELDS = [
+        "played",
+        "wins",
+        "draws",
+        "losses",
+        "goalsFor",
+        "goalsAgainst",
+        "points",
+    ] as const;
+    const SEASON_XG_FIELDS = ["xgForScaled", "xgAgainstScaled"] as const;
+
+    const TEAM_RECORDS: ReadonlyArray<readonly [string, "home" | "away"]> =
+        SLATE_IDS.flatMap(
+            (id): ReadonlyArray<readonly [string, "home" | "away"]> => [
+                [id, "home"],
+                [id, "away"],
+            ]
+        );
+
+    /** Stats row for a match id, or throws so a missing row fails loudly. */
+    function statsRow(matchId: string): (typeof rawStats.stats)[number] {
+        const entry = rawStats.stats.find((row) => row.matchId === matchId);
+        if (entry === undefined) {
+            throw new Error(`stats fixture has no entry for ${matchId}`);
+        }
+        return entry;
+    }
+
+    test.each(SLATE_IDS)(
+        "%s: season home and away carry all 10 fields with correct types",
+        (id) => {
+            const entry = statsRow(id);
+            expect(entry.season, `${id} season missing`).toBeDefined();
+            for (const side of ["home", "away"] as const) {
+                const team = entry.season[side];
+                expect(
+                    Object.keys(team).sort(),
+                    `${id} ${side} field set`
+                ).toEqual([...ALL_SEASON_FIELDS].sort());
+                expect(typeof team.formLast5, `${id} ${side} formLast5`).toBe(
+                    "string"
+                );
+                for (const field of SEASON_COUNT_FIELDS) {
+                    expect(
+                        Number.isInteger(team[field]),
+                        `${id} ${side} ${field} integer`
+                    ).toBe(true);
+                }
+                for (const field of SEASON_XG_FIELDS) {
+                    expect(
+                        typeof team[field],
+                        `${id} ${side} ${field} type`
+                    ).toBe("string");
+                    expect(
+                        /^\d+$/.test(team[field]),
+                        `${id} ${side} ${field} scaled integer regex`
+                    ).toBe(true);
+                }
+            }
+        }
+    );
+
+    test.each(TEAM_RECORDS)(
+        "%s %s: form is five WDL letters, record sums to played, points formula holds",
+        (matchId, side) => {
+            const team = statsRow(matchId).season[side];
+            expect(team.formLast5, `${matchId} ${side} form`).toMatch(
+                /^[WDL]{5}$/
+            );
+            expect(
+                team.wins + team.draws + team.losses,
+                `${matchId} ${side} played sum`
+            ).toBe(team.played);
+            expect(
+                team.points,
+                `${matchId} ${side} points = wins * 3 + draws`
+            ).toBe(team.wins * 3 + team.draws);
+        }
+    );
+
+    test.each(SLATE_IDS)(
+        "%s: moneyline home plus draw plus away sums to 10000",
+        (id) => {
+            const moneyline = statsRow(id).lines.moneyline;
+            const sum =
+                BigInt(moneyline.home) +
+                BigInt(moneyline.draw) +
+                BigInt(moneyline.away);
+            expect(sum).toBe(10000n);
+        }
+    );
+
+    test.each(SLATE_IDS)(
+        "%s: total over plus under sums to 10000",
+        (id) => {
+            const total = statsRow(id).lines.total;
+            const sum = BigInt(total.over) + BigInt(total.under);
+            expect(sum).toBe(10000n);
+        }
+    );
+
+    test.each(SLATE_IDS)(
+        "%s: total.line matches the single decimal label format",
+        (id) => {
+            const line = statsRow(id).lines.total.line;
+            expect(line, `${id} total.line format`).toMatch(/^\d+(\.\d)?$/);
+        }
+    );
+
+    test("getMatchStats passes season and lines through the copy", async () => {
+        const client = await freshClient();
+        const stats = await client.getMatchStats("match-ars-che");
+        expect(stats).not.toBeNull();
+        if (stats === null) {
+            return;
+        }
+        expect(stats.season, "season dropped by the copy").toBeDefined();
+        expect(stats.lines, "lines dropped by the copy").toBeDefined();
+        if (stats.season === undefined || stats.lines === undefined) {
+            return;
+        }
+        expect(stats.season.home.formLast5).toBe("WWDWW");
+        expect(stats.lines.moneyline.home).toBe("5400");
+        expect(stats.lines.total.line).toBe("2.5");
+    });
+
+    test("optional season and lines are copied, not shared between calls", async () => {
+        const client = await freshClient();
+        const first = await client.getMatchStats("match-ars-che");
+        expect(first).not.toBeNull();
+        if (first === null) {
+            return;
+        }
+        expect(first.season).toBeDefined();
+        expect(first.lines).toBeDefined();
+        if (first.season === undefined || first.lines === undefined) {
+            return;
+        }
+        const originalPoints = first.season.home.points;
+        expect(originalPoints).toBe(35);
+
+        const second = await client.getMatchStats("match-ars-che");
+        expect(second).not.toBeNull();
+        if (second === null) {
+            return;
+        }
+        // Identity checks: the copy returns fresh season and lines objects,
+        // so a caller cannot reach the client's stored fixture through them.
+        expect(second.season).not.toBe(first.season);
+        expect(second.lines).not.toBe(first.lines);
+
+        // Mutate the returned copy. With the deep copy fix the stored fixture
+        // data is untouched, so a later call still sees the original 35.
+        first.season.home.points = 999;
+        try {
+            const third = await client.getMatchStats("match-ars-che");
+            expect(third).not.toBeNull();
+            expect(
+                third?.season?.home.points,
+                "mutation of a returned season must not leak into later calls"
+            ).toBe(35);
+        } finally {
+            // Restore the mutated copy so an unfixed shared-reference client
+            // cannot poison later tests in this file.
+            first.season.home.points = originalPoints;
+        }
+
+        // Explicit sanity re-assert: the original value is still served.
+        const fourth = await client.getMatchStats("match-ars-che");
+        expect(fourth?.season?.home.points).toBe(35);
+    });
+
+    test.each(rawStats.stats.map((row) => row.matchId))(
+        "%s: stats entry finds its slate match and home form has 5 letters",
+        (matchId) => {
+            const match = slate.matches.find((row) => row.id === matchId);
+            expect(match, `slate fixture has no match ${matchId}`).toBeDefined();
+            const entry = statsRow(matchId);
+            expect(entry.season).toBeDefined();
+            const homeForm = entry.season.home.formLast5;
+            expect(homeForm).toHaveLength(5);
+            expect(homeForm).toMatch(/^[WDL]{5}$/);
+        }
+    );
+});

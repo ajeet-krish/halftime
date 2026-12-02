@@ -1,0 +1,10 @@
+{
+  "signature": "2X4ArwFpdo2f3GGA86VM5dEBfhQsAHdoLLoF5mm7mL3kSzFhaVyG7LHcZ93MFbKnzD19BmHLEwabJmPmVmUJLiZX",
+  "pda": "7WNfVZzFASUChmhvYr61RdvDafe3xRercccXwYEEhQku",
+  "programId": "3C8fSj3r2PsrNs7c62LkypaWrSc5qBJ4EkPVgoDGJoWF",
+  "count": 1,
+  "lastHashHex": "63ca4a1d235f5e48dffedfd3449cb4f5e71bd3235dc5865570b0c5136ff9ba2b",
+  "authorityBase58": "6hThQfouZUGyub41wZtLpwAZawPF7vwPDopMwvpyT5fT",
+  "cluster": "devnet",
+  "writtenAt": 1796175242590
+}

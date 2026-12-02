@@ -406,3 +406,54 @@ Low finding (documented, not a failure): `FixtureStatsClient.getMatchStats` (src
 ## 2026-12-01 - Phase 5g copy fix: inverted shared reference test
 
 One-line update: the shared-reference test in `halftime/src/data/__tests__/fixtureStats.test.ts` was renamed to "optional season and lines are copied, not shared between calls" and its pins inverted (`not.toBe` identity, mutation to 999 must NOT leak, re-assert 35), and it now PASSes because backend-dev landed the deep-copy fix in `FixtureStatsClient.getMatchStats` (SHA 55099c1c52b3); `npx vitest run` reports Test Files 9 passed (9), Tests 145 passed (145), superseding the Low finding in the 5g report (test file SHA 0852d0c65393).
+
+## 2026-12-01 - anchorRecord.ts ChainHead verify: Test Report
+
+Test file added (no src changes): `halftime/src/solana/__tests__/anchorRecord.test.ts` (11 tests). Under test: `src/solana/anchorRecord.ts` (`fetchChainHead`, `verifyAnchorAgainstRecord`, the 80 byte ChainHead layout, and the module private `base58Encode`).
+
+Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). HEAD 4c31011; source SHA-256 prefixes: anchorRecord.ts f7d4caf073bd, test file 4a9a21061f4c.
+
+### Results
+
+| Test | Verdict | Notes |
+|------|---------|-------|
+| fetchChainHead decodes an 80 byte account from a canned getAccountInfo response | PASS | count 2n read LE at offset 40, lastHashHex "ab" x 32, pdaBase58 passthrough, authorityBase58 equals local encoder output (43 chars, in 32..44); request body pinned to getAccountInfo with encoding base64 |
+| fetchChainHead throws when the account data is 79 bytes instead of 80 | PASS | rejects, message contains "79 bytes" and "expected 80" |
+| fetchChainHead returns null when the account does not exist | PASS | value null resolves to null, fetch called once |
+| fetchChainHead encodes the authority with leading zero bytes preserved as 1 characters | PASS | all zero 32 byte authority encodes to "1" x 32, leading zeros not dropped |
+| verify passes all four checks when the chain head matches the recomputed record hash | PASS | recordHash from provenance.ts placed at offset 48; ok true, 4 checks in pinned order, explorerUrl contains /address/, PDA, and cluster=devnet |
+| verify fails the chain head check when the account hash differs from the record hash | PASS | detail contains "expected ", first 8 chars of recomputed hash, and "cdcdcdcd"; other three checks still pass; ok false |
+| verify fails all four checks with skipped details when the account is absent | PASS | first detail "no ChainHead account at <pda>", other three equal the skipped constant, no throw, explorerUrl still set |
+| verify reports failed checks instead of throwing when fetch rejects | PASS | TypeError "network unreachable" surfaces in the exists check, remaining three skipped |
+| verify reports failed checks instead of throwing on an RPC error payload | PASS | detail contains "RPC error" and "Invalid params", remaining three skipped |
+| verify fails only the count recorded check when the chain head count is zero | PASS | count 0n with matching hash: exists, hash, and authority checks pass; ok false; detail says "no resolution has been recorded" |
+| base58 helper pins the local encoder to known vectors used for authority assertions | PASS | "", "1", "112", hello Cn8eVZg, hello world StV1DL6CwTryKyV, plus hex helper ab01 |
+
+### Evidence Artifacts
+
+| Artifact Type | Command / Capture Method | Result Summary | Source SHA |
+|---------------|--------------------------|----------------|------------|
+| Full suite | `npx vitest run` in halftime/ | Test Files 10 passed (10), Tests 156 passed (156) | HEAD 4c31011 |
+| New file verbose | `npx vitest run src/solana/__tests__/anchorRecord.test.ts --reporter=verbose` in halftime/ | 11 new tests all pass | anchorRecord.ts f7d4caf073bd |
+| Type check | `npx tsc -b --force` in halftime/ | tsc exit 0 (strict, no unused locals) | HEAD 4c31011 |
+| Lint of new file | `npx oxlint src/solana/__tests__/anchorRecord.test.ts` | oxlint exit 0 | 4a9a21061f4c |
+| Invariant: chain head cross check | recompute recordHash(record) and place it in the account; verify returns ok true with 4 passed checks; a flipped hash fails exactly one check | PASS (2 tests) | f7d4caf073bd |
+| Invariant: decode layout | count at offset 40 LE and last hash at offset 48 round trip through fetchChainHead exactly as built (2n / "ab" x 32) | PASS (1 test) | f7d4caf073bd |
+| Invariant: no throw contract | account absent, fetch rejection, and RPC error payload all resolve to a result object with 4 named checks instead of rejecting | PASS (3 tests) | f7d4caf073bd |
+
+### Coverage Summary
+
+- fetchChainHead: happy path decode with request shape pinned (method, PDA param, base64 encoding), 79 byte rejection with the "expected 80" message, null account, leading zero authority encoding.
+- verifyAnchorAgainstRecord: happy path with recomputed recordHash (all four checks plus explorer URL with /address/ and cluster=devnet), hash mismatch isolating the "chain head matches memo record" check with the expected prefix in the detail, account absent (4 failed checks, 3 skipped details), fetch rejection and RPC error payload (no throw, failed checks present), count 0n isolating the "count recorded" check.
+- base58: `base58Encode` is not exported from anchorRecord.ts (module private at line 104), so the sanity check runs through the happy path (authorityBase58 equals a local encoder pinned to five known vectors) plus a dedicated leading zero test; the local helper itself is pinned so a broken helper cannot mask a src regression.
+- Not covered: HTTP non ok RPC responses (indirectly covered by the rejection path), empty pdaBase58 producing a null explorerUrl, live devnet RPC (fetch is stubbed everywhere).
+
+### Failure Analysis
+
+None. All 156 tests pass (11 new plus 145 prior). No src bug found in anchorRecord.ts: the layout offsets (8 + 32 + 8 + 32 = 80), the little endian u64 count, the length check message, the count >= 1n gate, the case insensitive hash comparison, and the 32..44 authority length gate all match the spec. No open backlog matches.
+
+### Notes for Other Agents
+
+- `verifyAnchorAgainstRecord` builds `explorerUrl` before fetching, so an absent account or an RPC failure still returns a non null explorer link; the tests document this rather than change it (same behavior as verify.ts).
+- `decodeChainHead` and `base58Encode` are module private in anchorRecord.ts; if direct unit coverage is wanted later, export them rather than testing through the RPC surface.
+- This module is hashing and RPC decoding, not physics; the invariant checks used here are the record hash cross check, the layout round trip, and the no throw contract.

@@ -1,9 +1,25 @@
 import { useState } from "react";
 
 import type { ProvenanceRecord } from "../data/source";
+import { verifyAnchorAgainstRecord } from "../solana/anchorRecord";
+import type { AnchorVerifyResult } from "../solana/anchorRecord";
 import { GENESIS_HASH, encodeMemo } from "../solana/provenance";
 import { verifyLocal, verifyOnchain } from "../solana/verify";
 import type { VerifyResult } from "../solana/verify";
+import anchorProof from "../../fixtures/anchor-proof.json";
+
+interface AnchorProof {
+    signature: string;
+    pda: string;
+    programId: string;
+    count: number;
+    lastHashHex: string;
+    authorityBase58: string;
+    cluster: string;
+    writtenAt: number;
+}
+
+const anchor = anchorProof as AnchorProof;
 
 interface VerifyCardProps {
     /** Provenance record for this position's market, or null when unknown. */
@@ -20,6 +36,7 @@ interface VerifyCardProps {
 export function VerifyCard({ record, signature }: VerifyCardProps) {
     const [running, setRunning] = useState(false);
     const [result, setResult] = useState<VerifyResult | null>(null);
+    const [anchorResult, setAnchorResult] = useState<AnchorVerifyResult | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     if (record === null) {
@@ -30,11 +47,18 @@ export function VerifyCard({ record, signature }: VerifyCardProps) {
         if (running) return;
         setRunning(true);
         setResult(null);
+        setAnchorResult(null);
         setError(null);
         const prevHash = record.priorHash === GENESIS_HASH ? null : record.priorHash;
         try {
             if (signature !== null) {
                 setResult(await verifyOnchain(signature, record, prevHash));
+                try {
+                    const anchorCheck = await verifyAnchorAgainstRecord(record, anchor.pda);
+                    setAnchorResult(anchorCheck);
+                } catch {
+                    setAnchorResult(null);
+                }
             } else {
                 const memo = await encodeMemo(record);
                 setResult(await verifyLocal(memo, record, prevHash));
@@ -54,6 +78,7 @@ export function VerifyCard({ record, signature }: VerifyCardProps) {
             <p className="pos-sub">Source: {record.source}</p>
             <p className="pos-sub">Timestamp: {new Date(record.timestamp).toISOString()}</p>
             <p className="pos-sub">Prior hash: {record.priorHash.slice(0, 8)}...</p>
+            <p className="pos-sub">Anchor chain head: count {anchor.count}, {anchor.pda.slice(0, 8)}...</p>
             <p>
                 <button
                     type="button"
@@ -92,6 +117,35 @@ export function VerifyCard({ record, signature }: VerifyCardProps) {
                                 </p>
                             ))}
                         </div>
+                    </>
+                )}
+                {anchorResult !== null && (
+                    <>
+                        <p className={anchorResult.ok ? "verify-verdict ok" : "verify-verdict fail"}>
+                            Anchor chain {anchorResult.ok ? "verified" : "mismatched"}
+                        </p>
+                        <div className="verify-checks">
+                            {anchorResult.checks.map((check, index) => (
+                                <p
+                                    className={check.passed ? "pos-sub check-pass" : "pos-sub check-fail"}
+                                    key={`anchor-${check.name}-${index}`}
+                                >
+                                    {check.passed ? "PASS" : "FAIL"} {check.name}: {check.detail}
+                                </p>
+                            ))}
+                        </div>
+                        {anchorResult.explorerUrl !== null && (
+                            <p>
+                                <a
+                                    className="authority-chip"
+                                    href={anchorResult.explorerUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    View chain head
+                                </a>
+                            </p>
+                        )}
                     </>
                 )}
                 {error !== null && <p className="pos-sub">FAIL verify could not run: {error}</p>}

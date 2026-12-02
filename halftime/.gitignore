@@ -26,3 +26,8 @@ dist-ssr
 # Solana driver keypair (never commit private key material)
 driver-keypair.json
 scripts/driver-keypair.json
+
+# Anchor / Rust workspace artifacts
+target/
+.anchor/
+test-ledger/

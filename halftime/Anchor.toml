@@ -1,0 +1,22 @@
+skip_local_validator = true
+
+[toolchain]
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.devnet]
+resolution_record = "3C8fSj3r2PsrNs7c62LkypaWrSc5qBJ4EkPVgoDGJoWF"
+
+[programs.localnet]
+resolution_record = "3C8fSj3r2PsrNs7c62LkypaWrSc5qBJ4EkPVgoDGJoWF"
+
+[provider]
+cluster = "devnet"
+wallet = "./scripts/driver-keypair.json"
+
+[scripts]
+test = "cargo test"
+
+[hooks]

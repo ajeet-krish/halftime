@@ -457,3 +457,70 @@ None. All 156 tests pass (11 new plus 145 prior). No src bug found in anchorReco
 - `verifyAnchorAgainstRecord` builds `explorerUrl` before fetching, so an absent account or an RPC failure still returns a non null explorer link; the tests document this rather than change it (same behavior as verify.ts).
 - `decodeChainHead` and `base58Encode` are module private in anchorRecord.ts; if direct unit coverage is wanted later, export them rather than testing through the RPC surface.
 - This module is hashing and RPC decoding, not physics; the invariant checks used here are the record hash cross check, the layout round trip, and the no throw contract.
+
+- 2026-12-01: HB-031 (bound authority check) is now test covered: `verifyAnchorAgainstRecord` third argument branch has an enforcement test in `halftime/src/solana/__tests__/anchorRecord.test.ts` ("authority matches expected" passes on exact match, fails with "does not match" on mismatch), all 158 tests pass.
+
+## 2026-12-01 - Replay module: Test Report
+
+Test file added (no src changes): `halftime/src/domain/__tests__/replay.test.ts` (22 tests). Under test: `src/domain/replay.ts` (`REPLAY_EVENTS`, `REPLAY_TICK_COUNT`, the `replayStateAt` fold, the copy-on-write `applyReplay`, and the `replayScore` helper), plus `fixtures/slate-soccer-3matches.json` starting values.
+
+Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). HEAD 7562a7e; source SHA-256 prefixes: replay.ts 494cdc435ca3, test file e67fa9ceee15.
+
+### Results
+
+| Test | Verdict | Notes |
+|------|---------|-------|
+| replayStateAt: tick 0 has no scores, no marks, and no labels | PASS | toEqual {scores:{}, marks:{}, firedLabels:[]} |
+| replayStateAt: negative ticks are also empty (before the first event at tick 2) | PASS | tick -1 and tick -100 empty |
+| replayStateAt: tick 3 includes the tick 2 event but none of the tick 4 or tick 6 marks | PASS | mkt-liv-bri-1 "8150" present; mkt-mci-new-1 and mkt-ars-che-1 undefined |
+| replayStateAt: the tick 4 mark appears exactly at tick 4 | PASS | absent at 3, "5450" at 4, mci-new clock "14'" |
+| replayStateAt: state holds after the last event: tick 10 deep equals tick 8 | PASS | tick 10 and tick 99 both toEqual tick 8 |
+| replayStateAt: fired labels accumulate in event order up to the tick | PASS | 3 labels at tick 6 in order, 4 at tick 8 |
+| replayStateAt: arsenal chelsea score becomes 2-1 at 71 minutes | PASS | {a:2, b:1, clockLabel:"71'"} |
+| replayStateAt: all three arsenal chelsea markets carry their scripted marks | PASS | "8400", "3600", "4100" |
+| replayStateAt: earlier events remain applied at tick 6 (cumulative fold) | PASS | liv-bri "8150" and mci-new "5450" still present |
+| replayStateAt: mkt-liv-bri-1 holds the tick 2 value through tick 5, then the tick 8 value at tick 9 | PASS | "8150" at 5, "7900" at 8 and 9 |
+| replayStateAt: liv-bri clock only overwrite keeps a and b: 55' at tick 5, 63' at tick 9 | PASS | a 2 b 0 unchanged on both |
+| applyReplay: returns new arrays and new objects; inputs unchanged (structuredClone compare) | PASS | not.toBe identity on array and every element, clone compare before/after |
+| applyReplay: overrides apply (score 2-1, mark moved) while non overridden rows keep original values | PASS | ars-che override exact; ucl mark "2400" kept; non overridden score fresh object, equal values, not.toBe |
+| applyReplay on an empty array returns an empty array | PASS | [] in, [] out |
+| applyReplay: positions only markPriceScaled changes, every other field is byte equal | PASS | stripped object compare for all 8 fixture rows; sizeCents 2500n intact |
+| applyReplay: matches only score changes, kickoffTs untouched, lastUpdatedTs preserved on override | PASS | kickoff 1772886600000, lastUpdatedTs 1772890800000 preserved, stripped compare for all 3 |
+| replayScore: a match with no score yet gets a fresh fixture score under an override | PASS | sourceLabel "fixture", lastUpdatedTs 0; non overridden null stays null |
+| replayStateAt output shares no mutable state with REPLAY_EVENTS | PASS | mutating state scores and labels does not leak to a fresh fold or to REPLAY_EVENTS |
+| PnL: YES position mkt-ars-che-1 moves from +925 to +1250 cents at tick 6 | PASS | pnl_cents 925n then 1250n, delta 325n, hand math cross checked |
+| PnL: NO position mkt-ars-che-2 loss deepens from -400 to -1300 cents at tick 6 | PASS | pnl_cents -400n then -1300n, delta -900n, hand math cross checked |
+| timeline: REPLAY_TICK_COUNT is 10 and every event tick is within 1 to 10 | PASS | 10, 4 events, each tick integer in [1,10] |
+| timeline: event ticks are strictly increasing so the fold order is deterministic | PASS | ticks exactly [2, 4, 6, 8] |
+
+### Evidence Artifacts
+
+| Artifact Type | Command / Capture Method | Result Summary | Source SHA |
+|---------------|--------------------------|----------------|------------|
+| Full suite | `npx vitest run` in halftime/ | Test Files 11 passed (11), Tests 180 passed (180) | 7562a7e |
+| Full suite verbose | `npx vitest run --reporter=verbose` in halftime/ | 22 new replay tests all pass, 180 total | 7562a7e |
+| New file verbose | `npx vitest run src/domain/__tests__/replay.test.ts --reporter=verbose` in halftime/ | Test Files 1 passed (1), Tests 22 passed (22) | replay.ts 494cdc435ca3 |
+| Type check | `npx tsc -b --force` in halftime/ | TSC_EXIT=0 (strict) | 7562a7e |
+| Lint of new file | `npx oxlint src/domain/__tests__/replay.test.ts` | OXLINT_EXIT=0 | e67fa9ceee15 |
+| Invariant: hand computed PnL agreement with money.ts | pnl_cents gives 925n / 1250n for YES and -400n / -1300n for NO, each equal to the independently written (mark - entry) * size / 10000 bigint expression | PASS (2 tests) | 494cdc435ca3 |
+| Invariant: fold hold after last event | replayStateAt(10) and replayStateAt(99) deep equal replayStateAt(8) | PASS (1 test) | 494cdc435ca3 |
+| Invariant: copy isolation | structuredClone of inputs unchanged after applyReplay, every output element not.toBe its input, and mutating a fold result does not reach REPLAY_EVENTS | PASS (3 tests) | 494cdc435ca3 |
+| Invariant: timeline sanity | 4 events, ticks strictly increasing, all integers in 1 to 10, REPLAY_TICK_COUNT 10 | PASS (2 tests) | 494cdc435ca3 |
+
+### Coverage Summary
+
+- replayStateAt: empty base at tick 0 and negative ticks, monotonic accumulation with exact boundary checks (absent at 3, present at 4), cumulative per key overwrite (mkt-liv-bri-1 "8150" through tick 5, "7900" at tick 8 and 9; liv-bri clock 55' to 63' with a and b held), final hold (tick 10 equals tick 8, beyond count holds), and ordered firedLabels.
+- The scripted goal: ars-che score 2-1 at "71'" plus all three ars-che marks, with earlier events still applied.
+- applyReplay: new array and new object identity for every element including non overridden rows, input immutability via structuredClone, field level blast radius (Position stripped compare outside markPriceScaled, Match stripped compare outside score, kickoffTs/status/team fields byte equal, lastUpdatedTs and sourceLabel preserved on override), empty array, null score fresh builder with sourceLabel "fixture" and lastUpdatedTs 0, non overridden null stays null.
+- PnL consequence hand computed against the fixture slate: YES mkt-ars-che-1 (entry 3400, size 2500) 925n to 1250n after the goal; NO mkt-ars-che-2 (entry 6200, size 5000) -400n to -1300n; each cross checked against a standalone bigint expression and delta asserted (325n gained, 900n lost).
+- Timeline invariants: REPLAY_TICK_COUNT 10, 4 events, ticks [2,4,6,8] strictly increasing and within 1 to 10.
+- Not covered: UI ticker timing in App (replay.ts is pure by design), a hypothetical event with matchId null and a score (cannot occur with the current script), and rendering of firedLabels.
+
+### Failure Analysis
+
+None. All 180 tests pass (22 new plus 158 prior). No src bug found in replay.ts: the fold, copy-on-write, overwrite, hold, and replayScore branches all match the spec. No open backlog matches.
+
+### Notes for Other Agents
+
+- This module is deterministic replay logic, not physics; the applicable invariant style checks are the hand computed PnL agreement with money.ts (integer bigint, no floats), the fold hold (tick past the last event deep equals the last event state), and copy isolation (structuredClone plus reference identity plus mutation probe).
+- Fixture helpers in the test copy the imported JSON on every call (mirroring FixtureClient), so tests that mutate fold state cannot poison other tests in the file.

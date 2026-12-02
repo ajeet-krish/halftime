@@ -6,7 +6,7 @@
 
 Halftime is a read-only dashboard for the multi-match fan. On a Saturday afternoon you hold six open positions across three live matches, maybe on two venues, and no venue shows you the whole picture: each one shows its own slice, grouped by category, in pro-trader language. Halftime regroups everything under the matches you actually care about, puts the live score and your PnL on the same screen, and opens into a resolution panel that quotes the venue's own criteria verbatim and links to an on-chain record you can check yourself. It is for fans who think in matches, not tickers.
 
-What Halftime is not matters just as much. Halftime is not a venue: it holds no funds, runs no order book, matches no orders, and never signs a trade for you. It is not advice, not a recommendation, and not a claim about returns. The judging demo runs on a synthetic fixture slate with a visible badge, all provenance records are written on devnet with play money, and the wallet connection is display only.
+What Halftime is not matters just as much. Halftime is not a venue: it holds no funds, runs no order book, matches no orders, and never signs a trade for you. It is not advice, not a recommendation, and not a claim about returns. The judging demo runs on a synthetic fixture slate that the disclosure footer labels permanently, all provenance records are written on devnet with play money, and the wallet connection is display only.
 
 ## Screenshots
 
@@ -22,26 +22,30 @@ What Halftime is not matters just as much. Halftime is not a venue: it holds no 
 
 ![Disclosure footer with data source labels, fixture notice, and play money disclosure](screenshots/06-disclosure-footer.png)
 
-![Topbar fixture badge indicating the demo is running on recorded data](screenshots/07-fixture-badge.png)
+![Topbar with the Halftime logo, read-only wallet controls, and the slate PnL ticker](screenshots/07-fixture-badge.png)
+
+![Live replay moment: Arsenal goal at 71 minutes with the score, marks, and slate PnL updated](screenshots/test/10-replay-goal.png)
 
 ## Primary Features
 
-1. **Match-grouped live PnL**: every position nested under the match it belongs to, with PnL recomputed in exact cents and moving as the score moves.
-2. **Resolution transparency**: each position drawer shows who resolves the market, the venue's criteria quoted verbatim, a dispute badge, and a one-click on-chain verify.
-3. **Read-only wallet display**: connect a wallet or paste any public key to see positions, with zero signing and a visible play-money label.
-4. **Fixture-first demo mode**: a synthetic Saturday slate (3 matches, 6 positions) that runs with zero network calls and is labeled in the UI.
+1. **Match-grouped live PnL**: every position nested under the match it belongs to, with PnL recomputed in exact cents and moving as the score and marks move.
+2. **Match Story deep dive**: a "Match stats" toggle per card opens a cumulative xG step chart, team stats, and a season block with record, goals, and season xG.
+3. **Card market context**: a form guide (last five W/D/L cells), a venue lines board (HOME, DRAW, AWAY plus over/under) labeled "Venue prices, not predictions", and an implied probability bar labeled "Implied probability from market price, not a prediction".
+4. **Exposure everywhere**: a slate exposure line (total plus YES and NO split) above the score strip, an exposure pill per match card, and a futures rail with per-tournament exposure for Champions League and Golden Boot positions.
+5. **Resolution transparency**: each position drawer opens with "What you are betting on" (question, market type, resolves when, max payout), then the venue's criteria quoted verbatim, a dispute badge, and one-click verify.
+6. **Double on-chain verify**: six memo checks plus four Anchor chain head checks, ten PASS lines live on devnet, with explorer links for both records.
+7. **Rules-based discovery**: a "Suggested because of your positions" strip with a disclosed ranking (held match, then team, then tournament) that never shows markets with no link to what you hold.
+8. **Read-only wallet and fixture-first demo**: connect or paste any public key with zero signing, run a synthetic Saturday slate with zero network calls, and add your own position through a form labeled unverified and session-only.
 
 ## Demo video
 
 Demo video pending: Loom link goes here (pitch, 3 minutes)
 
-![Halftime demo video thumbnail](screenshots/demo-thumbnail.png)
-
 ## Full Feature breakdown
 
 ### Match rail cockpit
 
-Open the app and you land on one screen: a topbar with the slate PnL ticker, then a card per match showing the competition, both teams, the score bug with clock, and your positions nested underneath. The six fixture positions group under exactly three match cards, and anything that cannot be matched to a live event lands in a visible "Unmatched" bucket rather than disappearing. This is the whole point of the product: the fan's mental model (matches) instead of the venue's data model (categories).
+Open the app and you land on one screen: a topbar with the larger logo, the wallet chip, and the slate PnL ticker, then a slate exposure line (total plus YES and NO split) above the score strip, then a card per match showing the competition, both teams, the score bug with clock, and your positions nested underneath. The six fixture positions group under exactly three match cards, and anything that cannot be matched to a live event lands in a visible "Unmatched" bucket rather than disappearing. This is the whole point of the product: the fan's mental model (matches) instead of the venue's data model (categories).
 
 The slate PnL in the topbar is the sum of every nested position, recomputed from integer cents with bigint math, so no floating point error creeps into what you see. When a mark updates, the score and the PnL move together on the same screen.
 
@@ -49,27 +53,47 @@ The slate PnL in the topbar is the sum of every nested position, recomputed from
 
 ### Match card with nested positions
 
-Each match card carries the score bug at the top and one row per position: side, size, entry, mark, and PnL in signed dollars (for example +$6.40). Rows are tappable and open the position drawer. If a match goes stale or resolves mid-session, the card labels it honestly instead of inventing a score.
+Each match card carries the score bug at the top, then the context rows: an implied probability bar with YES/NO percentages (tooltipped as implied from market price, not a prediction), a form row of the last five W/D/L cells for both teams, and a lines board with HOME, DRAW, AWAY and over/under prices titled "Venue prices, not predictions". The header also shows an exposure pill so you can see the money at risk on that match without opening anything. Below that, one row per position: side, size, entry, mark, and PnL in signed dollars (for example +$6.40). Rows are tappable and open the position drawer.
 
 Positions never get dropped. The grouping engine assigns each position to a match by event id with a title fallback, and anything unmatched shows up in the explicit bucket with its own summary count.
 
 ![Match card with score bug and nested position rows](screenshots/02-match-card.png)
 
+### Match Story
+
+The "Match stats" button on any card expands a Match Story panel: a cumulative xG step chart with goal and chance events marked along it, a team stats comparison, and a season block showing each side's record, goals, and season xG. The stats come from the fixture stats source and are labeled as modeled rather than live, in the same honesty spirit as the scores.
+
 ### Position drawer: resolution transparency
 
-Tap a position row and the drawer shows the money detail (entry, mark, PnL in cents) plus the trust detail: a resolution authority chip naming who settles the market, the venue's resolution criteria quoted verbatim with no paraphrasing or spin, and a dispute badge when one exists. This is the second wow moment: roughly 1 in 8 disputed Polymarket markets ends with a different outcome than the disputed proposal, so "who decides and how" is not pedantry, it is the question the fan never gets answered in the venue UI.
+Tap a position row and the drawer opens with "What you are betting on": the market question, the market type, when it resolves, and the max payout, stated before any money detail. Then comes the money detail (entry, mark, PnL in cents) and the trust detail: a resolution authority chip naming who settles the market, the venue's resolution criteria quoted verbatim with no paraphrasing or spin, and a dispute badge when one exists. This is the second wow moment: roughly 1 in 8 disputed Polymarket markets ends with a different outcome than the disputed proposal, so "who decides and how" is not pedantry, it is the question the fan never gets answered in the venue UI.
 
 Where a provenance record exists, the drawer links it and offers one-click verify. Halftime quotes criteria, it does not interpret them, and it never claims an outcome the venue has not settled.
 
 ![Position drawer with PnL detail, authority chip, verbatim criteria, and dispute badge](screenshots/03-position-drawer.png)
 
-### On-chain verify card
+### On-chain verify card: double verify
 
-The verify card runs the check in front of you and shows a PASS/FAIL ledger: canonical JSON re-derives to the expected SHA-256 hash locally, the same bytes are fetched from chain with `getTransaction` and byte-compared, and the chain link (this record's `priorHash` equals the previous record's hash, genesis is 64 zeros) is confirmed. Each line shows its own result, and the card ends with a Solana explorer link so you can open the raw transaction yourself.
+The verify card runs both records in front of you. The memo record gets six checks: the canonical JSON re-derives to the expected SHA-256 hash locally, the same bytes are fetched from chain with `getTransaction` and byte-compared, and the chain link (this record's `priorHash` equals the previous record's hash, genesis is 64 zeros) is confirmed. The Anchor second record then gets four checks against the chain head account: the account exists, the append count is recorded, the chain head hash matches the memo record, and the authority is the expected one. Live on devnet that is ten PASS lines, plus the line "Anchor chain head (from proof file)" showing the count and PDA, and it ends with Solana explorer links so you can open the raw transactions yourself.
 
-Trust comes from reproducibility, not assertion: nothing is hard-coded as "verified". If any single line fails, the card shows FAIL with the reason.
+Trust comes from reproducibility, not assertion: nothing is hard-coded as "verified". If any single line fails, the card shows FAIL with the reason. Memo remains primary; the Anchor account is the second record that must agree with it.
 
 ![Verify card with PASS ledger and explorer link](screenshots/04-verify-card.png)
+
+### Futures rail
+
+Tournament positions do not belong to a single match, so they get their own rail below the match cards: one card per tournament (Champions League, Golden Boot) with an exposure pill per tournament showing the money at risk at current marks. Rows open the same position drawer as match positions.
+
+### Discovery strip
+
+Below the rail, "Suggested because of your positions" lists markets connected to what you already hold, ranked held match, then held team, then held tournament, with the ranking order and the "no link, no suggestion" rule disclosed in a note under the strip. Cold markets are never shown. It is display only: no venue deep links, no advice.
+
+### Manual entry
+
+A tertiary form lets you add a position you hold elsewhere so the cockpit shows your full picture. Every field it produces is labeled unverified, the resolution authority reads "Manual entry (unverified)", and entries stay in this session only: refresh and they are gone. Nothing is written to chain and nothing is signed.
+
+### Live fixture replay
+
+The fixture slate replays deterministically: over ten ticks at 1.5 seconds each, clocks advance, an Arsenal goal lands at 71 minutes, marks move, and PnL, implied probability, and exposure recompute live on screen; the state then holds. Append `?static=1` to the URL to freeze the replay, which is what the site tests and screenshots use.
 
 ### Wallet chip and paste fallback
 
@@ -79,15 +103,15 @@ The topbar wallet chip connects a wallet in read-only mode or accepts a pasted p
 
 ### Disclosure footer
 
-A footer is always on screen with the data source label (fixture or live), the play-money notice, the soccer-only data rights scope, and the plain statement that Halftime is not a venue and not advice. It is deliberately boring and deliberately permanent.
+A footer is always on screen with the data source label (fixture or live), the play-money notice, the soccer-only data rights scope, and the plain statement that Halftime is not a venue and not advice. Every honesty statement lives here permanently rather than in the topbar. It is deliberately boring and deliberately permanent.
 
 ![Disclosure footer with honesty signals](screenshots/06-disclosure-footer.png)
 
-### Fixture badge
+### Fixture-first demo mode
 
-The judging demo runs on a synthetic Saturday slate (3 matches, 6 positions, one resolved market) with zero network calls, so it works on a hostile conference network. The topbar carries a visible "fixture data" badge whenever fixtures are active, and live mode (Jupiter Prediction API, which needs an API key and blocks US IPs) is a bonus with automatic fallback, never a demo dependency.
+The judging demo runs on a synthetic Saturday slate (3 matches, 6 positions, one resolved market) with zero network calls, so it works on a hostile conference network. The footer labels the data as "fixture data: synthetic Saturday soccer slate, not live" on every screen, and live mode (Jupiter Prediction API, which needs an API key and blocks US IPs) is a bonus with automatic fixture fallback, never a demo dependency.
 
-![Topbar fixture badge](screenshots/07-fixture-badge.png)
+![Topbar with logo, wallet controls, and slate PnL ticker](screenshots/07-fixture-badge.png)
 
 ## Use of Solana
 
@@ -95,7 +119,9 @@ Halftime is built on Solana because the match-day state is already there: venue 
 
 What goes on chain in this build is a provenance record, written as an SPL Memo on devnet. Each record carries the market id, outcome, source, timestamp, and the hash of the previous record. Records are canonicalized to JSON, hashed with SHA-256, and chained back to a genesis value of 64 zeros, so altering any past record breaks every hash after it. A dedicated devnet driver keypair writes records through the `npm run record` script (the connected wallet stays read-only, which is the single-writer pattern), and the app verifies rather than trusts: it recomputes the hash locally, refetches the raw transaction bytes with `getTransaction`, compares them byte for byte, checks the chain link, and hands you the explorer URL.
 
-A real devnet record exists and is viewable at [this transaction](https://explorer.solana.com/tx/3JzDLbdtnddFGefar6Sc8jch6oGJyeB5WC5DAfjGKgcFyXUMGAaXXtwYcxq6ShGy7tscRhtJcBUMWzxFXFEpTVeH?cluster=devnet) (signature `3JzDLbdtnddFGefar6Sc8jch6oGJyeB5WC5DAfjGKgcFyXUMGAaXXtwYcxq6ShGy7tscRhtJcBUMWzxFXFEpTVeH`). Honest limits: this is devnet play money, the record stores a resolution log and not a market, Halftime does not settle anything itself, and the wallet connection is display only (no signing, no custody).
+The second record is an Anchor program on devnet: program `3C8fSj3r2PsrNs7c62LkypaWrSc5qBJ4EkPVgoDGJoWF` stores the chain head in PDA `7WNfVZzFASUChmhvYr61RdvDafe3xRercccXwYEEhQku`, written by [this append transaction](https://explorer.solana.com/tx/2X4ArwFpdo2f3GGA86VM5dEBfhQsAHdoLLoF5mm7mL3kSzFhaVyG7LHcZ93MFbKnzD19BmHLEwabJmPmVmUJLiZX?cluster=devnet). The drawer's verify runs both records together: six memo checks plus four Anchor checks, ten PASS live, plus the "Anchor chain head (from proof file)" line. Memo remains primary; the Anchor account must agree with the memo record or one of its four checks fails.
+
+A real devnet memo record exists and is viewable at [this transaction](https://explorer.solana.com/tx/3JzDLbdtnddFGefar6Sc8jch6oGJyeB5WC5DAfjGKgcFyXUMGAaXXtwYcxq6ShGy7tscRhtJcBUMWzxFXFEpTVeH?cluster=devnet) (signature `3JzDLbdtnddFGefar6Sc8jch6oGJyeB5WC5DAfjGKgcFyXUMGAaXXtwYcxq6ShGy7tscRhtJcBUMWzxFXFEpTVeH`). Honest limits: this is devnet play money, the record stores a resolution log and not a market, Halftime does not settle anything itself, and the wallet connection is display only (no signing, no custody).
 
 ## Use of prediction markets
 
@@ -115,31 +141,31 @@ Halftime's relation to resolution trust is grounded in measured numbers: a 0.38%
 |---------|--------------|
 | `npm install` | Install dependencies |
 | `npm run dev` | Start the local dev server |
-| `npm test` | Run the 41 Vitest tests |
+| `npm test` | Run the 180 Vitest tests |
 | `npm run build` | Production build |
 | `npm run record` | Write a devnet provenance record (needs devnet SOL in `scripts/driver-keypair.json`, keypair gitignored) |
 
-Run from the `halftime/` directory. The judge demo script (3 to 5 minutes) is PLAN.md section 6.
+Run from the `halftime/` directory. Append `?static=1` to the URL to freeze the live replay (used by tests and screenshots). The judge demo script (3 to 5 minutes) is PLAN.md section 6.
 
 ## Tests
 
-41 Vitest tests across three suites, all passing: the money engine (hand-computed PnL in integer cents, truncation in both directions, signed dollar formatting, parse rejection of floats and exponents, exposure and max payout), the grouping engine (six positions into exactly three match groups, the Unmatched bucket for null or unknown match ids, kickoff ordering, input immutability, and a summary invariant that every position appears exactly once), and the provenance module (canonical JSON pinning, SHA-256 determinism and sensitivity, memo encode/decode round trip with six rejection cases, chain link match and genesis, exact explorer URL). No float enters any money path, proven by test.
+180 Vitest tests across eleven suites, all passing: the money engine (hand-computed PnL in integer cents, truncation in both directions, signed dollar formatting, parse rejection of floats and exponents, exposure and max payout), the grouping engine (six positions into exactly three match groups, the Unmatched bucket for null or unknown match ids, futures tournament buckets, kickoff ordering, input immutability, and a summary invariant that every position appears exactly once), fixture loading and fixture stats (slate shape, cumulative xG conservation, season records, venue lines, copy isolation), the provenance module (canonical JSON pinning, SHA-256 determinism and sensitivity, memo encode/decode round trip with six rejection cases, chain link match and genesis, exact explorer URL), the verify module (local round trip, pinned jsonParsed request shape, base58 fallback), the Anchor chain head record (80 byte layout decode, hash cross check, authority binding, no-throw contract), discovery (rationale order, cold markets never suggested), exposure (slate total, YES/NO split, per-match buckets), the replay fold (cumulative events, final hold, copy isolation, hand-checked PnL deltas), and the xG chart component. No float enters any money path, proven by test.
 
 ## Project architecture
 
 - Stack: React 19, TypeScript strict, Vite, Vitest, `@solana/kit` + `@solana/react` + `@solana/kit-plugin-wallet` (deprecated `@solana/react-hooks` and Gill avoided).
-- `PredictionSource` adapter boundary: fixture replay (default, zero network) or Jupiter Prediction API (live, with automatic fixture fallback and a visible badge).
-- `halftime/src/data`: source contracts, fixture client
-- `halftime/src/domain`: integer-cents money engine, match grouping
-- `halftime/src/ui`: Topbar, MatchRail, PositionDrawer, WalletChip, VerifyCard, DisclosureFooter
-- `halftime/src/solana`: config, provenance (hash chain), verify, wallet
-- `halftime/scripts`: record-provenance.ts (devnet driver)
-- `halftime/fixtures`: synthetic slate plus provenance proof
+- `PredictionSource` adapter boundary: fixture replay (default, zero network) or Jupiter Prediction API (live, with automatic fixture fallback and permanent footer disclosure).
+- `halftime/src/data`: source contracts, fixture client, stats fixture
+- `halftime/src/domain`: integer-cents money engine, match grouping, discovery, exposure, replay
+- `halftime/src/ui`: Topbar, MatchRail, MatchStory, PositionDrawer, FuturesRail, DiscoveryStrip, ManualEntryForm, WalletChip, VerifyCard, DisclosureFooter, XgChart
+- `halftime/src/solana`: config, provenance (hash chain), verify, anchorRecord, wallet
+- `halftime/scripts`: record-provenance.ts (devnet driver), append-anchor-record.ts (Anchor appender), capture-screenshots.mjs, test-site.mjs
+- `halftime/fixtures`: synthetic slate, stats, discovery catalog, provenance proof, anchor proof
 - `docs`: architecture, decisions, research, reviews, tests
 
 ## Honest disclosures
 
-- Fixture data: the demo runs a synthetic Saturday soccer slate, labeled "fixture data" in the UI whenever active. Live mode is a bonus, not a dependency.
+- Fixture data: the demo runs a synthetic Saturday soccer slate, labeled "fixture data" permanently in the disclosure footer on every screen. Live mode is a bonus, not a dependency.
 - Soccer only. No NFL (current data agreements exclude prediction-market use), no NBA official-data claims, no claim of official league data anywhere.
 - Dispute statistics: 0.38% dispute rate (BullpenBrief, 143,286 Polymarket markets) and 13.9% flip rate among disputed markets (polym.uk, 432 disputes). The older "33.5% flip" figure was not reproduced and is not used.
 - Devnet play money throughout. Read-only wallet, Halftime never signs a trade.

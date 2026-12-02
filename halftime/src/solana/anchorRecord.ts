@@ -180,8 +180,11 @@ export async function fetchChainHead(pdaBase58: string): Promise<ChainHeadView |
  * - chain head exists and count >= 1
  * - head.lastHashHex equals the recomputed recordHash(record)
  *   (byte-for-byte, case-insensitive)
- * - authority sanity: authority is a valid base58 pubkey length
- *   (32 to 44 characters; decoding to 32 bytes is out of scope)
+ * - authority identity: when expectedAuthorityBase58 is given, the head
+ *   authority must equal it exactly (base58 string equality); when it is
+ *   omitted, the authority is only checked for a well formed pubkey shape
+ *   (32 to 44 characters; decoding to 32 bytes is out of scope), which is
+ *   a shape check only and proves nothing about who the authority is.
  *
  * RPC and decode failures become failed checks instead of throws, matching
  * the verify.ts result style.
@@ -189,12 +192,17 @@ export async function fetchChainHead(pdaBase58: string): Promise<ChainHeadView |
  * @param record The displayed provenance record to compare against.
  * @param pdaBase58 The ChainHead PDA address, normally read from
  * fixtures/anchor-proof.json (see CHAIN_HEAD_PDA).
+ * @param expectedAuthorityBase58 Optional authority pubkey to bind the check
+ * against, normally anchor.authorityBase58 from fixtures/anchor-proof.json.
+ * When provided, the authority check compares exact strings instead of a
+ * shape heuristic.
  * @returns Verification result with per check details and an account
  * explorer link when a pda was given.
  */
 export async function verifyAnchorAgainstRecord(
     record: ProvenanceRecord,
     pdaBase58: string,
+    expectedAuthorityBase58?: string,
 ): Promise<AnchorVerifyResult> {
     const checks: AnchorVerifyCheck[] = [];
     const explorerUrl =
@@ -207,6 +215,10 @@ export async function verifyAnchorAgainstRecord(
         explorerUrl,
     });
     const skipped = "not evaluated because the chain head is unavailable";
+    const authorityCheckName =
+        expectedAuthorityBase58 !== undefined
+            ? "authority matches expected"
+            : "authority is well formed";
 
     let head: ChainHeadView | null;
     try {
@@ -216,7 +228,7 @@ export async function verifyAnchorAgainstRecord(
         checks.push({ name: "anchor account exists", passed: false, detail });
         checks.push({ name: "count recorded", passed: false, detail: skipped });
         checks.push({ name: "chain head matches memo record", passed: false, detail: skipped });
-        checks.push({ name: "authority is a pubkey", passed: false, detail: skipped });
+        checks.push({ name: authorityCheckName, passed: false, detail: skipped });
         return finish();
     }
     if (head === null) {
@@ -227,7 +239,7 @@ export async function verifyAnchorAgainstRecord(
         });
         checks.push({ name: "count recorded", passed: false, detail: skipped });
         checks.push({ name: "chain head matches memo record", passed: false, detail: skipped });
-        checks.push({ name: "authority is a pubkey", passed: false, detail: skipped });
+        checks.push({ name: authorityCheckName, passed: false, detail: skipped });
         return finish();
     }
     checks.push({
@@ -256,13 +268,24 @@ export async function verifyAnchorAgainstRecord(
     });
 
     const authority = head.authorityBase58;
-    const authorityOk = authority.length >= 32 && authority.length <= 44;
-    checks.push({
-        name: "authority is a pubkey",
-        passed: authorityOk,
-        detail: authorityOk
-            ? `authority ${authority} is ${authority.length} characters`
-            : `authority ${authority} is ${authority.length} characters, expected 32 to 44`,
-    });
+    if (expectedAuthorityBase58 !== undefined) {
+        const authorityOk = authority === expectedAuthorityBase58;
+        checks.push({
+            name: authorityCheckName,
+            passed: authorityOk,
+            detail: authorityOk
+                ? `authority ${authority} matches the expected authority`
+                : `authority ${authority} does not match expected ${expectedAuthorityBase58}`,
+        });
+    } else {
+        const authorityOk = authority.length >= 32 && authority.length <= 44;
+        checks.push({
+            name: authorityCheckName,
+            passed: authorityOk,
+            detail: authorityOk
+                ? `authority ${authority} is ${authority.length} characters (shape check only)`
+                : `authority ${authority} is ${authority.length} characters, expected 32 to 44 (shape check only)`,
+        });
+    }
     return finish();
 }

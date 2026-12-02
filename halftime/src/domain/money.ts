@@ -190,3 +190,46 @@ export function format_cents_signed(cents: bigint): string {
     }
     return `+${body}`;
 }
+
+/**
+ * Format integer cents as a plain "$X.XX" string with no thousands grouping
+ * and no plus sign, using bigint only.
+ *
+ * Negative amounts render with a leading minus and the "$" after it, for
+ * example "-$0.05". Zero renders as "$0.00". The fractional part is always
+ * padded to two digits.
+ *
+ * @example dollars(123456n) // "$1234.56"
+ * @example dollars(-5n) // "-$0.05"
+ * @example dollars(0n) // "$0.00"
+ */
+export function dollars(cents: bigint): string {
+    const negative = cents < 0n;
+    const absolute = negative ? -cents : cents;
+    const whole = absolute / 100n;
+    const frac = absolute % 100n;
+    const sign = negative ? "-" : "";
+    return `${sign}$${whole.toString()}.${frac.toString().padStart(2, "0")}`;
+}
+
+/**
+ * Unrealized profit and loss in integer cents from scaled price strings.
+ *
+ * Parses both price strings with parse_scaled (same validation and length
+ * bounds as other scaled inputs) and delegates to pnl_cents, so the result
+ * is the signed truncated bigint PnL described there.
+ *
+ * @param entryScaled Entry price on the PRICE_SCALE, decimal integer string.
+ * @param markScaled Current mark price on the PRICE_SCALE, decimal integer string.
+ * @param sizeCents Position size in integer cents.
+ * @returns Signed PnL in integer cents, possibly negative.
+ * @throws Error when either price string is not a plain integer string or
+ * exceeds the scaled price length limit.
+ */
+export function positionPnl(
+    entryScaled: string,
+    markScaled: string,
+    sizeCents: bigint,
+): bigint {
+    return pnl_cents(parse_scaled(entryScaled), parse_scaled(markScaled), sizeCents);
+}

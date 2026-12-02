@@ -54,7 +54,11 @@ export function VerifyCard({ record, signature }: VerifyCardProps) {
             if (signature !== null) {
                 setResult(await verifyOnchain(signature, record, prevHash));
                 try {
-                    const anchorCheck = await verifyAnchorAgainstRecord(record, anchor.pda);
+                    const anchorCheck = await verifyAnchorAgainstRecord(
+                        record,
+                        anchor.pda,
+                        anchor.authorityBase58,
+                    );
                     setAnchorResult(anchorCheck);
                 } catch {
                     setAnchorResult(null);
@@ -78,7 +82,9 @@ export function VerifyCard({ record, signature }: VerifyCardProps) {
             <p className="pos-sub">Source: {record.source}</p>
             <p className="pos-sub">Timestamp: {new Date(record.timestamp).toISOString()}</p>
             <p className="pos-sub">Prior hash: {record.priorHash.slice(0, 8)}...</p>
-            <p className="pos-sub">Anchor chain head: count {anchor.count}, {anchor.pda.slice(0, 8)}...</p>
+            <p className="pos-sub">
+                Anchor chain head (from proof file): count {anchor.count}, {anchor.pda.slice(0, 8)}...
+            </p>
             <p>
                 <button
                     type="button"

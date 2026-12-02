@@ -11,6 +11,12 @@ import type { GroupingResult } from "./domain/grouping";
 import { pnl_cents, parse_scaled } from "./domain/money";
 import { computeSlateExposure } from "./domain/exposure";
 import type { SlateExposure } from "./domain/exposure";
+import {
+    REPLAY_TICK_COUNT,
+    replayStateAt,
+    applyReplay,
+    type ReplayState,
+} from "./domain/replay";
 import type { CatalogMarket } from "./domain/discovery";
 import { SolanaWalletProvider } from "./solana/wallet";
 import { Topbar } from "./ui/Topbar";
@@ -62,6 +68,21 @@ export default function App() {
     const [statsByMatch, setStatsByMatch] = useState<
         Record<string, MatchStats | null>
     >({});
+    const [replayTick, setReplayTick] = useState(0);
+    // ?static=1 freezes the fixture replay (used by deterministic site tests)
+    const [replayEnabled] = useState(
+        () => !new URLSearchParams(window.location.search).has("static"),
+    );
+
+    useEffect(() => {
+        if (!replayEnabled || replayTick >= REPLAY_TICK_COUNT) {
+            return;
+        }
+        const id = setInterval(() => {
+            setReplayTick((t) => Math.min(t + 1, REPLAY_TICK_COUNT));
+        }, 1500);
+        return () => clearInterval(id);
+    }, [replayTick, replayEnabled]);
 
     useEffect(() => {
         let cancelled = false;
@@ -117,19 +138,29 @@ export default function App() {
         };
     }, []);
 
+    const replay = useMemo<ReplayState>(
+        () => replayStateAt(replayTick),
+        [replayTick],
+    );
+
+    const effectiveMatches = useMemo<Match[]>(
+        () => (data === null ? [] : applyReplay(data.matches, replay)),
+        [data, replay],
+    );
+
     const effectivePositions = useMemo<Position[]>(() => {
         if (data === null) {
             return [];
         }
-        return [...data.positions, ...manualPositions];
-    }, [data, manualPositions]);
+        return applyReplay([...data.positions, ...manualPositions], replay);
+    }, [data, manualPositions, replay]);
 
     const result = useMemo<GroupingResult>(() => {
         if (data === null) {
             return { groups: [], tournamentGroups: [], unmatched: [] };
         }
-        return groupPositions(data.matches, effectivePositions);
-    }, [data, effectivePositions]);
+        return groupPositions(effectiveMatches, effectivePositions);
+    }, [data, effectiveMatches, effectivePositions]);
 
     const totalPnl = useMemo<bigint>(() => {
         if (data === null) {
@@ -198,7 +229,7 @@ export default function App() {
     const selectedMatch =
         selected === null
             ? null
-            : (data.matches.find((match) => match.id === selected.matchId) ??
+            : (effectiveMatches.find((match) => match.id === selected.matchId) ??
               null);
 
     // from fixtures/provenance-proof.json, written by the driver script;
@@ -234,7 +265,7 @@ export default function App() {
                     }
                 />
                 <DiscoveryStrip
-                    matches={data.matches}
+                    matches={effectiveMatches}
                     positions={effectivePositions}
                     catalog={catalogMarkets}
                 />

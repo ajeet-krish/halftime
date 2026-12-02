@@ -7,7 +7,7 @@ import { chromium } from "playwright";
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const halftimeDir = join(scriptDir, "..");
 const screenshotDir = join(halftimeDir, "screenshots", "test");
-const appUrl = "http://localhost:5173";
+const appUrl = "http://localhost:5173/?static=1";
 
 const VERIFY_LEDGER_TIMEOUT_MS = 10000;
 const LOAD_TIMEOUT_MS = 5000;
@@ -118,14 +118,14 @@ async function main() {
                 positionRows: count(".position-row"),
                 scoreChips: count(".score-strip .score-chip"),
                 slatePnl: text(".slate-pnl-value"),
-                fixtureBadge: Array.from(
-                    document.querySelectorAll(".badge-fixture"),
-                ).some((el) => (el.textContent ?? "").includes("Fixture data")),
-                devnetBadge: Array.from(
-                    document.querySelectorAll(".badge"),
-                ).some((el) =>
-                    (el.textContent ?? "").includes("Devnet play money"),
-                ),
+                fixtureBadge: (
+                    document.querySelector(".disclosure-footer")
+                        ?.textContent ?? ""
+                ).includes("fixture data"),
+                devnetBadge: (
+                    document.querySelector(".disclosure-footer")
+                        ?.textContent ?? ""
+                ).includes("Devnet play money"),
                 footerParagraphs: count(".disclosure-footer p"),
                 footerText: (document.querySelector(".disclosure-footer")
                     ?.textContent ?? "").slice(0, 60),
@@ -539,22 +539,26 @@ async function main() {
                         );
                     }
                 }
-                const fixtureVisible = Array.from(
-                    document.querySelectorAll(".badge-fixture"),
-                ).some((el) => {
-                    const r = el.getBoundingClientRect();
-                    return r.width > 0 && r.height > 0;
-                });
-                const devnetVisible = Array.from(
-                    document.querySelectorAll(".badge"),
-                ).some((el) => {
+                const fixtureVisible = (() => {
+                    const el = document.querySelector(".disclosure-footer");
+                    if (el === null) return false;
                     const r = el.getBoundingClientRect();
                     return (
-                        (el.textContent ?? "").includes("Devnet play money") &&
                         r.width > 0 &&
-                        r.height > 0
+                        r.height > 0 &&
+                        (el.textContent ?? "").includes("fixture data")
                     );
-                });
+                })();
+                const devnetVisible = (() => {
+                    const el = document.querySelector(".disclosure-footer");
+                    if (el === null) return false;
+                    const r = el.getBoundingClientRect();
+                    return (
+                        r.width > 0 &&
+                        r.height > 0 &&
+                        (el.textContent ?? "").includes("Devnet play money")
+                    );
+                })();
                 const cardCount = document.querySelectorAll(
                     ".match-card",
                 ).length;

@@ -7,7 +7,7 @@ import { chromium } from "playwright";
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const halftimeDir = join(scriptDir, "..");
 const screenshotDir = join(halftimeDir, "screenshots");
-const appUrl = "http://localhost:5173";
+const appUrl = "http://localhost:5173/?static=1";
 
 const VERIFY_RESULT_TIMEOUT_MS = 8000;
 

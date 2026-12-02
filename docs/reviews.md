@@ -173,3 +173,20 @@ Scope: uncommitted working tree under halftime/ on HEAD 78eb36d. Money math spot
 Passes: totalPnl three-bucket loop closes the 5a gap, manual merge exactly-once via effectivePositions, exposure includes manual and futures, implied BigInt pct with geometry-only width and title disclosure, manual entries labeled unverified three ways plus session-only honesty note, futures-only guards, fixtureV2 6+2 split pins, test-site numbers consistent, TS strict clean, hooks order correct, all new CSS classes resolve, zero dashes.
 
 Patterns: dollar-formatter duplication flagged in Phase 2 and 5c recurred a third time (FuturesRail carries its own copy); hoisting formatters into domain/money becomes a deterministic checklist item. HB-013 occurrences now 7.
+
+## 2026-12-01 - Phase 5g: game night board (form guide, season stats, market lines) review
+
+Verdict: PASS
+
+Scope: uncommitted working tree under halftime/ on HEAD 8daf857 (programs/, Anchor.toml, Cargo*, target/, rust-toolchain.toml excluded as Phase 5e). tsc clean, 145/145 vitest, build green, site 11/11, and the visual probe are orchestrator-reported and were not spot-verified (review session has no shell). Money and percent math spot-verified by re-executing the transcribed algorithms in a JS runtime: all three moneyline triples and totals sum to 10000, pct() renders 5400/2600/2000 as 54%/26%/20% and 5100/4900 as 51%/49% matching the probe, and every season record satisfies wins+draws+losses = 14 and points = 3*wins+draws.
+
+| Severity | File:Line | Issue | Fix |
+|----------|-----------|-------|-----|
+| Low | src/ui/MatchRail.tsx:32-41 vs src/ui/MatchStory.tsx:45-54 | renderForm duplicated across the two components (outputs are consistent: oldest first left to right, "form-cell win/draw/loss"); new instance of the HB-027 helper-duplication pattern | Hoist renderForm alongside the money formatters in the HB-027 hardening pass |
+| Low | src/data/__tests__/fixtureStats.test.ts (5g block) | Schema optionality is implemented but unpinned: no test constructs a stats row without season/lines and asserts load succeeds (describeEntryProblem, fixtureStatsClient.ts:87-115, correctly does not require them) | Add a legacy-row load test in the hardening pass |
+| Low | src/data/__tests__/fixtureStats.test.ts:387-431 | Copy isolation mutates season only; nested lines.moneyline/total reference separation is checked by top-level identity alone, so a shallow lines copy would pass | Mutation-assert one lines nested field |
+| Info | src/ui/MatchRail.tsx:35 | renderForm classifies any non W/D letter as "loss"; the fixture is pinned to /^[WDL]{5}$/ by tests but load validation does not enforce it | Acceptable for bundled fixtures; validate at load if a live adapter arrives |
+
+Passes: BigInt-only percent rendering (pct MatchRail.tsx:44-46, implied pct 226-227; Number() conversions are CSS geometry only and commented at 228-229 and MatchStory.tsx:69-72), honesty (title "Venue prices, not predictions" MatchRail.tsx:265, implied title 233, no advice language, "odds" appears only in a scaling doc comment statsSource.ts:47), schema optionality (statsSource.ts:84-86 optional; UI guards stats?.season and stats?.lines MatchRail.tsx:252, 264 and season !== undefined MatchStory.tsx:206; legacy rows pass load), HB-029 copy isolation fixed (fixtureStatsClient.ts:57-70 fresh season/lines objects with primitive leaves; the isolation test asserts fixed behavior with restore, fixtureStats.test.ts:387-431), TS strict (no any or non-null in scope; only pre-existing main.tsx:6), CSS resolution (form-* index.css:959-966 and 975, mb-* 968-970, market-board 967, season-* 971-974; mobile 1026, 1057-1063), test quality (23 5g tests: field sets, WDL regex, record and points formulas, 10000 sums, line format, copy pass-through and isolation, cross-fixture), conventions (4-space TS/TSX, zero em or en dashes per ripgrep).
+
+Patterns: nested optional fields added to a copied fixture shape need both the copy extension and a mutation test at the deepest level. HB-027 occurrences now 4 (renderForm duplication in this phase; hardening-backlog.md incremented).

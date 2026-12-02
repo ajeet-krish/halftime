@@ -352,3 +352,57 @@ None. All 122 tests pass (11 new plus 111 prior). No src bug found: discovery.ts
 
 - Discovery ranking is a total order on unique marketIds, so callers may reorder input arrays freely; the test locks this with a reversed catalog call.
 - exposure.ts skips groups and tournament groups with zero positions as well as an empty unmatched array; only buckets with at least one position appear.
+
+## 2026-12-01 - Phase 5g season and lines: Test Report
+
+Scope: appended `describe("phase 5g season and lines")` (23 tests) to `halftime/src/data/__tests__/fixtureStats.test.ts`. The existing 38 tests in that file are untouched. Under test: optional `MatchStats.season` and `MatchStats.lines` on `src/data/statsSource.ts`, the `season` plus `lines` blocks in `halftime/fixtures/stats-soccer-3matches.json`, and the spread copy in `src/data/fixtureStatsClient.ts`.
+
+Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). Source: HEAD 8daf857 with working tree edits; SHA-256 prefixes statsSource.ts b56f061c4f50, fixtureStatsClient.ts 1e72f871ee0b, stats fixture 90a041f37552, test file 0fbfdd4336de.
+
+### Results
+
+| Test | Verdict | Notes |
+|------|---------|-------|
+| 5g: each of 3 entries, season home and away carry all 10 fields with correct types | PASS (3) | exact key set equality, formLast5 string, 7 count fields integer, 2 xG fields match ^\d+$ |
+| 5g: 6 team records: form matches /^[WDL]{5}$/, wins+draws+losses === played, points === wins*3+draws | PASS (6) | ars-che, liv-bri, mci-new home and away |
+| 5g: moneyline home+draw+away sums to 10000 (BigInt) | PASS (3) | 5400+2600+2000, 6100+2400+1500, 5700+2500+1800 |
+| 5g: total over+under sums to 10000 (BigInt) | PASS (3) | 5100+4900, 5200+4800, 4800+5200 |
+| 5g: total.line matches /^\d+(\.\d)?$/ | PASS (3) | "2.5", "3.0", "2.5" |
+| 5g: getMatchStats passes season and lines through the copy | PASS | season.home.formLast5 "WWDWW", lines.moneyline.home "5400", lines.total.line "2.5" |
+| 5g: optional season and lines objects are shared references between calls | PASS | identity equal across calls, mutation to 999 observed on the next call (leak, see findings), restored to 35 and re-verified |
+| 5g: each stats entry finds its slate match and home form has 5 letters | PASS (3) | slate match found by id, form length 5 plus WDL regex |
+
+### Evidence Artifacts
+
+| Artifact Type | Command / Capture Method | Result Summary | Source SHA |
+|---------------|--------------------------|----------------|------------|
+| Full suite | `npx vitest run` in halftime/ | Test Files 9 passed (9), Tests 145 passed (145) | 8daf857 + tree |
+| Full suite verbose | `npx vitest run --reporter=verbose` in halftime/ | 23 new phase 5g tests all pass, 145 total | 8daf857 + tree |
+| Type check | `npx tsc -b --force` in halftime/ | tsc exit 0 | 8daf857 + tree |
+| Lint of changed file | `npx oxlint src/data/__tests__/fixtureStats.test.ts` | oxlint exit 0 | 0fbfdd4336de |
+| Invariant: price conservation | moneyline home+draw+away === 10000n and total over+under === 10000n on all 3 entries | PASS (6 tests) | 90a041f37552 |
+| Invariant: season record formula | wins+draws+losses === played and points === wins*3+draws on all 6 team records | PASS (6 tests) | 90a041f37552 |
+| Invariant: copy isolation on optional objects | mutation of returned season.home.points is observed by the next getMatchStats call (shared reference), then restored and re-verified at 35 | PASS (1 test, documents the Low finding) | 1e72f871ee0b |
+
+### Coverage Summary
+
+- Fixture shape: exact 10-field key set per team, type checks (string form, integer counts, scaled integer xG strings), for all 3 entries and both sides.
+- Formulas: WDL form regex, played sum, points formula across 6 team records. Moneyline and total BigInt sums to 10000, total.line label format across 3 entries.
+- Client copy: season and lines survive the spread copy with pinned values (WWDWW, 5400, 2.5), plus shared reference identity and mutation leak behavior with restore.
+- Cross fixture: every stats entry resolves to a slate match, home form has exactly 5 letters.
+- Not covered: a live stats adapter (does not exist), lines.margin behavior when a moneyline sums below 10000 (fixture always sums to exactly 10000), UI rendering of season or lines (MatchStory not exercised here).
+
+### Failure Analysis
+
+No test failures. All 145 tests pass (23 new plus 122 prior).
+
+Low finding (documented, not a failure): `FixtureStatsClient.getMatchStats` (src/data/fixtureStatsClient.ts lines 48 to 57) spread copies the top level only, so `season` and `lines` are shared references into the client's fixture data, which is the same object as the imported JSON module. Mutating `returned.season.home.points` is visible on the next call (asserted as current behavior). This contradicts the class doc comment claiming every getter returns fresh nested objects. Suggested fix: add explicit copies for `season` (home and away objects) and `lines` (moneyline and total objects) in the returned object. If fixed, update the shared reference test: its identity assertions (`toBe`) would flip to `not.toBe`, and the leak assertion would become 35. Owner: backend-dev, orchestrator to delegate. First occurrence, no hardening-backlog.md match.
+
+### Notes for Other Agents
+
+- The shared reference test mutates the imported fixture data and restores it in the same test; keep that restore if the test is edited, otherwise the points formula test would see 999 on reruns within one file.
+- The spread copy already passes optional `season` and `lines` through without changes to fixtureStatsClient.ts (file unchanged from HEAD in this phase).
+
+## 2026-12-01 - Phase 5g copy fix: inverted shared reference test
+
+One-line update: the shared-reference test in `halftime/src/data/__tests__/fixtureStats.test.ts` was renamed to "optional season and lines are copied, not shared between calls" and its pins inverted (`not.toBe` identity, mutation to 999 must NOT leak, re-assert 35), and it now PASSes because backend-dev landed the deep-copy fix in `FixtureStatsClient.getMatchStats` (SHA 55099c1c52b3); `npx vitest run` reports Test Files 9 passed (9), Tests 145 passed (145), superseding the Low finding in the 5g report (test file SHA 0852d0c65393).

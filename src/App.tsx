@@ -15,8 +15,10 @@ import type { CatalogMarket } from "./domain/discovery";
 import { SolanaWalletProvider } from "./solana/wallet";
 import { Topbar } from "./ui/Topbar";
 import MatchRail from "./ui/MatchRail";
+import FuturesRail from "./ui/FuturesRail";
 import PositionDrawer from "./ui/PositionDrawer";
 import DisclosureFooter from "./ui/DisclosureFooter";
+import { ManualEntryForm } from "./ui/ManualEntryForm";
 import { DiscoveryStrip } from "./ui/DiscoveryStrip";
 
 interface SlateData {
@@ -55,6 +57,7 @@ export default function App() {
     const [source, setSource] = useState<FixtureClient | null>(null);
     const [data, setData] = useState<SlateData | null>(null);
     const [selected, setSelected] = useState<Position | null>(null);
+    const [manualPositions, setManualPositions] = useState<Position[]>([]);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [statsByMatch, setStatsByMatch] = useState<
         Record<string, MatchStats | null>
@@ -114,12 +117,19 @@ export default function App() {
         };
     }, []);
 
+    const effectivePositions = useMemo<Position[]>(() => {
+        if (data === null) {
+            return [];
+        }
+        return [...data.positions, ...manualPositions];
+    }, [data, manualPositions]);
+
     const result = useMemo<GroupingResult>(() => {
         if (data === null) {
             return { groups: [], tournamentGroups: [], unmatched: [] };
         }
-        return groupPositions(data.matches, data.positions);
-    }, [data]);
+        return groupPositions(data.matches, effectivePositions);
+    }, [data, effectivePositions]);
 
     const totalPnl = useMemo<bigint>(() => {
         if (data === null) {
@@ -133,6 +143,11 @@ export default function App() {
         }
         for (const position of result.unmatched) {
             total += positionPnl(position);
+        }
+        for (const tournament of result.tournamentGroups) {
+            for (const position of tournament.positions) {
+                total += positionPnl(position);
+            }
         }
         return total;
     }, [data, result]);
@@ -207,9 +222,20 @@ export default function App() {
                     statsByMatch={statsByMatch}
                     exposure={exposure ?? undefined}
                 />
+                <FuturesRail
+                    result={result}
+                    exposure={exposure ?? undefined}
+                    onSelectPosition={setSelected}
+                />
+                <ManualEntryForm
+                    matches={data.matches}
+                    onAdd={(position) =>
+                        setManualPositions((prev) => [...prev, position])
+                    }
+                />
                 <DiscoveryStrip
                     matches={data.matches}
-                    positions={data.positions}
+                    positions={effectivePositions}
                     catalog={catalogMarkets}
                 />
                 <DisclosureFooter

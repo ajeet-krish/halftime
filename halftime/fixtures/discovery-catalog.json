@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "label": "fixture data: suggested markets, not held",
+  "markets": [
+    {
+      "marketId": "sug-ars-chec-ovr",
+      "question": "Will there be 3+ goals in Arsenal vs Chelsea?",
+      "marketType": "MATCH_RESULT",
+      "matchId": "match-ars-che",
+      "tournamentId": null,
+      "teams": ["Arsenal", "Chelsea"],
+      "entryPriceScaled": "4700"
+    },
+    {
+      "marketId": "sug-liv-bri-ht",
+      "question": "Will Liverpool be winning at half time vs Brighton?",
+      "marketType": "MATCH_RESULT",
+      "matchId": "match-liv-bri",
+      "tournamentId": null,
+      "teams": ["Liverpool", "Brighton"],
+      "entryPriceScaled": "6800"
+    },
+    {
+      "marketId": "sug-mci-new-cls",
+      "question": "Will Man City keep a clean sheet vs Newcastle?",
+      "marketType": "MATCH_RESULT",
+      "matchId": "match-mci-new",
+      "tournamentId": null,
+      "teams": ["Manchester City", "Newcastle"],
+      "entryPriceScaled": "5200"
+    },
+    {
+      "marketId": "sug-tot-avl-1",
+      "question": "Will Tottenham win vs Aston Villa?",
+      "marketType": "MATCH_RESULT",
+      "matchId": null,
+      "tournamentId": null,
+      "teams": ["Tottenham", "Aston Villa"],
+      "entryPriceScaled": "5400"
+    },
+    {
+      "marketId": "sug-ars-saka-gb",
+      "question": "Will Arsenal win the league?",
+      "marketType": "FUTURES",
+      "matchId": null,
+      "tournamentId": "epl-2026",
+      "teams": ["Arsenal"],
+      "entryPriceScaled": "1800"
+    },
+    {
+      "marketId": "sug-ucl-real-1",
+      "question": "Will Real Madrid win the Champions League?",
+      "marketType": "FUTURES",
+      "matchId": null,
+      "tournamentId": "ucl-2027",
+      "teams": ["Real Madrid"],
+      "entryPriceScaled": "2200"
+    },
+    {
+      "marketId": "sug-chel-liv-cls",
+      "question": "Will Chelsea keep a clean sheet vs Liverpool next week?",
+      "marketType": "MATCH_RESULT",
+      "matchId": null,
+      "tournamentId": null,
+      "teams": ["Chelsea", "Liverpool"],
+      "entryPriceScaled": "3900"
+    },
+    {
+      "marketId": "sug-mci-2026-golden",
+      "question": "Will Erling Haaland win the Golden Boot?",
+      "marketType": "FUTURES",
+      "matchId": null,
+      "tournamentId": "golden_boot",
+      "teams": ["Manchester City"],
+      "entryPriceScaled": "3100"
+    }
+  ]
+}

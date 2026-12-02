@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { GroupingResult } from "../domain/grouping";
 import type { Match, Position } from "../data/source";
 import type { MatchStats } from "../data/statsSource";
+import type { SlateExposure } from "../domain/exposure";
 import { parse_scaled, pnl_cents, format_cents_signed } from "../domain/money";
 import { MatchStory } from "./MatchStory";
 
@@ -12,6 +13,8 @@ interface MatchRailProps {
     onSelectPosition: (position: Position) => void;
     /** Per match stats feed powering the expanded story panel. */
     statsByMatch?: Record<string, MatchStats | null>;
+    /** Slate wide exposure at current marks, rendered above the score strip. */
+    exposure?: SlateExposure;
 }
 
 interface PositionRowProps {
@@ -100,7 +103,12 @@ function PositionRow({ position, onSelectPosition }: PositionRowProps) {
  * Cockpit rail: a live score strip, one card per match with its positions as
  * nested rows, then the unmatched bucket. Empty slate renders a single notice.
  */
-export function MatchRail({ result, onSelectPosition, statsByMatch }: MatchRailProps) {
+export function MatchRail({
+    result,
+    onSelectPosition,
+    statsByMatch,
+    exposure,
+}: MatchRailProps) {
     const { groups, unmatched } = result;
     const [expandedMatchId, setExpandedMatchId] = useState<string | null>(null);
 
@@ -110,6 +118,14 @@ export function MatchRail({ result, onSelectPosition, statsByMatch }: MatchRailP
 
     return (
         <>
+            {exposure !== undefined && (
+                <div className="slate-exposure" aria-label="Slate exposure">
+                    <span className="exp-label">Exposure</span>
+                    <span className="exp-total">{dollars(exposure.totalCents)}</span>
+                    <span className="exp-side">YES {dollars(exposure.yesCents)}</span>
+                    <span className="exp-side">NO {dollars(exposure.noCents)}</span>
+                </div>
+            )}
             <div className="score-strip" role="list" aria-label="Live scores">
                 {groups.map(({ match }) => (
                     <div className="score-chip" role="listitem" key={match.id}>
@@ -137,6 +153,7 @@ export function MatchRail({ result, onSelectPosition, statsByMatch }: MatchRailP
                     match.score !== null
                         ? `${match.score.a}-${match.score.b}`
                         : "vs";
+                const bucket = exposure?.buckets.find((b) => b.key === match.id);
 
                 return (
                     <section
@@ -158,6 +175,14 @@ export function MatchRail({ result, onSelectPosition, statsByMatch }: MatchRailP
                                     <span>{statusText(match)}</span>
                                 )}
                                 <span className={sumClass}>{format_cents_signed(sum)}</span>
+                                {bucket !== undefined && (
+                                    <span
+                                        className="pos-sub"
+                                        title="Money at risk on this match at current marks"
+                                    >
+                                        {dollars(bucket.exposureCents)} exp
+                                    </span>
+                                )}
                                 <button
                                     type="button"
                                     className="match-story-toggle"

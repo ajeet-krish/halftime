@@ -134,3 +134,25 @@ Residual findings (not blocking):
 Passes: integer math discipline (formatScaledXg BigInt only, statsSource.ts:74-83; possession BigInt, MatchStory.tsx:52-53; all display values stay on formatScaledXg), geometry-only Number() conversions documented (XgChart.tsx:46-53 scaledToNumberForPixels; MatchStory.tsx:11-14, 23-27, 54-55), series and label consistency (team A maps to home series at XgChart.tsx:265 and MatchStory.tsx:68-69, finals equal xgScaled per fixtureStats.test.ts:112-123, GOAL totals match scoreline per fixtureStats.test.ts:169-178), stats failure never breaks cockpit load (App.tsx:77-92 nested try/catch, silent empty map, loadError untouched), TS strict no any (grep clean except pre-existing main.tsx:6 scaffold), hooks rules (MatchRail.tsx:105 useState before the early return at 107), a11y (aria-expanded MatchRail.tsx:164, role img plus aria-label with sourceLabel XgChart.tsx:169-170, empty states XgChart.tsx:163 and MatchStory.tsx:45), CSS class resolution (all used classes defined at index.css:565-712 and 759-780), conventions (4-space TS/TSX, zero em or en dashes per ripgrep), honesty labels ("modeled xG, fixture data" in all three fixture sourceLabels at stats-soccer-3matches.json:38, 72, 102, chart caption XgChart.tsx:363, aria-label XgChart.tsx:170, pinned by fixtureStats.test.ts:206-214 and XgChart.test.tsx:47-49), tests meaningful (non-mutation, monotonicity, cross-fixture checks, truncation semantics, error path).
 
 Patterns for other agents: bundle-shipped fixture data that is parsed with BigInt at render time needs field-level validation at load or an error boundary, because the best-effort load try/catch cannot catch render throws. HB-013 occurrences now 6 (the Phase 5b delegation again asked for "4-space TS/TSX" conventions in a TypeScript review; incremented in hardening-backlog.md).
+
+## 2026-12-01 - Phase 5c: discovery strip + slate exposure review
+Verdict: FAIL
+| Severity | File:Line | Issue | Fix |
+| Medium | DiscoveryStrip.tsx:62 vs index.css:800 | discovery-foot class has no rule; .discovery-meta defined unused (dead-selector recurrence) | Rename to discovery-meta |
+| Low | discovery.ts:89-92 | "disclosed verbatim" comment exceeds actual tooltip disclosure (cap 3 and held exclusion missing) | Align comment or tooltip |
+| Low | discovery.ts:62, 79 | Rationale strings show raw tournamentId and say "follow" for a holdings-derived rule | Label lookup; "hold positions on a match involving X" |
+| Low | DiscoveryStrip.tsx:15-21 | Duplicated dollar formatter; negative scaled input mangled | Reuse money.ts formatter |
+Passes: spec conformance (assignment, ranking, exclusions, limit), exposure invariant with hand-computed tests, advice-language scan clean, TS strict, render-body compute acceptable, eager JSON import safe. HB-004 occurrences now 18 (comment drift recurrence). Dead-selector pattern now 3 occurrences.
+
+### Phase 5c re-review (2026-12-01)
+
+Verdict: PASS
+
+| Severity | File:Line | Issue | Fix | Status |
+| Medium | DiscoveryStrip.tsx:65 vs index.css:800 | Class renamed to discovery-meta, matching the CSS rule | Renamed | Verified |
+| Low | DiscoveryStrip.tsx:15-24 | scaledToDollar now sign-first: neg flag, abs math, "-$0.55" from "-5500" | Fixed inline (bigint only) | Verified |
+| Low | discovery.ts:63, 82 | HOLDS_TOURNAMENT uses tournamentLabel(tournamentId); HOLDS_TEAM reads "Because you hold positions on a match involving {team}" | Fixed | Verified |
+| Low | discovery.ts:93 | JSDoc now states the UI discloses ranking order and the no-cold-suggestion rule only | Comment aligned | Verified |
+| Note | grouping.ts:46-48 | tournamentLabel head-segment matching: "ucl-2027" maps to "Champions League", unknown heads pass through raw | grouping.test.ts:311-332 and discovery.test.ts:187,210 pins updated | Verified |
+
+Recurring patterns: dead-selector (3 occurrences) and comment drift (HB-004) remain open in the hardening backlog; both were avoided in this fix pass.

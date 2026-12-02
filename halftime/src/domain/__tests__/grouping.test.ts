@@ -308,13 +308,14 @@ describe("futures axis", () => {
         expect(positions.map((position) => position.marketId)).toEqual(["p1", "f1", "f2"]);
     });
 
-    test("tournament labels map known ids and fall back to the raw id", () => {
+    test("tournament labels map the id head segment and fall back to the raw id", () => {
         const matches = [makeMatch("m-a", 1000)];
         const positions = [
             makeFuturesPosition("f1", "ucl"),
             makeFuturesPosition("f2", "epl"),
             makeFuturesPosition("f3", "golden_boot"),
             makeFuturesPosition("f4", "ucl-2027"),
+            makeFuturesPosition("f5", "seriea-2026"),
         ];
 
         const result = groupPositions(matches, positions);
@@ -325,8 +326,10 @@ describe("futures axis", () => {
         expect(labelById.get("ucl")).toBe("Champions League");
         expect(labelById.get("epl")).toBe("Premier League");
         expect(labelById.get("golden_boot")).toBe("Golden Boot");
-        // unknown ids keep their raw form
-        expect(labelById.get("ucl-2027")).toBe("ucl-2027");
+        // season-suffixed ids resolve through the head segment, with no year appended
+        expect(labelById.get("ucl-2027")).toBe("Champions League");
+        // unknown head segments keep the raw full id
+        expect(labelById.get("seriea-2026")).toBe("seriea-2026");
     });
 
     test("does not mutate matches or positions on the futures path", () => {

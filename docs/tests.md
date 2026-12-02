@@ -299,3 +299,56 @@ None. All 111 tests pass (41 new plus 70 prior). No src bug found: the fixture c
 
 - Observation (low, not a failure): `formatScaledXg("")` returns "0.00" instead of throwing, because `BigInt("")` is 0n. Only "abc" was in scope and it throws correctly. If empty string input ever reaches the formatter from a live adapter, consider an explicit guard.
 - XgChart tests render to a string with `renderToStaticMarkup`; if a DOM based test environment (jsdom + testing library) is added later, these can be migrated to element queries, but the current form needs zero new dependencies.
+
+## 2026-12-01 - Discovery and exposure: Test Report
+
+Test files added (no src changes):
+
+- `halftime/src/domain/__tests__/discovery.test.ts` (7 tests)
+- `halftime/src/domain/__tests__/exposure.test.ts` (4 tests)
+
+Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). HEAD 0d72a1b; untracked source SHA-256 prefixes: discovery.ts ea66e5691013, exposure.ts 8812627a30fd, discovery-catalog.json b54795f0d79d.
+
+### Results
+
+| Test | Verdict | Notes |
+|------|---------|-------|
+| discovery: held slate returns exactly the 6 warm entries, 3 HOLDS_MATCH first, default limit 3 | PASS | limit 8 gives 6 ids in ranking order, default gives the 3 sug-*-match ids in marketId order |
+| discovery: cold entries sug-tot-avl-1 and sug-ucl-real-1 never appear at any limit | PASS | checked at limits 0, 1, 3, 6, 8, 100 |
+| discovery: a catalog entry whose marketId equals a held position id is excluded | PASS | entry is otherwise warm (held match), only the marketId exclusion can drop it; control entry survives |
+| discovery: rationale text discloses the holding and carries no advice words | PASS | HOLDS_MATCH contains "Because you hold positions on", HOLDS_TEAM contains "Because you follow", no /you should, recommended, best pick/ match |
+| discovery: held futures position routes a same tournament entry to HOLDS_TOURNAMENT first | PASS | sug-ucl-real-1 warm with code HOLDS_TOURNAMENT and ranks last; precedence entry with held match plus held tournament assigns HOLDS_TOURNAMENT |
+| discovery: two calls on identical input produce identical arrays | PASS | deep equal, plus reversed catalog input yields the same output (total order on unique marketIds) |
+| discovery: limit 0 returns an empty array | PASS | limit 0 and limit -5 (clamped by Math.max) both return [] |
+| exposure: mixed slate total equals sum of buckets equals yes plus no, in group, tournament, unmatched order | PASS | buckets [4475n, 620n, 1800n, 160n], total 7055n, yes 4195n, no 2860n, all bigint |
+| exposure: empty unmatched, empty match group, and empty tournament group are omitted from buckets | PASS | buckets keys ["match-a", "ucl"], total 300n |
+| exposure: exposure math spot check mark 7100 size 2500 gives 1775 cents | PASS | manual 7100n * 2500n / 10000n = 1775n, plus truncation case 6150*2500/10000 = 1537n matches money.exposure_cents |
+| exposure: empty grouping result yields all zeros and no buckets | PASS | totalCents 0n, buckets [], yesCents 0n, noCents 0n |
+
+### Evidence Artifacts
+
+| Artifact Type | Command / Capture Method | Result Summary | Source SHA |
+|---------------|--------------------------|----------------|------------|
+| Full suite | `npx vitest run` in halftime/ | Test Files 9 passed (9), Tests 122 passed (122) | 0d72a1b |
+| Full suite verbose | `npx vitest run --reporter=verbose` in halftime/ | 11 new tests all pass, 122 total | 0d72a1b |
+| Type check | `npx tsc -b --force` in halftime/ | tsc exit 0 | 0d72a1b |
+| Lint of new files | `npx oxlint src/domain/__tests__/discovery.test.ts src/domain/__tests__/exposure.test.ts` | oxlint exit 0 | 0d72a1b |
+| Invariant: exposure conservation | totalCents === sum of bucket exposureCents === yesCents + noCents on a mixed 5 position slate | PASS (1 test, all bigint, 7055n) | 8812627a30fd |
+| Invariant: money formula agreement | hand written mark_scaled * size_cents / 10000 equals computeSlateExposure output (1775n) and equals money.exposure_cents on the truncation case (1537n) | PASS (1 test) | 8812627a30fd / ea66e5691013 |
+| Invariant: discovery determinism and total order | two calls deep equal, reversed catalog input deep equal to original order output | PASS (1 test) | ea66e5691013 |
+| Invariant: disclosure completeness | every warm suggestion appears exactly once across 6 warm plus 2 cold catalog entries at limit 8 | PASS (1 test) | b54795f0d79d |
+
+### Coverage Summary
+
+- discovery.test.ts: real fixture catalog (8 entries) against a synthetic held slate mirroring the real one (one position each on match-ars-che, match-liv-bri, match-mci-new, team names Arsenal, Chelsea, Liverpool, Brighton, Manchester City, Newcastle). Covers warm count and ranking (MATCH before TEAM, marketId ascending, default limit 3, limit 8), cold exclusion at 6 limits, held marketId exclusion with a warm control entry, rationale disclosure text plus advice word scan across all returned rationales, FUTURES tournament path including tournament over match precedence and HOLDS_TOURNAMENT ranking last, determinism (identity and input order independence), and limit 0 plus negative limit.
+- exposure.test.ts: mixed synthetic GroupingResult (2 match groups, 1 tournament bucket, 1 unmatched) with hand computed per position exposure, bucket order and labels ("A vs B", tournament label, "Unmatched"), the total invariant in bigint, empty bucket skipping (unmatched, empty match group, empty tournament group), the 7100/2500 = 1775 spot check cross referenced against money.ts formula and the 6150/2500 = 1537 truncation case, and the all zero empty result.
+- Not covered: UI rendering of DiscoveryStrip and the exposure display, live catalog fetch (fixture only), catalog entries with a held marketId that is also cold (exclusion order is unobservable there), PROP marketType specific behavior (no rule keys off it).
+
+### Failure Analysis
+
+None. All 122 tests pass (11 new plus 111 prior). No src bug found: discovery.ts matches the spec on assignment order, ranking, exclusion, and limit handling, and exposure.ts preserves the total invariant and bucket ordering. No open backlog matches.
+
+### Notes for Other Agents
+
+- Discovery ranking is a total order on unique marketIds, so callers may reorder input arrays freely; the test locks this with a reversed catalog call.
+- exposure.ts skips groups and tournament groups with zero positions as well as an empty unmatched array; only buckets with at least one position appear.

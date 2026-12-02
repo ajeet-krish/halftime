@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import proofJson from "../fixtures/provenance-proof.json";
+import catalogJson from "../fixtures/discovery-catalog.json";
 import { FixtureClient, loadDefaultFixture } from "./data/fixtureClient";
 import { loadDefaultFixtureStats } from "./data/fixtureStatsClient";
 import type { Match, Position, ProvenanceRecord } from "./data/source";
@@ -8,11 +9,15 @@ import type { MatchStats } from "./data/statsSource";
 import { groupPositions } from "./domain/grouping";
 import type { GroupingResult } from "./domain/grouping";
 import { pnl_cents, parse_scaled } from "./domain/money";
+import { computeSlateExposure } from "./domain/exposure";
+import type { SlateExposure } from "./domain/exposure";
+import type { CatalogMarket } from "./domain/discovery";
 import { SolanaWalletProvider } from "./solana/wallet";
 import { Topbar } from "./ui/Topbar";
 import MatchRail from "./ui/MatchRail";
 import PositionDrawer from "./ui/PositionDrawer";
 import DisclosureFooter from "./ui/DisclosureFooter";
+import { DiscoveryStrip } from "./ui/DiscoveryStrip";
 
 interface SlateData {
     matches: Match[];
@@ -35,6 +40,8 @@ interface ProvenanceProof {
 }
 
 const proof = proofJson as ProvenanceProof;
+
+const catalogMarkets = (catalogJson as { markets: CatalogMarket[] }).markets;
 
 function positionPnl(position: Position): bigint {
     return pnl_cents(
@@ -146,6 +153,11 @@ export default function App() {
         );
     }, [data, selected]);
 
+    const exposure: SlateExposure | null = useMemo(
+        () => (data === null ? null : computeSlateExposure(result)),
+        [data, result],
+    );
+
     if (loadError !== null) {
         return (
             <SolanaWalletProvider>
@@ -193,6 +205,12 @@ export default function App() {
                     result={result}
                     onSelectPosition={setSelected}
                     statsByMatch={statsByMatch}
+                    exposure={exposure ?? undefined}
+                />
+                <DiscoveryStrip
+                    matches={data.matches}
+                    positions={data.positions}
+                    catalog={catalogMarkets}
                 />
                 <DisclosureFooter
                     fixtureLabel={source.getLabel()}

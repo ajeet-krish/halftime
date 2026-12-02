@@ -137,8 +137,8 @@ async function main() {
                 structure.slatePnl,
             );
         const structureOk =
-            structure.matchCards === 3 &&
-            structure.positionRows === 6 &&
+            structure.matchCards === 4 &&
+            structure.positionRows === 8 &&
             structure.scoreChips === 3 &&
             slatePnlOk &&
             structure.fixtureBadge === true &&
@@ -147,7 +147,7 @@ async function main() {
         record(
             2,
             structureOk ? "PASS" : "FAIL",
-            `match cards: ${structure.matchCards}/3, position rows: ${structure.positionRows}/6, score chips: ${structure.scoreChips}/3, slate PnL: "${structure.slatePnl}" (regex ${slatePnlOk ? "match" : "MISS"}), fixture badge: ${structure.fixtureBadge}, devnet badge: ${structure.devnetBadge}, footer paragraphs: ${structure.footerParagraphs}/3, footer start: "${structure.footerText}..."`,
+            `match cards: ${structure.matchCards}/4, position rows: ${structure.positionRows}/8, score chips: ${structure.scoreChips}/3, slate PnL: "${structure.slatePnl}" (regex ${slatePnlOk ? "match" : "MISS"}), fixture badge: ${structure.fixtureBadge}, devnet badge: ${structure.devnetBadge}, footer paragraphs: ${structure.footerParagraphs}/3, footer start: "${structure.footerText}..."`,
         );
 
         // ============================================================
@@ -179,11 +179,11 @@ async function main() {
             allParsed &&
             slateCents !== null &&
             sumCents === slateCents &&
-            slateCents === 752;
+            slateCents === 772;
         record(
             3,
             pnlOk ? "PASS" : "FAIL",
-            `row PnL texts: [${pnlData.rowPnlTexts.join(", ")}] -> cents [${rowCents.join(", ")}], sum: ${sumCents} cents, slate: "${pnlData.slate}" = ${slateCents} cents, expected 752 cents, exact match: ${sumCents === slateCents}`,
+            `row PnL texts: [${pnlData.rowPnlTexts.join(", ")}] -> cents [${rowCents.join(", ")}], sum: ${sumCents} cents, slate: "${pnlData.slate}" = ${slateCents} cents, expected 772 cents, exact match: ${sumCents === slateCents}`,
         );
 
         // Screenshot 1: full page desktop cockpit.
@@ -583,7 +583,7 @@ async function main() {
             const badgesOk =
                 mobileState.fixtureVisible && mobileState.devnetVisible;
             const cardsOk =
-                mobileState.cardCount === 3 && mobileState.firstCardVisible;
+                mobileState.cardCount === 4 && mobileState.firstCardVisible;
 
             await page.locator(".position-row").first().click();
             await drawer.waitFor({ state: "visible", timeout: 5000 });

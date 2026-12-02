@@ -156,3 +156,20 @@ Verdict: PASS
 | Note | grouping.ts:46-48 | tournamentLabel head-segment matching: "ucl-2027" maps to "Champions League", unknown heads pass through raw | grouping.test.ts:311-332 and discovery.test.ts:187,210 pins updated | Verified |
 
 Recurring patterns: dead-selector (3 occurrences) and comment drift (HB-004) remain open in the hardening backlog; both were avoided in this fix pass.
+
+## 2026-12-01 - Phase 5d: futures rail + implied chips + manual entry review
+
+Verdict: PASS
+
+Scope: uncommitted working tree under halftime/ on HEAD 78eb36d. Money math spot-verified by re-executing the transcribed algorithms in a JS runtime: totalPnl 752+20=772 (+$7.72), exposure 11355+3175=14530 ($145.30), implied 71/29 width 71, converter vectors correct.
+
+| Severity | File:Line | Issue | Fix |
+|----------|-----------|-------|-----|
+| Low | App.tsx:48, MatchRail.tsx:62, FuturesRail.tsx:36 | Helper duplication recurrence: positionPnl x3, dollars x2, shortMarketLabel x2 | Hoist into domain/money |
+| Low | ManualEntryForm.tsx:9-20, 157 | Inline inputStyle duplicates .manual-input (inline wins); .badge-devnet reused for a toggle button | Drop inline style; own toggle class |
+| Low | ManualEntryForm.tsx:27,47 | Exported converters and FuturesRail/implied/manual flow have no unit tests | Add converter unit tests in hardening pass |
+| Info | MatchRail.tsx:203-210 | Implied chip anchors on positions[0]; pct truncates to whole percent while bar keeps decimals | Label with anchor question or accept |
+
+Passes: totalPnl three-bucket loop closes the 5a gap, manual merge exactly-once via effectivePositions, exposure includes manual and futures, implied BigInt pct with geometry-only width and title disclosure, manual entries labeled unverified three ways plus session-only honesty note, futures-only guards, fixtureV2 6+2 split pins, test-site numbers consistent, TS strict clean, hooks order correct, all new CSS classes resolve, zero dashes.
+
+Patterns: dollar-formatter duplication flagged in Phase 2 and 5c recurred a third time (FuturesRail carries its own copy); hoisting formatters into domain/money becomes a deterministic checklist item. HB-013 occurrences now 7.

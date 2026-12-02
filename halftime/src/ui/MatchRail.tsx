@@ -112,7 +112,7 @@ export function MatchRail({
     const { groups, unmatched } = result;
     const [expandedMatchId, setExpandedMatchId] = useState<string | null>(null);
 
-    if (groups.length === 0 && unmatched.length === 0) {
+    if (groups.length === 0 && unmatched.length === 0 && result.tournamentGroups.length === 0) {
         return <div className="empty-state">No open positions on this slate.</div>;
     }
 
@@ -126,23 +126,25 @@ export function MatchRail({
                     <span className="exp-side">NO {dollars(exposure.noCents)}</span>
                 </div>
             )}
-            <div className="score-strip" role="list" aria-label="Live scores">
-                {groups.map(({ match }) => (
-                    <div className="score-chip" role="listitem" key={match.id}>
-                        <span className="team-abbr">{abbr(match.teamA)}</span>
-                        <span className="chip-score">
-                            {match.score !== null
-                                ? `${match.score.a}-${match.score.b}`
-                                : "vs"}
-                        </span>
-                        <span className="chip-clock">
-                            {match.score !== null
-                                ? match.score.clockLabel
-                                : kickoffLabel(match.kickoffTs)}
-                        </span>
-                    </div>
-                ))}
-            </div>
+            {groups.length > 0 && (
+                <div className="score-strip" role="list" aria-label="Live scores">
+                    {groups.map(({ match }) => (
+                        <div className="score-chip" role="listitem" key={match.id}>
+                            <span className="team-abbr">{abbr(match.teamA)}</span>
+                            <span className="chip-score">
+                                {match.score !== null
+                                    ? `${match.score.a}-${match.score.b}`
+                                    : "vs"}
+                            </span>
+                            <span className="chip-clock">
+                                {match.score !== null
+                                    ? match.score.clockLabel
+                                    : kickoffLabel(match.kickoffTs)}
+                            </span>
+                        </div>
+                    ))}
+                </div>
+            )}
 
             {groups.map((group) => {
                 const { match, positions } = group;
@@ -197,6 +199,37 @@ export function MatchRail({
                                 </button>
                             </div>
                         </div>
+                        {(() => {
+                            const anchor: Position | undefined = positions[0];
+                            if (anchor === undefined) return null;
+                            const mark = parse_scaled(anchor.markPriceScaled);
+                            const impliedYesScaled = anchor.side === "YES" ? mark : 10000n - mark;
+                            const impliedYesPct = impliedYesScaled / 100n;
+                            const impliedNoPct = 100n - impliedYesPct;
+                            // Number(BigInt) to a CSS percentage is display geometry only.
+                            const yesWidth = Number(impliedYesScaled) / 100;
+                            return (
+                                <div
+                                    className="implied-row"
+                                    title="Implied probability from market price, not a prediction"
+                                >
+                                    <span className="implied-label">Implied</span>
+                                    <div className="implied-bar">
+                                        <div
+                                            className="implied-yes"
+                                            style={{ width: `${yesWidth}%` }}
+                                        />
+                                        <div
+                                            className="implied-no"
+                                            style={{ width: `${100 - yesWidth}%` }}
+                                        />
+                                    </div>
+                                    <span className="implied-pct">
+                                        {impliedYesPct.toString()}% / {impliedNoPct.toString()}%
+                                    </span>
+                                </div>
+                            );
+                        })()}
                         {positions.map((position, index) => (
                             <PositionRow
                                 key={`${position.marketId}:${index}`}

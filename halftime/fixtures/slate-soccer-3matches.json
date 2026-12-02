@@ -145,6 +145,40 @@
       "marketType": "MATCH_RESULT",
       "resolvesWhen": "Final whistle of the listed match, per official result",
       "disputeSignal": null
+    },
+    {
+      "marketId": "mkt-ucl-real-1",
+      "matchId": null,
+      "eventPubkey": "FUTuclreal2027HalftimeProvenanceDemo",
+      "side": "YES",
+      "sizeCents": "3000",
+      "entryPriceScaled": "2200",
+      "markPriceScaled": "2400",
+      "venue": "polymarket",
+      "resolutionAuthority": "Uma oracle",
+      "criteriaText": "This market resolves to Yes if Real Madrid wins the 2027 UEFA Champions League, per the official competition result reported by the venue.",
+      "disputeSignal": null,
+      "marketQuestion": "Will Real Madrid win the Champions League?",
+      "marketType": "FUTURES",
+      "tournamentId": "ucl-2027",
+      "resolvesWhen": "Final whistle of the 2027 UEFA Champions League final"
+    },
+    {
+      "marketId": "mkt-gb-haaland",
+      "matchId": null,
+      "eventPubkey": "FUTgoldenboot2026HalftimeProvenanceDemo",
+      "side": "YES",
+      "sizeCents": "2000",
+      "entryPriceScaled": "3100",
+      "markPriceScaled": "2900",
+      "venue": "kalshi",
+      "resolutionAuthority": "Venue admin",
+      "criteriaText": "This market resolves to Yes if Erling Haaland finishes the 2025-26 Premier League season as top scorer, per the official competition statistics.",
+      "disputeSignal": null,
+      "marketQuestion": "Will Erling Haaland win the Golden Boot?",
+      "marketType": "FUTURES",
+      "tournamentId": "golden_boot",
+      "resolvesWhen": "End of the 2025-26 Premier League season"
     }
   ],
   "provenance": [

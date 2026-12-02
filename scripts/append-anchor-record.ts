@@ -150,9 +150,9 @@ async function anchorDiscriminator(instructionName: string): Promise<Uint8Array>
 }
 
 function parseChainHead(bytes: Uint8Array): ChainHeadState {
-    if (bytes.length < CHAIN_HEAD_LAYOUT_BYTES) {
+    if (bytes.length !== CHAIN_HEAD_LAYOUT_BYTES) {
         throw new Error(
-            `chain head account has ${bytes.length} bytes, expected at least ${CHAIN_HEAD_LAYOUT_BYTES}`,
+            `chain head account has ${bytes.length} bytes, expected exactly ${CHAIN_HEAD_LAYOUT_BYTES}`,
         );
     }
     return {

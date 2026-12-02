@@ -22,7 +22,7 @@ const EXPECTED_CHECK_ORDER = [
     "anchor account exists",
     "count recorded",
     "chain head matches memo record",
-    "authority is a pubkey",
+    "authority is well formed",
 ];
 
 const SKIPPED_DETAIL = "not evaluated because the chain head is unavailable";
@@ -308,7 +308,7 @@ describe("verifyAnchorAgainstRecord", () => {
         expect(match.detail).toContain("cdcdcdcd");
         expect(checkNamed(result, "anchor account exists").passed).toBe(true);
         expect(checkNamed(result, "count recorded").passed).toBe(true);
-        expect(checkNamed(result, "authority is a pubkey").passed).toBe(true);
+        expect(checkNamed(result, "authority is well formed").passed).toBe(true);
     });
 
     test("fails all four checks with skipped details when the account is absent", async () => {
@@ -328,7 +328,7 @@ describe("verifyAnchorAgainstRecord", () => {
         );
         expect(checkNamed(result, "count recorded").detail).toBe(SKIPPED_DETAIL);
         expect(checkNamed(result, "chain head matches memo record").detail).toBe(SKIPPED_DETAIL);
-        expect(checkNamed(result, "authority is a pubkey").detail).toBe(SKIPPED_DETAIL);
+        expect(checkNamed(result, "authority is well formed").detail).toBe(SKIPPED_DETAIL);
         expect(result.explorerUrl).not.toBeNull();
     });
 
@@ -345,7 +345,7 @@ describe("verifyAnchorAgainstRecord", () => {
         expect(exists.detail).toContain("network unreachable");
         expect(checkNamed(result, "count recorded").detail).toBe(SKIPPED_DETAIL);
         expect(checkNamed(result, "chain head matches memo record").detail).toBe(SKIPPED_DETAIL);
-        expect(checkNamed(result, "authority is a pubkey").detail).toBe(SKIPPED_DETAIL);
+        expect(checkNamed(result, "authority is well formed").detail).toBe(SKIPPED_DETAIL);
     });
 
     test("reports failed checks instead of throwing on an RPC error payload", async () => {
@@ -370,7 +370,7 @@ describe("verifyAnchorAgainstRecord", () => {
         expect(exists.detail).toContain("Invalid params");
         expect(checkNamed(result, "count recorded").detail).toBe(SKIPPED_DETAIL);
         expect(checkNamed(result, "chain head matches memo record").detail).toBe(SKIPPED_DETAIL);
-        expect(checkNamed(result, "authority is a pubkey").detail).toBe(SKIPPED_DETAIL);
+        expect(checkNamed(result, "authority is well formed").detail).toBe(SKIPPED_DETAIL);
     });
 
     test("fails only the count recorded check when the chain head count is zero", async () => {
@@ -393,7 +393,92 @@ describe("verifyAnchorAgainstRecord", () => {
         expect(count.detail).toContain("no resolution has been recorded");
         expect(checkNamed(result, "anchor account exists").passed).toBe(true);
         expect(checkNamed(result, "chain head matches memo record").passed).toBe(true);
-        expect(checkNamed(result, "authority is a pubkey").passed).toBe(true);
+        expect(checkNamed(result, "authority is well formed").passed).toBe(true);
+    });
+
+    test("authority matches expected when the expected authority equals the account authority", async () => {
+        const record = genesisRecord();
+        const hash = await recordHash(record);
+        const authorityBytes = new Uint8Array(32).fill(0x01);
+        // Same encoding approach as the fetchChainHead happy path, which pins
+        // view.authorityBase58 against base58Encode(authority).
+        const expectedAuthority = base58Encode(authorityBytes);
+        const data = buildChainHeadBytes({
+            authority: authorityBytes,
+            count: 1n,
+            lastHashHex: hash,
+        });
+        stubFetch(() => Promise.resolve(Response.json(accountInfoPayload(data))));
+
+        const result = await verifyAnchorAgainstRecord(record, PDA, expectedAuthority);
+
+        expect(result.ok).toBe(true);
+        expect(result.checks.map((check) => check.name)).toEqual([
+            "anchor account exists",
+            "count recorded",
+            "chain head matches memo record",
+            "authority matches expected",
+        ]);
+        for (const check of result.checks) {
+            expect(check.passed).toBe(true);
+            expect(check.detail.length).toBeGreaterThan(0);
+        }
+        const authority = checkNamed(result, "authority matches expected");
+        expect(authority.detail).toContain(expectedAuthority);
+        expect(authority.detail).toContain("matches the expected authority");
+        expect(authority.detail).not.toContain("(shape check only)");
+        expect(checkNamed(result, "anchor account exists").detail).toContain(
+            `ChainHead account found at ${PDA}`,
+        );
+        expect(checkNamed(result, "count recorded").detail).toContain("count 1");
+        expect(checkNamed(result, "chain head matches memo record").detail).toContain(
+            hash.slice(0, 8),
+        );
+        expect(result.explorerUrl).not.toBeNull();
+        expect(result.explorerUrl).toContain(PDA);
+    });
+
+    test("authority matches expected fails when the expected authority differs", async () => {
+        const record = genesisRecord();
+        const hash = await recordHash(record);
+        const authorityBytes = new Uint8Array(32).fill(0x01);
+        const accountAuthority = base58Encode(authorityBytes);
+        const data = buildChainHeadBytes({
+            authority: authorityBytes,
+            count: 1n,
+            lastHashHex: hash,
+        });
+        stubFetch(() => Promise.resolve(Response.json(accountInfoPayload(data))));
+        const otherAuthority = "6hThQfouZUGyub41wZtLpwAZawPF7vwPDopMwvpyT5fT";
+
+        const result = await verifyAnchorAgainstRecord(record, PDA, otherAuthority);
+
+        expect(result.ok).toBe(false);
+        expect(result.checks.map((check) => check.name)).toEqual([
+            "anchor account exists",
+            "count recorded",
+            "chain head matches memo record",
+            "authority matches expected",
+        ]);
+        const authority = checkNamed(result, "authority matches expected");
+        expect(authority.passed).toBe(false);
+        expect(authority.detail).toContain("does not match");
+        expect(authority.detail).toContain(accountAuthority);
+        expect(authority.detail).toContain(otherAuthority);
+        expect(authority.detail).not.toContain("(shape check only)");
+        // The other checks still behave as in the happy path.
+        expect(checkNamed(result, "anchor account exists").passed).toBe(true);
+        expect(checkNamed(result, "count recorded").passed).toBe(true);
+        expect(checkNamed(result, "chain head matches memo record").passed).toBe(true);
+        expect(checkNamed(result, "anchor account exists").detail).toContain(
+            `ChainHead account found at ${PDA}`,
+        );
+        expect(checkNamed(result, "count recorded").detail).toContain("count 1");
+        expect(checkNamed(result, "chain head matches memo record").detail).toContain(
+            hash.slice(0, 8),
+        );
+        expect(result.explorerUrl).not.toBeNull();
+        expect(result.explorerUrl).toContain(PDA);
     });
 });
 

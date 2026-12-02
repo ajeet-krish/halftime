@@ -27,15 +27,9 @@ export function Topbar(props: TopbarProps) {
                 Halftime
             </div>
             <div className="badges">
-                {props.mode === "fixture" && (
-                    <span className="badge badge-fixture" title={props.fixtureLabel}>
-                        Fixture data
-                    </span>
-                )}
                 {props.mode === "live" && (
                     <span className="badge badge-devnet">Live mode</span>
                 )}
-                <span className="badge badge-devnet">Devnet play money</span>
                 <WalletChip
                     address={address}
                     pasted={pasted}

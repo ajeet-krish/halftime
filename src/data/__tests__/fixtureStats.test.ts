@@ -11,6 +11,7 @@ import slate from "../../../fixtures/slate-soccer-3matches.json";
 import { loadDefaultFixtureStats } from "../fixtureStatsClient";
 import type { FixtureStatsClient } from "../fixtureStatsClient";
 import { formatScaledXg } from "../statsSource";
+import { REPLAY_TICK_COUNT, replayStateAt } from "../../domain/replay";
 
 const SLATE_IDS: readonly string[] = ["match-ars-che", "match-liv-bri", "match-mci-new"];
 const EXPECTED_SOURCE_LABEL = "modeled xG, fixture data";
@@ -59,6 +60,7 @@ describe("getMatchStats", () => {
         first.home.xgScaled = "0";
         first.xgSeries.A.push({ minute: 999, valueScaled: "99999" });
         first.xgSeries.A[1].valueScaled = "77777";
+        const originalEventCount = first.events.length;
         first.events.length = 0;
 
         const second = await client.getMatchStats("match-ars-che");
@@ -70,7 +72,8 @@ describe("getMatchStats", () => {
         expect(second.home.xgScaled).toBe("19200");
         expect(second.xgSeries.A).toHaveLength(8);
         expect(second.xgSeries.A[1].valueScaled).toBe("800");
-        expect(second.events).toHaveLength(6);
+        expect(second.events).toHaveLength(originalEventCount);
+        expect(second.events.length).toBeGreaterThan(0);
     });
 
     test("unknown match id returns null", async () => {
@@ -166,7 +169,7 @@ describe("cross checks per entry", () => {
         expect(stats.away.shotsOnTarget).toBeLessThanOrEqual(stats.away.shots);
     });
 
-    test.each(SLATE_IDS)("%s: GOAL event count matches the slate scoreline", async (id) => {
+    test.each(SLATE_IDS)("%s: GOAL event count matches the final replay scoreline", async (id) => {
         const client = await freshClient();
         const stats = await client.getMatchStats(id);
         expect(stats).not.toBeNull();
@@ -174,7 +177,12 @@ describe("cross checks per entry", () => {
             return;
         }
         const goals = stats.events.filter((event) => event.kind === "GOAL").length;
-        expect(goals).toBe(slateGoals(id));
+        // The replay can change the score (e.g. the 71st minute Arsenal goal),
+        // and the timeline holds a GOAL event for every final goal.
+        const finalScore = replayStateAt(REPLAY_TICK_COUNT).scores[id];
+        const expected =
+            finalScore === undefined ? slateGoals(id) : finalScore.a + finalScore.b;
+        expect(goals).toBe(expected);
     });
 
     test.each(SLATE_IDS)("%s: PERIOD events only when the series reaches minute 45", async (id) => {
@@ -442,4 +450,131 @@ describe("phase 5g season and lines", () => {
             expect(homeForm).toMatch(/^[WDL]{5}$/);
         }
     );
+});
+
+/**
+ * Events timeline coverage for the MatchEvents component and the XgChart
+ * event filter: extended event kinds (SHOT/SAVE/YELLOW/RED/PENALTY/SUB/
+ * INJURY plus GOAL/CHANCE/PERIOD), chronological ordering, reveal events
+ * beyond the replay start clock, and the split between chart relevant and
+ * timeline only kinds.
+ */
+describe("events timeline fixture", () => {
+    /** Every kind allowed by the extended XgEvent union. */
+    const EXTENDED_KINDS: readonly string[] = [
+        "GOAL",
+        "CHANCE",
+        "PERIOD",
+        "SHOT",
+        "SAVE",
+        "YELLOW",
+        "RED",
+        "PENALTY",
+        "SUB",
+        "INJURY",
+    ];
+
+    /** Kinds the XgChart filter keeps (see src/ui/XgChart.tsx chartEvents). */
+    const CHART_KINDS: readonly string[] = ["GOAL", "CHANCE", "PERIOD"];
+
+    /** Kinds that feed the events timeline only and never the chart. */
+    const TIMELINE_ONLY_KINDS: readonly string[] = [
+        "SHOT",
+        "SAVE",
+        "YELLOW",
+        "RED",
+        "PENALTY",
+        "SUB",
+        "INJURY",
+    ];
+
+    /** Events for a match id from the raw fixture. */
+    function eventsFor(matchId: string): (typeof rawStats.stats)[number]["events"] {
+        const entry = rawStats.stats.find((row) => row.matchId === matchId);
+        if (entry === undefined) {
+            throw new Error(`stats fixture has no entry for ${matchId}`);
+        }
+        return entry.events;
+    }
+
+    test.each(SLATE_IDS)("%s: every event kind is within the extended union", (id) => {
+        const events = eventsFor(id);
+        expect(events.length).toBeGreaterThan(0);
+        for (const event of events) {
+            expect(
+                EXTENDED_KINDS,
+                `${id} minute ${event.minute} has kind ${event.kind}`
+            ).toContain(event.kind);
+        }
+    });
+
+    test.each(SLATE_IDS)("%s: events are chronologically non decreasing by minute", (id) => {
+        const events = eventsFor(id);
+        for (let i = 1; i < events.length; i++) {
+            expect(
+                events[i].minute,
+                `${id} event ${i} (${events[i].kind}) dropped below ${events[i - 1].minute}`
+            ).toBeGreaterThanOrEqual(events[i - 1].minute);
+        }
+    });
+
+    test("ars-che carries reveal events beyond start clock 67 including a GOAL at 71", () => {
+        const events = eventsFor("match-ars-che");
+        const beyond = events.filter((event) => event.minute > 67);
+        expect(beyond.length).toBeGreaterThanOrEqual(3);
+        expect(
+            events.some((event) => event.kind === "GOAL" && event.minute === 71),
+            "ars-che 71st minute GOAL reveal event"
+        ).toBe(true);
+    });
+
+    test("liv-bri carries a reveal event beyond start clock 54 (the 63 INJURY)", () => {
+        const events = eventsFor("match-liv-bri");
+        const beyond = events.filter((event) => event.minute > 54);
+        expect(beyond.length).toBeGreaterThanOrEqual(2);
+        expect(
+            events.some((event) => event.kind === "INJURY" && event.minute === 63),
+            "liv-bri 63rd minute INJURY reveal event"
+        ).toBe(true);
+    });
+
+    test.each(SLATE_IDS)("%s: every GOAL event carries a non empty label", (id) => {
+        const goals = eventsFor(id).filter((event) => event.kind === "GOAL");
+        for (const goal of goals) {
+            expect(
+                goal.label.trim(),
+                `${id} minute ${goal.minute} GOAL label`
+            ).not.toBe("");
+        }
+    });
+
+    test("PERIOD events exist for ars-che and liv-bri but not mci-new (clock 12 below 45)", () => {
+        expect(
+            eventsFor("match-ars-che").some((event) => event.kind === "PERIOD"),
+            "ars-che PERIOD"
+        ).toBe(true);
+        expect(
+            eventsFor("match-liv-bri").some((event) => event.kind === "PERIOD"),
+            "liv-bri PERIOD"
+        ).toBe(true);
+        expect(
+            eventsFor("match-mci-new").some((event) => event.kind === "PERIOD"),
+            "mci-new must not have a PERIOD before minute 45"
+        ).toBe(false);
+    });
+
+    test("ars-che carries both chart relevant and timeline only kinds so the chart filter is exercised", () => {
+        const kinds = eventsFor("match-ars-che").map((event) => event.kind);
+        const hasChartKind = kinds.some((kind) => CHART_KINDS.includes(kind));
+        const hasTimelineOnlyKind = kinds.some((kind) =>
+            TIMELINE_ONLY_KINDS.includes(kind)
+        );
+        expect(hasChartKind, "ars-che needs a GOAL/CHANCE/PERIOD for the chart").toBe(
+            true
+        );
+        expect(
+            hasTimelineOnlyKind,
+            "ars-che needs a SHOT/SAVE/etc so the chart filter drops something"
+        ).toBe(true);
+    });
 });

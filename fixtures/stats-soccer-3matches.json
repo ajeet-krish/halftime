@@ -4,124 +4,582 @@
   "stats": [
     {
       "matchId": "match-ars-che",
-      "home": { "possessionScaled": "5800", "shots": 12, "shotsOnTarget": 5, "corners": 6, "fouls": 8, "xgScaled": "19200" },
-      "away": { "possessionScaled": "4200", "shots": 8, "shotsOnTarget": 3, "corners": 3, "fouls": 11, "xgScaled": "11400" },
+      "home": {
+        "possessionScaled": "5800",
+        "shots": 12,
+        "shotsOnTarget": 5,
+        "corners": 6,
+        "fouls": 8,
+        "xgScaled": "19200"
+      },
+      "away": {
+        "possessionScaled": "4200",
+        "shots": 8,
+        "shotsOnTarget": 3,
+        "corners": 3,
+        "fouls": 11,
+        "xgScaled": "11400"
+      },
       "xgSeries": {
         "A": [
-          { "minute": 0, "valueScaled": "0" },
-          { "minute": 6, "valueScaled": "800" },
-          { "minute": 14, "valueScaled": "2400" },
-          { "minute": 23, "valueScaled": "6400" },
-          { "minute": 33, "valueScaled": "8100" },
-          { "minute": 45, "valueScaled": "9200" },
-          { "minute": 59, "valueScaled": "13400" },
-          { "minute": 67, "valueScaled": "19200" }
+          {
+            "minute": 0,
+            "valueScaled": "0"
+          },
+          {
+            "minute": 6,
+            "valueScaled": "800"
+          },
+          {
+            "minute": 14,
+            "valueScaled": "2400"
+          },
+          {
+            "minute": 23,
+            "valueScaled": "6400"
+          },
+          {
+            "minute": 33,
+            "valueScaled": "8100"
+          },
+          {
+            "minute": 45,
+            "valueScaled": "9200"
+          },
+          {
+            "minute": 59,
+            "valueScaled": "13400"
+          },
+          {
+            "minute": 67,
+            "valueScaled": "19200"
+          }
         ],
         "B": [
-          { "minute": 0, "valueScaled": "0" },
-          { "minute": 9, "valueScaled": "1500" },
-          { "minute": 28, "valueScaled": "3200" },
-          { "minute": 41, "valueScaled": "5100" },
-          { "minute": 51, "valueScaled": "7300" },
-          { "minute": 60, "valueScaled": "9600" },
-          { "minute": 67, "valueScaled": "11400" }
+          {
+            "minute": 0,
+            "valueScaled": "0"
+          },
+          {
+            "minute": 9,
+            "valueScaled": "1500"
+          },
+          {
+            "minute": 28,
+            "valueScaled": "3200"
+          },
+          {
+            "minute": 41,
+            "valueScaled": "5100"
+          },
+          {
+            "minute": 51,
+            "valueScaled": "7300"
+          },
+          {
+            "minute": 60,
+            "valueScaled": "9600"
+          },
+          {
+            "minute": 67,
+            "valueScaled": "11400"
+          }
         ]
       },
       "events": [
-        { "minute": 23, "minuteLabel": "23'", "team": "A", "kind": "GOAL", "label": "Saka" },
-        { "minute": 14, "minuteLabel": "14'", "team": "A", "kind": "CHANCE", "label": "Havertz" },
-        { "minute": 41, "minuteLabel": "41'", "team": "B", "kind": "CHANCE", "label": "Jackson" },
-        { "minute": 45, "minuteLabel": "45'", "team": "A", "kind": "PERIOD", "label": "Half time" },
-        { "minute": 51, "minuteLabel": "51'", "team": "B", "kind": "GOAL", "label": "Palmer" },
-        { "minute": 59, "minuteLabel": "59'", "team": "A", "kind": "CHANCE", "label": "Martinelli" }
+        {
+          "minute": 9,
+          "minuteLabel": "9'",
+          "team": "A",
+          "kind": "SHOT",
+          "label": "Saka shot saved by Sanchez"
+        },
+        {
+          "minute": 14,
+          "minuteLabel": "14'",
+          "team": "A",
+          "kind": "CHANCE",
+          "label": "Havertz"
+        },
+        {
+          "minute": 17,
+          "minuteLabel": "17'",
+          "team": "B",
+          "kind": "YELLOW",
+          "label": "Caicedo booked, tactical foul"
+        },
+        {
+          "minute": 23,
+          "minuteLabel": "23'",
+          "team": "A",
+          "kind": "GOAL",
+          "label": "Saka"
+        },
+        {
+          "minute": 31,
+          "minuteLabel": "31'",
+          "team": "B",
+          "kind": "SHOT",
+          "label": "Palmer shot wide"
+        },
+        {
+          "minute": 38,
+          "minuteLabel": "38'",
+          "team": "A",
+          "kind": "SAVE",
+          "label": "Raya saves from Jackson"
+        },
+        {
+          "minute": 41,
+          "minuteLabel": "41'",
+          "team": "B",
+          "kind": "CHANCE",
+          "label": "Jackson"
+        },
+        {
+          "minute": 45,
+          "minuteLabel": "45'",
+          "team": "A",
+          "kind": "PERIOD",
+          "label": "Half time"
+        },
+        {
+          "minute": 51,
+          "minuteLabel": "51'",
+          "team": "B",
+          "kind": "GOAL",
+          "label": "Palmer"
+        },
+        {
+          "minute": 56,
+          "minuteLabel": "56'",
+          "team": "A",
+          "kind": "SUB",
+          "label": "Havertz on for Jesus"
+        },
+        {
+          "minute": 59,
+          "minuteLabel": "59'",
+          "team": "A",
+          "kind": "CHANCE",
+          "label": "Martinelli"
+        },
+        {
+          "minute": 64,
+          "minuteLabel": "64'",
+          "team": "B",
+          "kind": "SHOT",
+          "label": "Nkunku shot blocked"
+        },
+        {
+          "minute": 69,
+          "minuteLabel": "69'",
+          "team": "A",
+          "kind": "SHOT",
+          "label": "Havertz header just wide"
+        },
+        {
+          "minute": 71,
+          "minuteLabel": "71'",
+          "team": "A",
+          "kind": "GOAL",
+          "label": "GOAL Arsenal: Saka completes the comeback"
+        },
+        {
+          "minute": 73,
+          "minuteLabel": "73'",
+          "team": "B",
+          "kind": "YELLOW",
+          "label": "Fofana booked for the foul"
+        }
       ],
       "season": {
-        "home": { "formLast5": "WWDWW", "played": 14, "wins": 11, "draws": 2, "losses": 1, "goalsFor": 31, "goalsAgainst": 9, "xgForScaled": "29400", "xgAgainstScaled": "11800", "points": 35 },
-        "away": { "formLast5": "DWWDL", "played": 14, "wins": 7, "draws": 4, "losses": 3, "goalsFor": 24, "goalsAgainst": 15, "xgForScaled": "21600", "xgAgainstScaled": "16900", "points": 25 }
+        "home": {
+          "formLast5": "WWDWW",
+          "played": 14,
+          "wins": 11,
+          "draws": 2,
+          "losses": 1,
+          "goalsFor": 31,
+          "goalsAgainst": 9,
+          "xgForScaled": "29400",
+          "xgAgainstScaled": "11800",
+          "points": 35
+        },
+        "away": {
+          "formLast5": "DWWDL",
+          "played": 14,
+          "wins": 7,
+          "draws": 4,
+          "losses": 3,
+          "goalsFor": 24,
+          "goalsAgainst": 15,
+          "xgForScaled": "21600",
+          "xgAgainstScaled": "16900",
+          "points": 25
+        }
       },
       "lines": {
-        "moneyline": { "home": "5400", "draw": "2600", "away": "2000" },
-        "total": { "line": "2.5", "over": "5100", "under": "4900" }
+        "moneyline": {
+          "home": "5400",
+          "draw": "2600",
+          "away": "2000"
+        },
+        "total": {
+          "line": "2.5",
+          "over": "5100",
+          "under": "4900"
+        }
       },
       "sourceLabel": "modeled xG, fixture data",
       "lastUpdatedTs": 1772890800000
     },
     {
       "matchId": "match-liv-bri",
-      "home": { "possessionScaled": "6100", "shots": 14, "shotsOnTarget": 6, "corners": 7, "fouls": 6, "xgScaled": "22600" },
-      "away": { "possessionScaled": "3900", "shots": 6, "shotsOnTarget": 2, "corners": 2, "fouls": 9, "xgScaled": "6400" },
+      "home": {
+        "possessionScaled": "6100",
+        "shots": 14,
+        "shotsOnTarget": 6,
+        "corners": 7,
+        "fouls": 6,
+        "xgScaled": "22600"
+      },
+      "away": {
+        "possessionScaled": "3900",
+        "shots": 6,
+        "shotsOnTarget": 2,
+        "corners": 2,
+        "fouls": 9,
+        "xgScaled": "6400"
+      },
       "xgSeries": {
         "A": [
-          { "minute": 0, "valueScaled": "0" },
-          { "minute": 7, "valueScaled": "1100" },
-          { "minute": 12, "valueScaled": "5600" },
-          { "minute": 24, "valueScaled": "8900" },
-          { "minute": 38, "valueScaled": "12400" },
-          { "minute": 45, "valueScaled": "13800" },
-          { "minute": 47, "valueScaled": "17200" },
-          { "minute": 54, "valueScaled": "22600" }
+          {
+            "minute": 0,
+            "valueScaled": "0"
+          },
+          {
+            "minute": 7,
+            "valueScaled": "1100"
+          },
+          {
+            "minute": 12,
+            "valueScaled": "5600"
+          },
+          {
+            "minute": 24,
+            "valueScaled": "8900"
+          },
+          {
+            "minute": 38,
+            "valueScaled": "12400"
+          },
+          {
+            "minute": 45,
+            "valueScaled": "13800"
+          },
+          {
+            "minute": 47,
+            "valueScaled": "17200"
+          },
+          {
+            "minute": 54,
+            "valueScaled": "22600"
+          }
         ],
         "B": [
-          { "minute": 0, "valueScaled": "0" },
-          { "minute": 10, "valueScaled": "900" },
-          { "minute": 22, "valueScaled": "2300" },
-          { "minute": 36, "valueScaled": "3700" },
-          { "minute": 45, "valueScaled": "4600" },
-          { "minute": 54, "valueScaled": "6400" }
+          {
+            "minute": 0,
+            "valueScaled": "0"
+          },
+          {
+            "minute": 10,
+            "valueScaled": "900"
+          },
+          {
+            "minute": 22,
+            "valueScaled": "2300"
+          },
+          {
+            "minute": 36,
+            "valueScaled": "3700"
+          },
+          {
+            "minute": 45,
+            "valueScaled": "4600"
+          },
+          {
+            "minute": 54,
+            "valueScaled": "6400"
+          }
         ]
       },
       "events": [
-        { "minute": 12, "minuteLabel": "12'", "team": "A", "kind": "GOAL", "label": "Salah" },
-        { "minute": 24, "minuteLabel": "24'", "team": "A", "kind": "CHANCE", "label": "Nunez" },
-        { "minute": 36, "minuteLabel": "36'", "team": "B", "kind": "CHANCE", "label": "Ferguson" },
-        { "minute": 45, "minuteLabel": "45'", "team": "A", "kind": "PERIOD", "label": "Half time" },
-        { "minute": 47, "minuteLabel": "47'", "team": "A", "kind": "GOAL", "label": "Gakpo" }
+        {
+          "minute": 6,
+          "minuteLabel": "6'",
+          "team": "A",
+          "kind": "SHOT",
+          "label": "Salah shot saved"
+        },
+        {
+          "minute": 12,
+          "minuteLabel": "12'",
+          "team": "A",
+          "kind": "GOAL",
+          "label": "Salah"
+        },
+        {
+          "minute": 22,
+          "minuteLabel": "22'",
+          "team": "B",
+          "kind": "YELLOW",
+          "label": "Dunk booked, time wasting"
+        },
+        {
+          "minute": 24,
+          "minuteLabel": "24'",
+          "team": "A",
+          "kind": "CHANCE",
+          "label": "Nunez"
+        },
+        {
+          "minute": 35,
+          "minuteLabel": "35'",
+          "team": "A",
+          "kind": "SAVE",
+          "label": "Alisson saves from Mitoma"
+        },
+        {
+          "minute": 36,
+          "minuteLabel": "36'",
+          "team": "B",
+          "kind": "CHANCE",
+          "label": "Ferguson"
+        },
+        {
+          "minute": 45,
+          "minuteLabel": "45'",
+          "team": "A",
+          "kind": "PERIOD",
+          "label": "Half time"
+        },
+        {
+          "minute": 47,
+          "minuteLabel": "47'",
+          "team": "A",
+          "kind": "GOAL",
+          "label": "Gakpo"
+        },
+        {
+          "minute": 50,
+          "minuteLabel": "50'",
+          "team": "B",
+          "kind": "SUB",
+          "label": "Welbeck on for Ferguson"
+        },
+        {
+          "minute": 58,
+          "minuteLabel": "58'",
+          "team": "B",
+          "kind": "SHOT",
+          "label": "Enciso curls one just past the post"
+        },
+        {
+          "minute": 63,
+          "minuteLabel": "63'",
+          "team": "A",
+          "kind": "INJURY",
+          "label": "Salah down receiving treatment"
+        }
       ],
       "season": {
-        "home": { "formLast5": "WWDLW", "played": 14, "wins": 9, "draws": 3, "losses": 2, "goalsFor": 28, "goalsAgainst": 13, "xgForScaled": "26100", "xgAgainstScaled": "14200", "points": 30 },
-        "away": { "formLast5": "LDWLL", "played": 14, "wins": 5, "draws": 4, "losses": 5, "goalsFor": 18, "goalsAgainst": 19, "xgForScaled": "16800", "xgAgainstScaled": "19100", "points": 19 }
+        "home": {
+          "formLast5": "WWDLW",
+          "played": 14,
+          "wins": 9,
+          "draws": 3,
+          "losses": 2,
+          "goalsFor": 28,
+          "goalsAgainst": 13,
+          "xgForScaled": "26100",
+          "xgAgainstScaled": "14200",
+          "points": 30
+        },
+        "away": {
+          "formLast5": "LDWLL",
+          "played": 14,
+          "wins": 5,
+          "draws": 4,
+          "losses": 5,
+          "goalsFor": 18,
+          "goalsAgainst": 19,
+          "xgForScaled": "16800",
+          "xgAgainstScaled": "19100",
+          "points": 19
+        }
       },
       "lines": {
-        "moneyline": { "home": "6100", "draw": "2400", "away": "1500" },
-        "total": { "line": "3.0", "over": "5200", "under": "4800" }
+        "moneyline": {
+          "home": "6100",
+          "draw": "2400",
+          "away": "1500"
+        },
+        "total": {
+          "line": "3.0",
+          "over": "5200",
+          "under": "4800"
+        }
       },
       "sourceLabel": "modeled xG, fixture data",
       "lastUpdatedTs": 1772899200000
     },
     {
       "matchId": "match-mci-new",
-      "home": { "possessionScaled": "6700", "shots": 4, "shotsOnTarget": 1, "corners": 2, "fouls": 2, "xgScaled": "5200" },
-      "away": { "possessionScaled": "3300", "shots": 1, "shotsOnTarget": 0, "corners": 0, "fouls": 3, "xgScaled": "1100" },
+      "home": {
+        "possessionScaled": "6700",
+        "shots": 4,
+        "shotsOnTarget": 1,
+        "corners": 2,
+        "fouls": 2,
+        "xgScaled": "5200"
+      },
+      "away": {
+        "possessionScaled": "3300",
+        "shots": 1,
+        "shotsOnTarget": 0,
+        "corners": 0,
+        "fouls": 3,
+        "xgScaled": "1100"
+      },
       "xgSeries": {
         "A": [
-          { "minute": 0, "valueScaled": "0" },
-          { "minute": 3, "valueScaled": "400" },
-          { "minute": 5, "valueScaled": "1100" },
-          { "minute": 7, "valueScaled": "1900" },
-          { "minute": 10, "valueScaled": "3400" },
-          { "minute": 12, "valueScaled": "5200" }
+          {
+            "minute": 0,
+            "valueScaled": "0"
+          },
+          {
+            "minute": 3,
+            "valueScaled": "400"
+          },
+          {
+            "minute": 5,
+            "valueScaled": "1100"
+          },
+          {
+            "minute": 7,
+            "valueScaled": "1900"
+          },
+          {
+            "minute": 10,
+            "valueScaled": "3400"
+          },
+          {
+            "minute": 12,
+            "valueScaled": "5200"
+          }
         ],
         "B": [
-          { "minute": 0, "valueScaled": "0" },
-          { "minute": 2, "valueScaled": "150" },
-          { "minute": 4, "valueScaled": "450" },
-          { "minute": 6, "valueScaled": "700" },
-          { "minute": 9, "valueScaled": "900" },
-          { "minute": 12, "valueScaled": "1100" }
+          {
+            "minute": 0,
+            "valueScaled": "0"
+          },
+          {
+            "minute": 2,
+            "valueScaled": "150"
+          },
+          {
+            "minute": 4,
+            "valueScaled": "450"
+          },
+          {
+            "minute": 6,
+            "valueScaled": "700"
+          },
+          {
+            "minute": 9,
+            "valueScaled": "900"
+          },
+          {
+            "minute": 12,
+            "valueScaled": "1100"
+          }
         ]
       },
       "events": [
-        { "minute": 5, "minuteLabel": "5'", "team": "A", "kind": "CHANCE", "label": "Haaland" },
-        { "minute": 9, "minuteLabel": "9'", "team": "B", "kind": "CHANCE", "label": "Isak" },
-        { "minute": 10, "minuteLabel": "10'", "team": "A", "kind": "CHANCE", "label": "Foden" }
+        {
+          "minute": 4,
+          "minuteLabel": "4'",
+          "team": "A",
+          "kind": "SHOT",
+          "label": "Haaland shot over"
+        },
+        {
+          "minute": 5,
+          "minuteLabel": "5'",
+          "team": "A",
+          "kind": "CHANCE",
+          "label": "Haaland"
+        },
+        {
+          "minute": 9,
+          "minuteLabel": "9'",
+          "team": "B",
+          "kind": "CHANCE",
+          "label": "Isak"
+        },
+        {
+          "minute": 9,
+          "minuteLabel": "9'",
+          "team": "B",
+          "kind": "SAVE",
+          "label": "Ederson saves from Isak"
+        },
+        {
+          "minute": 10,
+          "minuteLabel": "10'",
+          "team": "A",
+          "kind": "CHANCE",
+          "label": "Foden"
+        }
       ],
       "season": {
-        "home": { "formLast5": "WWWLW", "played": 14, "wins": 10, "draws": 2, "losses": 2, "goalsFor": 33, "goalsAgainst": 12, "xgForScaled": "31200", "xgAgainstScaled": "13400", "points": 32 },
-        "away": { "formLast5": "DWLWD", "played": 14, "wins": 6, "draws": 5, "losses": 3, "goalsFor": 19, "goalsAgainst": 14, "xgForScaled": "17900", "xgAgainstScaled": "15600", "points": 23 }
+        "home": {
+          "formLast5": "WWWLW",
+          "played": 14,
+          "wins": 10,
+          "draws": 2,
+          "losses": 2,
+          "goalsFor": 33,
+          "goalsAgainst": 12,
+          "xgForScaled": "31200",
+          "xgAgainstScaled": "13400",
+          "points": 32
+        },
+        "away": {
+          "formLast5": "DWLWD",
+          "played": 14,
+          "wins": 6,
+          "draws": 5,
+          "losses": 3,
+          "goalsFor": 19,
+          "goalsAgainst": 14,
+          "xgForScaled": "17900",
+          "xgAgainstScaled": "15600",
+          "points": 23
+        }
       },
       "lines": {
-        "moneyline": { "home": "5700", "draw": "2500", "away": "1800" },
-        "total": { "line": "2.5", "over": "4800", "under": "5200" }
+        "moneyline": {
+          "home": "5700",
+          "draw": "2500",
+          "away": "1800"
+        },
+        "total": {
+          "line": "2.5",
+          "over": "4800",
+          "under": "5200"
+        }
       },
       "sourceLabel": "modeled xG, fixture data",
       "lastUpdatedTs": 1772890580000

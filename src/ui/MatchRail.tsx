@@ -76,6 +76,14 @@ function statusText(match: Match): string {
     return kickoffLabel(match.kickoffTs);
 }
 
+/** Parse the leading match minute from a clock label like "71'" or "45+2'"; null when absent. */
+function parseClockMinute(match: Match): number | null {
+    const label = match.score?.clockLabel ?? null;
+    if (label === null) return null;
+    const m = /^(\d+)/.exec(label);
+    return m === null ? null : Number(m[1]);
+}
+
 /** Unrealized PnL for one position, in integer cents. */
 function positionPnl(position: Position): bigint {
     return pnl_cents(
@@ -294,6 +302,7 @@ export function MatchRail({
                                 stats={(statsByMatch ?? {})[match.id] ?? null}
                                 homeLabel={match.teamA}
                                 awayLabel={match.teamB}
+                                clockMinute={parseClockMinute(match)}
                             />
                         )}
                     </section>

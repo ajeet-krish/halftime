@@ -60,14 +60,19 @@ export interface XgPoint {
     valueScaled: string;
 }
 
-/** A chart marker: goal, big chance, or period boundary. */
+/** One event in the match story feed; see XgEvent.kind for which kinds reach the xG chart. */
 export interface XgEvent {
     minute: number;
     /** Display label like "23'" or "45+2'". */
     minuteLabel: string;
     /** "A" = home/first team, "B" = away/second team; PERIOD events use "A" as neutral. */
     team: "A" | "B";
-    kind: "GOAL" | "CHANCE" | "PERIOD";
+    /**
+     * Event kind. The xG chart renders GOAL, CHANCE, and PERIOD exclusively;
+     * SHOT, SAVE, YELLOW, RED, PENALTY, SUB, and INJURY feed the events
+     * timeline only and never appear on the chart.
+     */
+    kind: "GOAL" | "CHANCE" | "PERIOD" | "SHOT" | "SAVE" | "YELLOW" | "RED" | "PENALTY" | "SUB" | "INJURY";
     /** Short caption, e.g. scorer name or "Half time". */
     label: string;
 }

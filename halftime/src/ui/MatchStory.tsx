@@ -1,11 +1,14 @@
 import { formatScaledXg } from "../data/statsSource";
 import type { MatchStats } from "../data/statsSource";
 import XgChart from "./XgChart";
+import { MatchEvents } from "./MatchEvents";
 
 interface MatchStoryProps {
     stats: MatchStats | null;
     homeLabel: string;
     awayLabel: string;
+    /** Current replay clock minute; events at or before it are shown. */
+    clockMinute: number | null;
 }
 
 /**
@@ -53,7 +56,7 @@ function renderForm(form: string) {
     });
 }
 
-export function MatchStory({ stats, homeLabel, awayLabel }: MatchStoryProps) {
+export function MatchStory({ stats, homeLabel, awayLabel, clockMinute }: MatchStoryProps) {
     if (stats === null) {
         return (
             <div className="match-story">
@@ -98,6 +101,12 @@ export function MatchStory({ stats, homeLabel, awayLabel }: MatchStoryProps) {
                 homeLabel={homeLabel}
                 awayLabel={awayLabel}
                 sourceLabel={stats.sourceLabel}
+            />
+            <MatchEvents
+                events={stats.events}
+                homeLabel={homeLabel}
+                awayLabel={awayLabel}
+                clockMinute={clockMinute}
             />
             <div className="match-story-stats">
                 <div className="stat-row" key="possession">

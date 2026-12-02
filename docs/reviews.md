@@ -206,3 +206,12 @@ Scope: uncommitted working tree under halftime/ on HEAD 4c31011 (programs/resolu
 Confirmed: init_if_needed guard is race-safe (Solana write locks serialize chain_head updates and the handler is atomic; a losing concurrent initialize observes a non-default authority and aborts) and valid (an authority is always a signer key, which Pubkey::default() cannot be). Account space 8+32+8+32 = 80 correct. Instruction account ordering matches the TS writer for both instructions. append_record authority enforcement tested with state-unchanged assertions (chain_test.rs). Driver keypair gitignored and never logged. Memo remains the primary verdict with Anchor presented second (VerifyCard.tsx:95-96 then 124-125). No em dashes in any in-scope file. Test quality good: 3 LiteSVM tests and 11 vitest cases cover the no-throw contract and both custom errors; the only gaps are append-before-initialize and a front-run initialize scenario.
 
 Patterns for other agents: a length-range "is a pubkey" heuristic is decorative verification; bind identities to known expected values instead. HB-027 occurrences suggested 5 (AnchorProof interface duplication).
+
+## 2026-12-02 - Events wave: events timeline + stat-bar flex fix review
+Verdict: PASS. Scope: uncommitted working tree on HEAD dbbd94c (index.css, statsSource.ts, stats-soccer-3matches.json, MatchEvents.tsx, MatchStory.tsx, MatchRail.tsx, XgChart.tsx, MatchEvents.test.tsx, fixtureStats.test.ts). GOAL-vs-replay invariant and clock parsing spot-verified by JS re-execution; tsc, 198/198 vitest, build, site probe orchestrator-reported.
+| Severity | File:Line | Issue | Fix |
+|----------|-----------|-------|-----|
+| Low | MatchRail.tsx:83 | "45+2'" parses to 45; stoppage events at minute 46+ would hide at their own clock; edge untested | Add "+N" parsing or pin the contract |
+| Low | fixtureStats.test.ts:172-186 | GOAL invariant total-only; per-team split untested (5b residual persists) | Assert per-team counts |
+| Info | fixtureStats.test.ts:63-76 | Copy test truncates events array but never mutates an event object (client does deep-copy) | Mutate one event field |
+Passes: stat-bar root cause (circular % width fixed by flex:1 1 auto), chart filter completeness, clock-only replay semantics, honesty via sourceLabel context, TS strict, full events-* CSS resolution incl. mobile, meaningful tests, 4-space and zero-dash conventions.

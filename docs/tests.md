@@ -524,3 +524,59 @@ None. All 180 tests pass (22 new plus 158 prior). No src bug found in replay.ts:
 
 - This module is deterministic replay logic, not physics; the applicable invariant style checks are the hand computed PnL agreement with money.ts (integer bigint, no floats), the fold hold (tick past the last event deep equals the last event state), and copy isolation (structuredClone plus reference identity plus mutation probe).
 - Fixture helpers in the test copy the imported JSON on every call (mirroring FixtureClient), so tests that mutate fold state cannot poison other tests in the file.
+
+## 2026-12-02 - MatchEvents and events timeline fixture: Test Report
+
+Test files added/extended (no src changes):
+
+- `halftime/src/ui/__tests__/MatchEvents.test.tsx` (5 tests, new file)
+- `halftime/src/data/__tests__/fixtureStats.test.ts` (appended `describe("events timeline fixture")`, 13 tests; existing tests untouched)
+
+Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). HEAD dbbd94c; source SHA-256 prefixes: MatchEvents.tsx 879123c967c3, XgChart.tsx 47dfeebfceb3, statsSource.ts 4955edb93356, stats fixture 2b0ba4afb09b, fixtureStats.test.ts 5444f95cc753, MatchEvents.test.tsx 472301ac2739.
+
+### Results
+
+| Test | Verdict | Notes |
+|------|---------|-------|
+| events timeline: every event kind within the extended union (3 matches) | PASS (3) | 10 kinds checked: GOAL/CHANCE/PERIOD/SHOT/SAVE/YELLOW/RED/PENALTY/SUB/INJURY |
+| events timeline: events chronologically non decreasing per match (3 matches) | PASS (3) | ars-che 9 to 73, liv-bri 6 to 63, mci-new 4 to 10 with a minute 9 tie (CHANCE then SAVE) allowed |
+| events timeline: ars-che reveal events beyond start clock 67 include a GOAL at 71 | PASS | 3 events past 67 (69 SHOT, 71 GOAL, 73 YELLOW) |
+| events timeline: liv-bri reveal event beyond start clock 54 is the 63 INJURY | PASS | 2 events past 54 (58 SHOT, 63 INJURY) |
+| events timeline: every GOAL event carries a non empty label (3 matches) | PASS (3) | trim length > 0; mci-new has 0 goals so vacuously true there |
+| events timeline: PERIOD exists for ars-che and liv-bri, absent for mci-new | PASS | mci-new clock 12 is below 45 |
+| events timeline: ars-che carries both chart relevant and timeline only kinds | PASS | GOAL/CHANCE/PERIOD present and SHOT/SAVE/YELLOW/SUB present, so the XgChart filter drops something |
+| MatchEvents: null clockMinute renders every event as a row | PASS | 3 event-row occurrences, section.events-block and events-list present |
+| MatchEvents: clockMinute 15 keeps only the 10th minute shot row | PASS | 1 row, "Shot" present, no "Goal"/"Period"/"Palmer"; minute labels asserted in escaped form (10&#x27;) |
+| MatchEvents: clock below every event minute renders an empty output | PASS | component returns null, renderToStaticMarkup yields "" |
+| MatchEvents: PERIOD row event-period class, goal chip event-kind goal, team A home abbreviation | PASS | event-row event-period, event-kind goal, ARS and CHE chips |
+| MatchEvents: YELLOW renders "Yellow", SAVE renders "Save" | PASS | event-kind yellow/save chips with exact labels |
+
+### Evidence Artifacts
+
+| Artifact Type | Command / Capture Method | Result Summary | Source SHA |
+|---------------|--------------------------|----------------|------------|
+| Full suite | `npx vitest run` in halftime/ | Test Files 12 passed (12), Tests 198 passed (198) | dbbd94c |
+| Full suite verbose | `npx vitest run --reporter=verbose` in halftime/ | 18 new tests all pass, 198 total | dbbd94c |
+| Type check | `npx tsc -b --force` in halftime/ | TSC_EXIT=0 (strict) | dbbd94c |
+| Lint of new/changed test files | `npx oxlint src/data/__tests__/fixtureStats.test.ts src/ui/__tests__/MatchEvents.test.tsx` | OXLINT_EXIT=0 | dbbd94c |
+| Invariant: timeline ordering | event minutes non decreasing across all 3 matches (3 tests), plus reveal events strictly beyond the replay start clocks 67 and 54 | PASS (5 tests) | 2b0ba4afb09b |
+| Invariant: clock filter agreement | row count in rendered markup equals input length at null clock and equals only visible rows at clock 15 and clock 5 (empty) | PASS (3 tests) | 879123c967c3 |
+| Invariant: chart filter data precondition | ars-che has at least one chart kind and at least one timeline only kind, so XgChart's GOAL/CHANCE/PERIOD filter is exercised by real data | PASS (1 test) | 2b0ba4afb09b |
+
+### Coverage Summary
+
+- Part A (13 tests, appended only): extended kind union membership, chronological non decreasing order per match, reveal events past the start clocks (ars-che 71 GOAL, liv-bri 63 INJURY), non empty GOAL labels, PERIOD presence gated by clock 45, and the chart vs timeline only kind split in ars-che.
+- Part B (5 tests): MatchEvents via renderToStaticMarkup (the XgChart.test.tsx pattern, no jsdom in this project): null clock shows all rows, clock 15 filters to the shot, empty filter renders "", PERIOD/GOAL/team chip classes and abbreviations, YELLOW and SAVE human labels.
+- Not covered: live DOM interaction (no jsdom/testing library by design), XgChart markup with timeline only kinds mixed in (the data precondition is covered instead), minute 0 boundary and negative clock values, and the PERIOD row team chip showing the home abbreviation rather than a neutral marker.
+
+### Failure Analysis
+
+No test failures after one test-side fix. All 198 tests pass (18 new plus 180 prior).
+
+Test-side fix (not a src bug): the first run of "clockMinute 15 keeps only the 10th minute shot row" failed because `renderToStaticMarkup` HTML-escapes the apostrophe in minute labels (`10'` renders as `10&#x27;`). The assertions were changed to the escaped form; src behavior was correct all along. No src bugs found in MatchEvents.tsx: the clock filter, null branch, empty branch returning null, PERIOD class suffix, kind chips, and abbr helper all match the spec.
+
+### Notes for Other Agents
+
+- Any future renderToStaticMarkup assertion on text containing an apostrophe (minute labels like `45+2'`) must expect `&#x27;`; this is React's static markup escaping, not a defect.
+- MatchEvents shows the home abbreviation on PERIOD rows because PERIOD events use team "A" as neutral (documented in XgEvent.team). Not tested as a requirement; flag if design wants a neutral marker instead.
+- This is presentational and fixture data code, not physics; the applicable invariant checks are the timeline ordering, the reveal events past the replay clocks, the rendered row count agreeing with the filtered input, and the chart filter data precondition.

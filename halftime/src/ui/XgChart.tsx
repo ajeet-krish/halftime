@@ -4,6 +4,7 @@ import type { XgEvent, XgPoint } from "../data/statsSource";
 interface XgChartProps {
     seriesA: XgPoint[];
     seriesB: XgPoint[];
+    /** Match events; the chart renders only GOAL, CHANCE, and PERIOD kinds. */
     events: XgEvent[];
     homeLabel: string;
     awayLabel: string;
@@ -115,6 +116,9 @@ export default function XgChart({
 }: XgChartProps) {
     const sortedA = sortedByMinute(seriesA);
     const sortedB = sortedByMinute(seriesB);
+    const chartEvents = events.filter(
+        (e) => e.kind === "GOAL" || e.kind === "CHANCE" || e.kind === "PERIOD",
+    );
     const isEmpty = seriesA.length === 0 && seriesB.length === 0;
 
     const xMax = Math.max(90, lastMinute(sortedA), lastMinute(sortedB));
@@ -233,7 +237,7 @@ export default function XgChart({
                             </g>
                         );
                     })}
-                    {events.map((event, index) => {
+                    {chartEvents.map((event, index) => {
                         const x = px(xOf(event.minute));
                         if (event.kind === "PERIOD") {
                             const labelY = PLOT_BOTTOM - 6;

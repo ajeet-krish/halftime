@@ -165,7 +165,6 @@ export default function XgChart({
                 <svg
                     viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
                     width="100%"
-                    height="auto"
                     role="img"
                     aria-label={`Cumulative expected goals: ${homeLabel} versus ${awayLabel}, ${sourceLabel}`}
                 >

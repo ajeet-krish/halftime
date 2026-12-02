@@ -34,8 +34,18 @@ const TOURNAMENT_LABELS: Record<string, string> = {
     golden_boot: "Golden Boot",
 };
 
-function tournamentLabel(id: string): string {
-    const known = TOURNAMENT_LABELS[id];
+/**
+ * Human-readable tournament name for rationale text and bucket labels.
+ *
+ * The id is split on "-" and only the head segment is matched against the
+ * label map, so season suffixes resolve to their base tournament: "ucl" and
+ * "ucl-2027" both map to "Champions League", "epl" maps to "Premier League",
+ * and "golden_boot" (no hyphen, whole id is the head) maps to "Golden Boot".
+ * An id whose head segment is unknown passes through unchanged in full.
+ */
+export function tournamentLabel(id: string): string {
+    const head = id.split("-")[0];
+    const known = TOURNAMENT_LABELS[head];
     return known !== undefined ? known : id;
 }
 

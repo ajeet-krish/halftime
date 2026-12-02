@@ -711,6 +711,131 @@ body {
   margin: 6px 0 0;
 }
 
+/* Slate exposure line */
+.slate-exposure {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-family: var(--font-data);
+  font-size: 12px;
+  color: var(--chalk-dim);
+  padding: 8px 0 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+
+.slate-exposure .exp-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--chalk-dim);
+}
+
+.slate-exposure .exp-total {
+  font-family: var(--font-data);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--chalk);
+  font-variant-numeric: tabular-nums;
+}
+
+.slate-exposure .exp-side {
+  font-family: var(--font-data);
+  font-size: 11px;
+  color: var(--chalk-dim);
+  background: var(--pitch);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Discovery strip */
+.discovery-strip {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--line);
+}
+
+.discovery-title {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--chalk-dim);
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+
+.discovery-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.discovery-card {
+  background: var(--pitch-raised);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.discovery-rationale {
+  font-size: 12px;
+  color: var(--floodlight);
+  margin: 0;
+}
+
+.discovery-question {
+  font-size: 14px;
+  color: var(--chalk);
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.discovery-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.discovery-type {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--pitch);
+  border: 1px solid var(--line);
+  color: var(--chalk-dim);
+  font-family: var(--font-data);
+}
+
+.discovery-price {
+  font-family: var(--font-data);
+  font-size: 13px;
+  color: var(--chalk);
+  font-variant-numeric: tabular-nums;
+}
+
+.discovery-note {
+  font-size: 11px;
+  color: var(--chalk-dim);
+  margin: 12px 0 0;
+}
+
+.discovery-empty {
+  font-size: 13px;
+  color: var(--chalk-dim);
+  margin: 0;
+}
+
 /* Responsive */
 @media (max-width: 640px) {
   .slate-pnl {
@@ -777,5 +902,9 @@ body {
   .xg-team-key {
     gap: 12px;
     font-size: 12px;
+  }
+
+  .discovery-row {
+    grid-template-columns: 1fr;
   }
 }

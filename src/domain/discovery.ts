@@ -19,6 +19,10 @@ export interface CatalogMarket {
     teams: string[];
     /** Entry price scaled string, 10000 = $1.00. */
     entryPriceScaled: string;
+    /** Venue name for display and deep-linking (e.g. "Polymarket", "Jupiter Prediction", "Kalshi"). */
+    venue?: string;
+    /** External venue URL for viewing the market. */
+    url?: string;
 }
 
 export interface DiscoveryInput {

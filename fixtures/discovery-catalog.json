@@ -9,7 +9,9 @@
       "matchId": "match-ars-che",
       "tournamentId": null,
       "teams": ["Arsenal", "Chelsea"],
-      "entryPriceScaled": "4700"
+      "entryPriceScaled": "4700",
+      "venue": "Polymarket",
+      "url": "https://polymarket.com/soccer"
     },
     {
       "marketId": "sug-liv-bri-ht",
@@ -18,7 +20,9 @@
       "matchId": "match-liv-bri",
       "tournamentId": null,
       "teams": ["Liverpool", "Brighton"],
-      "entryPriceScaled": "6800"
+      "entryPriceScaled": "6800",
+      "venue": "Jupiter Prediction",
+      "url": "https://jup.ag/prediction"
     },
     {
       "marketId": "sug-mci-new-cls",
@@ -27,7 +31,9 @@
       "matchId": "match-mci-new",
       "tournamentId": null,
       "teams": ["Manchester City", "Newcastle"],
-      "entryPriceScaled": "5200"
+      "entryPriceScaled": "5200",
+      "venue": "Kalshi",
+      "url": "https://kalshi.com/sports"
     },
     {
       "marketId": "sug-tot-avl-1",
@@ -36,7 +42,9 @@
       "matchId": null,
       "tournamentId": null,
       "teams": ["Tottenham", "Aston Villa"],
-      "entryPriceScaled": "5400"
+      "entryPriceScaled": "5400",
+      "venue": "Polymarket",
+      "url": "https://polymarket.com/soccer"
     },
     {
       "marketId": "sug-ars-saka-gb",
@@ -45,7 +53,9 @@
       "matchId": null,
       "tournamentId": "epl-2026",
       "teams": ["Arsenal"],
-      "entryPriceScaled": "1800"
+      "entryPriceScaled": "1800",
+      "venue": "Polymarket",
+      "url": "https://polymarket.com/soccer"
     },
     {
       "marketId": "sug-ucl-real-1",
@@ -54,7 +64,9 @@
       "matchId": null,
       "tournamentId": "ucl-2027",
       "teams": ["Real Madrid"],
-      "entryPriceScaled": "2200"
+      "entryPriceScaled": "2200",
+      "venue": "Polymarket",
+      "url": "https://polymarket.com/soccer"
     },
     {
       "marketId": "sug-chel-liv-cls",
@@ -63,7 +75,9 @@
       "matchId": null,
       "tournamentId": null,
       "teams": ["Chelsea", "Liverpool"],
-      "entryPriceScaled": "3900"
+      "entryPriceScaled": "3900",
+      "venue": "Jupiter Prediction",
+      "url": "https://jup.ag/prediction"
     },
     {
       "marketId": "sug-mci-2026-golden",
@@ -72,7 +86,9 @@
       "matchId": null,
       "tournamentId": "golden_boot",
       "teams": ["Manchester City"],
-      "entryPriceScaled": "3100"
+      "entryPriceScaled": "3100",
+      "venue": "Kalshi",
+      "url": "https://kalshi.com/sports"
     }
   ]
 }

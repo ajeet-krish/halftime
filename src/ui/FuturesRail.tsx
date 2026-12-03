@@ -59,7 +59,9 @@ function PositionRow({ position, onSelectPosition }: PositionRowProps) {
                 <span className="pos-sub">{position.venue}</span>
             </span>
             <span className="pos-sub">{dollars(position.sizeCents)} size</span>
-            <span className={pnlClass}>{format_cents_signed(pnl)}</span>
+            <span className={pnlClass} key={pnl.toString()}>
+                {format_cents_signed(pnl)}
+            </span>
         </button>
     );
 }

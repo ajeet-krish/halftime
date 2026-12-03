@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, type CSSProperties, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 import type { ReactNode } from "react";
 import type { GroupingResult } from "../domain/grouping";
 import type { Match, Position } from "../data/source";
@@ -111,7 +112,10 @@ function PositionRow({ position, onSelectPosition }: PositionRowProps) {
         <button
             type="button"
             className="position-row"
-            onClick={() => onSelectPosition(position)}
+            onClick={(e) => {
+                e.stopPropagation();
+                onSelectPosition(position);
+            }}
         >
             <span className={sideClass}>{position.side}</span>
             <span className="pos-market">
@@ -120,7 +124,9 @@ function PositionRow({ position, onSelectPosition }: PositionRowProps) {
                 <span className="pos-sub">{position.venue}</span>
             </span>
             <span className="pos-sub">{dollars(position.sizeCents)} size</span>
-            <span className={pnlClass}>{format_cents_signed(pnl)}</span>
+            <span className={pnlClass} key={pnl.toString()}>
+                {format_cents_signed(pnl)}
+            </span>
         </button>
     );
 }
@@ -138,6 +144,32 @@ export function MatchRail({
     const { groups, unmatched } = result;
     const [expandedMatchId, setExpandedMatchId] = useState<string | null>(null);
 
+    const toggleMatch = (matchId: string) => {
+        const nextId = expandedMatchId === matchId ? null : matchId;
+        const doc = document as Document & {
+            startViewTransition?: (cb: () => void) => void;
+        };
+        const reducedMotion = window.matchMedia?.(
+            "(prefers-reduced-motion: reduce)"
+        ).matches;
+        if (typeof doc.startViewTransition === "function" && !reducedMotion) {
+            doc.startViewTransition(() => {
+                flushSync(() => {
+                    setExpandedMatchId(nextId);
+                });
+            });
+        } else {
+            setExpandedMatchId(nextId);
+        }
+    };
+
+    const handleCardPointerMove = (e: MouseEvent<HTMLElement>) => {
+        const el = e.currentTarget;
+        const rect = el.getBoundingClientRect();
+        el.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+        el.style.setProperty("--my", `${e.clientY - rect.top}px`);
+    };
+
     if (groups.length === 0 && unmatched.length === 0 && result.tournamentGroups.length === 0) {
         return <div className="empty-state">No open positions on this slate.</div>;
     }
@@ -145,7 +177,7 @@ export function MatchRail({
     return (
         <>
             {exposure !== undefined && (
-                <div className="slate-exposure" aria-label="Slate exposure">
+                <div className="slate-exposure scroll-reveal" aria-label="Slate exposure">
                     <span className="exp-label">Exposure</span>
                     <span className="exp-total">{dollars(exposure.totalCents)}</span>
                     <span className="exp-side">YES {dollars(exposure.yesCents)}</span>
@@ -153,7 +185,7 @@ export function MatchRail({
                 </div>
             )}
             {groups.length > 0 && (
-                <div className="score-strip" role="list" aria-label="Live scores">
+                <div className="score-strip scroll-reveal" role="list" aria-label="Live scores">
                     {groups.map(({ match }) => (
                         <div className="score-chip" role="listitem" key={match.id}>
                             <span className="team-abbr">{abbr(match.teamA)}</span>
@@ -172,60 +204,71 @@ export function MatchRail({
                 </div>
             )}
 
-            {groups.map((group) => {
-                const { match, positions } = group;
-                const sum = groupPnl(positions);
-                const sumClass =
-                    sum > 0n ? "match-pnl pos" : sum < 0n ? "match-pnl neg" : "match-pnl";
-                const scoreText =
-                    match.score !== null
-                        ? `${match.score.a}-${match.score.b}`
-                        : "vs";
-                const bucket = exposure?.buckets.find((b) => b.key === match.id);
-                const stats = (statsByMatch ?? {})[match.id] ?? null;
+            <div className="match-grid">
+                {groups.map((group) => {
+                    const { match, positions } = group;
+                    const sum = groupPnl(positions);
+                    const sumClass =
+                        sum > 0n ? "match-pnl pos" : sum < 0n ? "match-pnl neg" : "match-pnl";
+                    const scoreText =
+                        match.score !== null
+                            ? `${match.score.a}-${match.score.b}`
+                            : "vs";
+                    const bucket = exposure?.buckets.find((b) => b.key === match.id);
+                    const stats = (statsByMatch ?? {})[match.id] ?? null;
+                    const isExpanded = expandedMatchId === match.id;
+                    const cardStyle = {
+                        viewTransitionName: `match-card-${match.id}`,
+                    } as CSSProperties;
 
-                return (
-                    <section
-                        className="match-card"
-                        key={match.id}
-                        aria-label={`${match.teamA} versus ${match.teamB}`}
-                    >
-                        <div className="match-header">
-                            <div className="match-teams">
-                                <span className="team-abbr">{abbr(match.teamA)}</span>
-                                <span className="score-bug">{scoreText}</span>
-                                <span className="team-abbr">{abbr(match.teamB)}</span>
-                            </div>
-                            <div className="match-meta">
-                                <span className="competition">{match.competition}</span>
-                                {match.status === "LIVE" && match.score !== null ? (
-                                    <span className="live-pill">{match.score.clockLabel}</span>
-                                ) : (
-                                    <span>{statusText(match)}</span>
-                                )}
-                                <span className={sumClass}>{format_cents_signed(sum)}</span>
-                                {bucket !== undefined && (
-                                    <span
-                                        className="pos-sub"
-                                        title="Money at risk on this match at current marks"
-                                    >
-                                        {dollars(bucket.exposureCents)} exp
+                    return (
+                        <section
+                            className={`match-card scroll-reveal glow-surface${isExpanded ? " is-expanded" : ""}`}
+                            key={match.id}
+                            style={cardStyle}
+                            aria-label={`${match.teamA} versus ${match.teamB}`}
+                            aria-expanded={isExpanded}
+                            tabIndex={0}
+                            onClick={() => toggleMatch(match.id)}
+                            onPointerMove={handleCardPointerMove}
+                            onKeyDown={(e) => {
+                                if (
+                                    (e.key === "Enter" || e.key === " ") &&
+                                    e.target === e.currentTarget
+                                ) {
+                                    e.preventDefault();
+                                    toggleMatch(match.id);
+                                }
+                            }}
+                        >
+                            <div className="match-header">
+                                <div className="match-teams">
+                                    <span className="team-abbr">{abbr(match.teamA)}</span>
+                                    <span className="score-bug" key={scoreText}>
+                                        <span className="score-flip">{scoreText}</span>
                                     </span>
-                                )}
-                                <button
-                                    type="button"
-                                    className="match-story-toggle"
-                                    aria-expanded={expandedMatchId === match.id}
-                                    onClick={() =>
-                                        setExpandedMatchId(
-                                            expandedMatchId === match.id ? null : match.id
-                                        )
-                                    }
-                                >
-                                    {expandedMatchId === match.id ? "Hide stats" : "Match stats"}
-                                </button>
+                                    <span className="team-abbr">{abbr(match.teamB)}</span>
+                                </div>
+                                <div className="match-meta">
+                                    <span className="competition">{match.competition}</span>
+                                    {match.status === "LIVE" && match.score !== null ? (
+                                        <span className="live-pill">{match.score.clockLabel}</span>
+                                    ) : (
+                                        <span>{statusText(match)}</span>
+                                    )}
+                                    <span className={sumClass} key={sum.toString()}>
+                                        {format_cents_signed(sum)}
+                                    </span>
+                                    {bucket !== undefined && (
+                                        <span
+                                            className="pos-sub"
+                                            title="Money at risk on this match at current marks"
+                                        >
+                                            {dollars(bucket.exposureCents)} exp
+                                        </span>
+                                    )}
+                                </div>
                             </div>
-                        </div>
                         {(() => {
                             const anchor: Position | undefined = positions[0];
                             if (anchor === undefined) return null;
@@ -297,7 +340,7 @@ export function MatchRail({
                                 onSelectPosition={onSelectPosition}
                             />
                         ))}
-                        {expandedMatchId === match.id && (
+                        {isExpanded && (
                             <MatchStory
                                 stats={(statsByMatch ?? {})[match.id] ?? null}
                                 homeLabel={match.teamA}
@@ -308,9 +351,10 @@ export function MatchRail({
                     </section>
                 );
             })}
+            </div>
 
             {unmatched.length > 0 && (
-                <section className="match-card unmatched-section">
+                <section className="match-card unmatched-section scroll-reveal glow-surface" onPointerMove={handleCardPointerMove}>
                     <div className="unmatched-label">Unmatched positions</div>
                     {unmatched.map((position, index) => (
                         <PositionRow

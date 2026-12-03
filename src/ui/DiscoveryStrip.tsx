@@ -36,8 +36,8 @@ function marketTypeLabel(marketType: CatalogMarket["marketType"]): string {
 /**
  * Display-only discovery strip placed between the match rail and the footer.
  * Suggestions come from the rules in domain/discovery, and every entry shown
- * is linked to something the fan already holds. No links and no advice:
- * venue deep links are post-hackathon.
+ * is linked to something the fan already holds. Cards with a venue URL open
+ * the host market in a new tab; no advice or trade execution happens here.
  */
 export function DiscoveryStrip({ matches, positions, catalog }: DiscoveryStripProps) {
     const suggestions = suggestMarkets({ matches, positions, catalog });
@@ -70,6 +70,16 @@ export function DiscoveryStrip({ matches, positions, catalog }: DiscoveryStripPr
                                     Entry {scaledToDollar(market.entryPriceScaled)}
                                 </span>
                             </div>
+                            {market.url && (
+                                <a
+                                    className="discovery-link"
+                                    href={market.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    View on {market.venue ?? "venue"} ↗
+                                </a>
+                            )}
                         </article>
                     );
                 })}

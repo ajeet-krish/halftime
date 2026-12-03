@@ -2,6 +2,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import rpcHandler from "./api/rpc.js";
 import predictionHandler from "./api/prediction.js";
+import polymarketHandler from "./api/polymarket.js";
 
 function localApiProxy(): Plugin {
   return {
@@ -20,6 +21,13 @@ function localApiProxy(): Plugin {
           return;
         }
         void predictionHandler(req, res);
+      });
+      server.middlewares.use("/api/polymarket", (req, res, next) => {
+        if (req.method !== "GET") {
+          next();
+          return;
+        }
+        void polymarketHandler(req, res);
       });
     },
   };

@@ -63,6 +63,9 @@ export default async function handler(
         const text = await upstream.text();
         res.statusCode = upstream.status;
         res.setHeader("Content-Type", "application/json");
+        if (upstream.ok) {
+            res.setHeader("Cache-Control", "s-maxage=10, stale-while-revalidate=20");
+        }
         res.end(text);
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error);

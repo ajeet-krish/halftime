@@ -10,6 +10,15 @@ interface TopbarProps {
     totalPnlCents: bigint;
     walletTokenCount?: number | null;
     fallbackReason?: string | null;
+    lastSyncedTs?: number | null;
+}
+
+function formatSyncTime(ts: number): string {
+    const d = new Date(ts);
+    const hh = d.getHours().toString().padStart(2, "0");
+    const mm = d.getMinutes().toString().padStart(2, "0");
+    const ss = d.getSeconds().toString().padStart(2, "0");
+    return `${hh}:${mm}:${ss}`;
 }
 
 export function Topbar(props: TopbarProps) {
@@ -22,6 +31,10 @@ export function Topbar(props: TopbarProps) {
             : props.totalPnlCents < 0n
               ? "slate-pnl-value neg"
               : "slate-pnl-value";
+    const syncSuffix =
+        props.lastSyncedTs !== null && props.lastSyncedTs !== undefined
+            ? ` (synced ${formatSyncTime(props.lastSyncedTs)})`
+            : "";
 
     return (
         <header className="topbar">
@@ -31,13 +44,16 @@ export function Topbar(props: TopbarProps) {
             </div>
             <div className="badges">
                 {props.mode === "live" ? (
-                    <span className="badge badge-devnet" title={props.fixtureLabel}>
+                    <span
+                        className="badge badge-devnet"
+                        title={`${props.fixtureLabel}${syncSuffix}`}
+                    >
                         Live mode
                     </span>
                 ) : (
                     <span
                         className="badge badge-fixture"
-                        title={props.fallbackReason ?? props.fixtureLabel}
+                        title={`${props.fallbackReason ?? props.fixtureLabel}${syncSuffix}`}
                     >
                         Fixture data
                     </span>

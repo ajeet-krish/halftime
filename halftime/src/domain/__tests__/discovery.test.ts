@@ -277,4 +277,11 @@ describe("suggestMarkets against the real fixture catalog", () => {
             }),
         ).toEqual([]);
     });
+
+    test("fixture catalog entries include venue deep links", () => {
+        for (const entry of catalog) {
+            expect(entry.venue).toBeTruthy();
+            expect(entry.url).toMatch(/^https:\/\//);
+        }
+    });
 });

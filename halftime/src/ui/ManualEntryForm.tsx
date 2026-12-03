@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type FormEvent } from "react";
+import { useState, type CSSProperties, type FormEvent, type MouseEvent } from "react";
 import type { Match, Position, Side } from "../data/source";
 
 interface ManualEntryFormProps {
@@ -150,13 +150,20 @@ export function ManualEntryForm({ matches, onAdd }: ManualEntryFormProps) {
         setOpen(false);
     };
 
+    const trackPointer = (e: MouseEvent<HTMLButtonElement>) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+        e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
+    };
+
     return (
         <>
             <button
                 type="button"
-                className="badge badge-devnet"
+                className="badge badge-devnet cta-glow"
                 aria-expanded={open}
                 onClick={() => setOpen((wasOpen) => !wasOpen)}
+                onPointerMove={trackPointer}
             >
                 Add a position manually
             </button>

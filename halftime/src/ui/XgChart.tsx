@@ -25,13 +25,13 @@ const PLOT_BOTTOM = VIEW_H - MARGIN_BOTTOM;
 const PLOT_W = PLOT_RIGHT - PLOT_LEFT;
 const PLOT_H = PLOT_BOTTOM - PLOT_TOP;
 
-const COLOR_A = "#FFC53D";
-const COLOR_B = "#8FA79A";
-const COLOR_GRID = "#1E4032";
-const COLOR_PERIOD = "#7F2A38";
-const COLOR_PERIOD_TEXT = "#D98A97";
-const COLOR_AXIS_TEXT = "#8FA79A";
-const COLOR_RING = "#F7F3E8";
+const COLOR_A = "#B8FF3C";
+const COLOR_B = "#2CE0FF";
+const COLOR_GRID = "#1E2A33";
+const COLOR_PERIOD = "rgba(255, 92, 26, 0.45)";
+const COLOR_PERIOD_TEXT = "#FF8A4C";
+const COLOR_AXIS_TEXT = "#8A97A3";
+const COLOR_RING = "#F2F5F0";
 
 const X_TICKS: readonly number[] = [0, 15, 30, 45, 60, 75, 90];
 

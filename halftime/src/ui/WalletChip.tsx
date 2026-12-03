@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type MouseEvent } from "react";
 
 interface WalletChipProps {
     address: string | null;
@@ -34,6 +34,12 @@ export function WalletChip(props: WalletChipProps) {
         const trimmed = draft.trim();
         setDraft("");
         props.onPaste(trimmed || null);
+    };
+
+    const trackPointer = (e: MouseEvent<HTMLButtonElement>) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+        e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
     };
 
     return (
@@ -80,8 +86,9 @@ export function WalletChip(props: WalletChipProps) {
             ) : (
                 <button
                     type="button"
-                    className="badge badge-devnet"
+                    className="badge badge-devnet cta-glow"
                     onClick={props.onConnect}
+                    onPointerMove={trackPointer}
                     disabled={props.connecting}
                 >
                     {props.connecting ? "Connecting..." : "Connect wallet"}
@@ -100,8 +107,9 @@ export function WalletChip(props: WalletChipProps) {
                     />
                     <button
                         type="button"
-                        className="badge badge-devnet"
+                        className="badge badge-devnet cta-glow"
                         onClick={submitPaste}
+                        onPointerMove={trackPointer}
                         aria-label="Use pasted wallet address"
                     >
                         Use

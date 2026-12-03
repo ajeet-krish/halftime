@@ -3,8 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import proofJson from "../fixtures/provenance-proof.json";
 import catalogJson from "../fixtures/discovery-catalog.json";
 import { FixtureClient, loadDefaultFixture } from "./data/fixtureClient";
+import { loadLiveSlateWithFallback } from "./data/liveClient";
 import { loadDefaultFixtureStats } from "./data/fixtureStatsClient";
-import type { Match, Position, ProvenanceRecord } from "./data/source";
+import type { Match, Position, ProvenanceRecord, SourceMode } from "./data/source";
 import type { MatchStats } from "./data/statsSource";
 import { groupPositions } from "./domain/grouping";
 import type { GroupingResult } from "./domain/grouping";
@@ -18,7 +19,8 @@ import {
     type ReplayState,
 } from "./domain/replay";
 import type { CatalogMarket } from "./domain/discovery";
-import { SolanaWalletProvider } from "./solana/wallet";
+import { SolanaWalletProvider, usePasteAddress, useWalletAddress } from "./solana/wallet";
+import { fetchWalletTokenAccounts } from "./solana/heliusPositions";
 import { Topbar } from "./ui/Topbar";
 import MatchRail from "./ui/MatchRail";
 import FuturesRail from "./ui/FuturesRail";
@@ -26,6 +28,7 @@ import PositionDrawer from "./ui/PositionDrawer";
 import DisclosureFooter from "./ui/DisclosureFooter";
 import { ManualEntryForm } from "./ui/ManualEntryForm";
 import { DiscoveryStrip } from "./ui/DiscoveryStrip";
+import { GlassCursor } from "./ui/GlassCursor";
 
 interface SlateData {
     matches: Match[];
@@ -60,7 +63,23 @@ function positionPnl(position: Position): bigint {
 }
 
 export default function App() {
+    return (
+        <SolanaWalletProvider>
+            <Cockpit />
+        </SolanaWalletProvider>
+    );
+}
+
+function Cockpit() {
+    const { address } = useWalletAddress();
+    const { pasted } = usePasteAddress();
+    const activePubkey = address ?? pasted;
+
     const [source, setSource] = useState<FixtureClient | null>(null);
+    const [sourceMode, setSourceMode] = useState<SourceMode>("fixture");
+    const [sourceLabel, setSourceLabel] = useState<string>("");
+    const [fallbackReason, setFallbackReason] = useState<string | null>(null);
+    const [walletTokenCount, setWalletTokenCount] = useState<number | null>(null);
     const [data, setData] = useState<SlateData | null>(null);
     const [selected, setSelected] = useState<Position | null>(null);
     const [manualPositions, setManualPositions] = useState<Position[]>([]);
@@ -73,6 +92,42 @@ export default function App() {
     const [replayEnabled] = useState(
         () => !new URLSearchParams(window.location.search).has("static"),
     );
+
+    useEffect(() => {
+        if (data === null) return;
+        const targets = Array.from(
+            document.querySelectorAll<HTMLElement>(
+                ".scroll-reveal, .futures-rail, .discovery-strip, .disclosure-footer",
+            ),
+        );
+        if (targets.length === 0) return;
+
+        const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        if (reduced || typeof IntersectionObserver === "undefined") {
+            for (const el of targets) el.setAttribute("data-revealed", "");
+            return;
+        }
+
+        // A data attribute, not a class: React owns className and rewrites it
+        // on re-render (e.g. when a card gains "is-expanded"), which would wipe
+        // a class added here and fade the card back to opacity 0.
+        const observer = new IntersectionObserver(
+            (entries) => {
+                for (const entry of entries) {
+                    if (entry.isIntersecting) {
+                        entry.target.setAttribute("data-revealed", "");
+                        observer.unobserve(entry.target);
+                    }
+                }
+            },
+            { threshold: 0.08, rootMargin: "0px 0px -24px 0px" },
+        );
+
+        for (const el of targets) {
+            observer.observe(el);
+        }
+        return () => observer.disconnect();
+    }, [data]);
 
     useEffect(() => {
         if (!replayEnabled || replayTick >= REPLAY_TICK_COUNT) {
@@ -94,6 +149,8 @@ export default function App() {
                     return;
                 }
                 setSource(client);
+                setSourceMode(client.mode);
+                setSourceLabel(client.getLabel());
 
                 const [matches, positions, provenance] = await Promise.all([
                     client.getMatches(),
@@ -137,6 +194,40 @@ export default function App() {
             cancelled = true;
         };
     }, []);
+
+    useEffect(() => {
+        if (source === null) {
+            return;
+        }
+        let cancelled = false;
+        const client = source;
+
+        async function refreshForWallet(): Promise<void> {
+            const [slate, tokens] = await Promise.all([
+                loadLiveSlateWithFallback(activePubkey, client),
+                activePubkey
+                    ? fetchWalletTokenAccounts(activePubkey).catch(() => null)
+                    : Promise.resolve(null),
+            ]);
+            if (cancelled) {
+                return;
+            }
+            setSourceMode(slate.mode);
+            setSourceLabel(slate.label);
+            setFallbackReason(slate.fallbackReason);
+            setWalletTokenCount(tokens ? tokens.length : null);
+            setData({
+                matches: slate.matches,
+                positions: slate.positions,
+                provenance: slate.provenance,
+            });
+        }
+
+        void refreshForWallet();
+        return () => {
+            cancelled = true;
+        };
+    }, [source, activePubkey]);
 
     const replay = useMemo<ReplayState>(
         () => replayStateAt(replayTick),
@@ -206,23 +297,19 @@ export default function App() {
 
     if (loadError !== null) {
         return (
-            <SolanaWalletProvider>
-                <div className="app-shell">
-                    <div className="empty-state">
-                        Could not load the fixture slate: {loadError}
-                    </div>
+            <div className="app-shell">
+                <div className="empty-state">
+                    Could not load the fixture slate: {loadError}
                 </div>
-            </SolanaWalletProvider>
+            </div>
         );
     }
 
     if (source === null || data === null) {
         return (
-            <SolanaWalletProvider>
-                <div className="app-shell">
-                    <div>Loading fixture slate...</div>
-                </div>
-            </SolanaWalletProvider>
+            <div className="app-shell">
+                <div>Loading fixture slate...</div>
+            </div>
         );
     }
 
@@ -240,12 +327,26 @@ export default function App() {
             : null;
 
     return (
-        <SolanaWalletProvider>
+        <>
+            <GlassCursor />
+            <aside className="hud-rail" aria-hidden="true">
+                <span className="hud-cross top">+</span>
+                <div className="hud-rail-meta">
+                    <span className="hud-barcode" />
+                    <span>&#x2715;</span>
+                    <span className="hud-rail-vertical">Devnet / play money</span>
+                    <span className="hud-rail-vertical">Read only cockpit</span>
+                </div>
+                <div className="hud-wordmark">Halftime</div>
+                <span className="hud-cross bottom">+</span>
+            </aside>
             <div className="app-shell">
                 <Topbar
-                    mode={source.mode}
-                    fixtureLabel={source.getLabel()}
+                    mode={sourceMode}
+                    fixtureLabel={sourceLabel || source.getLabel()}
                     totalPnlCents={totalPnl}
+                    walletTokenCount={walletTokenCount}
+                    fallbackReason={fallbackReason}
                 />
                 <MatchRail
                     result={result}
@@ -270,19 +371,19 @@ export default function App() {
                     catalog={catalogMarkets}
                 />
                 <DisclosureFooter
-                    fixtureLabel={source.getLabel()}
-                    isFixture={source.mode === "fixture"}
+                    fixtureLabel={sourceLabel || source.getLabel()}
+                    isFixture={sourceMode === "fixture"}
                 />
-                {selected !== null && (
-                    <PositionDrawer
-                        position={selected}
-                        match={selectedMatch}
-                        onClose={() => setSelected(null)}
-                        provenanceRecord={selectedRecord}
-                        provenanceSignature={provenanceSignature}
-                    />
-                )}
             </div>
-        </SolanaWalletProvider>
+            {selected !== null && (
+                <PositionDrawer
+                    position={selected}
+                    match={selectedMatch}
+                    onClose={() => setSelected(null)}
+                    provenanceRecord={selectedRecord}
+                    provenanceSignature={provenanceSignature}
+                />
+            )}
+        </>
     );
 }

@@ -1,10 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import proofJson from "../fixtures/provenance-proof.json";
 import catalogJson from "../fixtures/discovery-catalog.json";
 import { FixtureClient, loadDefaultFixture } from "./data/fixtureClient";
 import { loadLiveSlateWithFallback } from "./data/liveClient";
-import { loadDefaultFixtureStats } from "./data/fixtureStatsClient";
+import {
+    FixtureStatsClient,
+    loadDefaultFixtureStats,
+} from "./data/fixtureStatsClient";
+import { fetchLiveStatsForMatches } from "./data/espnStatsClient";
+import { loadDiscoveryCatalogWithFallback } from "./data/polymarketDiscovery";
+import { useLivePolling } from "./data/useLivePolling";
 import type { Match, Position, ProvenanceRecord, SourceMode } from "./data/source";
 import type { MatchStats } from "./data/statsSource";
 import { groupPositions } from "./domain/grouping";
@@ -76,10 +82,13 @@ function Cockpit() {
     const activePubkey = address ?? pasted;
 
     const [source, setSource] = useState<FixtureClient | null>(null);
+    const [statsSource, setStatsSource] = useState<FixtureStatsClient | null>(null);
     const [sourceMode, setSourceMode] = useState<SourceMode>("fixture");
     const [sourceLabel, setSourceLabel] = useState<string>("");
     const [fallbackReason, setFallbackReason] = useState<string | null>(null);
     const [walletTokenCount, setWalletTokenCount] = useState<number | null>(null);
+    const [discoveryCatalog, setDiscoveryCatalog] =
+        useState<CatalogMarket[]>(catalogMarkets);
     const [data, setData] = useState<SlateData | null>(null);
     const [selected, setSelected] = useState<Position | null>(null);
     const [manualPositions, setManualPositions] = useState<Position[]>([]);
@@ -164,6 +173,9 @@ function Cockpit() {
 
                 try {
                     const statsClient = await loadDefaultFixtureStats();
+                    if (!cancelled) {
+                        setStatsSource(statsClient);
+                    }
                     const entries = await Promise.all(
                         matches.map(
                             async (m) =>
@@ -228,6 +240,70 @@ function Cockpit() {
             cancelled = true;
         };
     }, [source, activePubkey]);
+
+    const dataRef = useRef(data);
+    dataRef.current = data;
+
+    const handlePoll = useCallback(
+        async (signal: AbortSignal) => {
+            const currentData = dataRef.current;
+            const currentMatches = currentData?.matches ?? [];
+
+            const discoveryPromise = loadDiscoveryCatalogWithFallback(
+                currentMatches,
+                catalogMarkets,
+                "/api/polymarket",
+                signal,
+            ).then((res) => {
+                if (!signal.aborted) {
+                    setDiscoveryCatalog(res.catalog);
+                }
+            });
+
+            const walletPromise =
+                source !== null && activePubkey !== null
+                    ? Promise.all([
+                          loadLiveSlateWithFallback(activePubkey, source),
+                          fetchWalletTokenAccounts(activePubkey).catch(() => null),
+                      ]).then(([slate, tokens]) => {
+                          if (signal.aborted) return;
+                          setSourceMode(slate.mode);
+                          setSourceLabel(slate.label);
+                          setFallbackReason(slate.fallbackReason);
+                          setWalletTokenCount(tokens ? tokens.length : null);
+                          setData({
+                              matches: slate.matches,
+                              positions: slate.positions,
+                              provenance: slate.provenance,
+                          });
+                      })
+                    : Promise.resolve();
+
+            const hasLiveMatch = currentMatches.some((m) => m.status === "LIVE");
+            const statsPromise =
+                hasLiveMatch && statsSource !== null
+                    ? fetchLiveStatsForMatches(
+                          currentMatches,
+                          statsSource,
+                          undefined,
+                          signal,
+                      ).then((updatedStats) => {
+                          if (!signal.aborted) {
+                              setStatsByMatch(updatedStats);
+                          }
+                      })
+                    : Promise.resolve();
+
+            await Promise.all([discoveryPromise, walletPromise, statsPromise]);
+        },
+        [source, activePubkey, statsSource],
+    );
+
+    const { lastSyncedTs } = useLivePolling({
+        enabled: replayEnabled && source !== null,
+        intervalMs: 20_000,
+        onPoll: handlePoll,
+    });
 
     const replay = useMemo<ReplayState>(
         () => replayStateAt(replayTick),
@@ -347,6 +423,7 @@ function Cockpit() {
                     totalPnlCents={totalPnl}
                     walletTokenCount={walletTokenCount}
                     fallbackReason={fallbackReason}
+                    lastSyncedTs={lastSyncedTs}
                 />
                 <MatchRail
                     result={result}
@@ -368,7 +445,7 @@ function Cockpit() {
                 <DiscoveryStrip
                     matches={effectiveMatches}
                     positions={effectivePositions}
-                    catalog={catalogMarkets}
+                    catalog={discoveryCatalog}
                 />
                 <DisclosureFooter
                     fixtureLabel={sourceLabel || source.getLabel()}

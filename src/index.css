@@ -1450,17 +1450,12 @@ html[data-cursor-active="true"] .cursor-cloud {
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
-  border: 1px solid rgba(44, 224, 255, 0.42);
-  background: linear-gradient(
-    135deg,
-    rgba(18, 26, 34, 0.96),
-    rgba(18, 26, 34, 0.85)
-  );
+  border: 1px solid var(--line);
+  background: var(--pitch-raised);
   transition:
-    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.22s ease,
-    box-shadow 0.25s ease,
-    color 0.22s ease;
+    border-color 0.25s ease,
+    color 0.25s ease,
+    background-color 0.25s ease;
 }
 
 .cta-glow::before {
@@ -1472,69 +1467,19 @@ html[data-cursor-active="true"] .cursor-cloud {
   opacity: 0;
   background: radial-gradient(
     90px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(44, 224, 255, 0.28),
-    rgba(184, 255, 60, 0.14) 55%,
-    transparent 80%
+    rgba(184, 255, 60, 0.08),
+    transparent 75%
   );
   transition: opacity 0.25s ease;
-}
-
-.cta-glow::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  pointer-events: none;
-  opacity: 0.45;
-  background: linear-gradient(
-    120deg,
-    transparent 20%,
-    rgba(44, 224, 255, 0.85) 50%,
-    rgba(184, 255, 60, 0.75) 65%,
-    transparent 85%
-  );
-  background-size: 220% 220%;
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  animation: cta-border-sweep 3.8s linear infinite;
-  transition: opacity 0.25s ease;
-}
-
-@keyframes cta-border-sweep {
-  0% {
-    background-position: 0% 50%;
-  }
-  100% {
-    background-position: 220% 50%;
-  }
 }
 
 .cta-glow:hover {
-  transform: translateY(-1px);
-  border-color: rgba(184, 255, 60, 0.65);
+  border-color: rgba(184, 255, 60, 0.45);
   color: var(--ink);
-  box-shadow:
-    0 0 18px rgba(44, 224, 255, 0.18),
-    0 0 8px rgba(184, 255, 60, 0.12);
 }
 
 .cta-glow:hover::before {
   opacity: 1;
-}
-
-.cta-glow:hover::after {
-  opacity: 1;
-}
-
-.cta-glow:active {
-  transform: translateY(0) scale(0.98);
 }
 
 /* Scroll reveal animations */
@@ -1604,4 +1549,215 @@ html[data-cursor-active="true"] .cursor-cloud {
 .discovery-link:focus-visible {
   outline: 2px solid var(--acid);
   outline-offset: 2px;
+}
+
+/* Live feed status bar & mode toggle */
+.feed-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  background: var(--pitch-raised);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.mode-toggle {
+  display: inline-flex;
+  gap: 4px;
+  padding: 3px;
+  background: var(--pitch);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.mode-btn {
+  font-family: var(--font-data);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--chalk-dim);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.mode-btn.is-active {
+  background: var(--pitch-raised);
+  color: var(--acid);
+  box-shadow: inset 0 0 0 1px rgba(184, 255, 60, 0.35);
+}
+
+.feed-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.feed-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-data);
+  font-size: 11px;
+  color: var(--chalk-dim);
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--pitch);
+}
+
+.feed-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--chalk-dim);
+}
+
+.feed-pill.is-live .feed-dot {
+  background: var(--pnl-up);
+}
+
+.feed-pill.is-fallback .feed-dot {
+  background: var(--flare);
+}
+
+.feed-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Live soccer board */
+.board-teams-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 18px;
+  font-size: 13px;
+  color: var(--chalk-dim);
+  border-bottom: 1px solid var(--line);
+}
+
+.board-markets {
+  display: flex;
+  flex-direction: column;
+}
+
+.board-market-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.board-market-row:last-child {
+  border-bottom: 0;
+}
+
+.board-market-q {
+  flex: 1;
+  min-width: 0;
+  color: var(--chalk);
+}
+
+.board-market-odds {
+  font-family: var(--font-data);
+  font-weight: 700;
+  color: var(--acid);
+  font-variant-numeric: tabular-nums;
+}
+
+.board-no-markets,
+.onchain-empty {
+  padding: 12px 18px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--chalk-dim);
+}
+
+.onchain-holdings {
+  margin-bottom: 16px;
+  cursor: default;
+}
+
+/* Entry & cross-venue import */
+.entry-actions-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 12px 0 18px;
+}
+
+.import-panel-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 1 320px;
+}
+
+.import-panel {
+  background: var(--pitch-raised);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.import-tabs {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.import-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.import-body label {
+  font-size: 12px;
+  color: var(--chalk-dim);
+}
+
+.import-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.import-row .manual-input {
+  flex: 1 1 220px;
+}
+
+.import-textarea {
+  font-family: var(--font-data);
+  font-size: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--pitch);
+  color: var(--chalk);
+  resize: vertical;
+}
+
+.import-status {
+  margin: 0;
+  font-size: 12px;
+  color: var(--pnl-up);
 }

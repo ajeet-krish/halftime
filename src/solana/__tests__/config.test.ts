@@ -1,6 +1,10 @@
 import { describe, expect, test, vi } from "vitest";
 import { resolveRpcUrl, rpcSourceLabel } from "../config";
-import { fetchWalletTokenAccounts } from "../heliusPositions";
+import {
+    fetchWalletTokenAccounts,
+    mapTokenBalancesToPositions,
+    tokenAmountToCents,
+} from "../heliusPositions";
 
 describe("resolveRpcUrl & rpcSourceLabel", () => {
     test("defaults to public devnet when unset or blank", () => {
@@ -81,6 +85,11 @@ describe("fetchWalletTokenAccounts", () => {
                     uiAmountString: "2.5",
                 },
             ]);
+            expect(tokenAmountToCents("2500000", 6)).toBe(250n);
+            const positions = mapTokenBalancesToPositions(balances);
+            expect(positions).toHaveLength(1);
+            expect(positions[0]?.sizeCents).toBe(250n);
+            expect(positions[0]?.venue).toBe("solana-spl");
         } finally {
             vi.unstubAllGlobals();
         }

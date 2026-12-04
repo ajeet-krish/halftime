@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import proofJson from "../fixtures/provenance-proof.json";
+import anchorProofJson from "../fixtures/anchor-proof.json";
 import catalogJson from "../fixtures/discovery-catalog.json";
 import { FixtureClient, loadDefaultFixture } from "./data/fixtureClient";
 import { loadLiveSlateWithFallback } from "./data/liveClient";
@@ -9,6 +10,11 @@ import {
     loadDefaultFixtureStats,
 } from "./data/fixtureStatsClient";
 import { fetchLiveStatsForMatches } from "./data/espnStatsClient";
+import {
+    BOARD_LEAGUES,
+    fetchTodaysLiveSoccerBoard,
+    type LiveSoccerFixture,
+} from "./data/espnBoard";
 import { loadDiscoveryCatalogWithFallback } from "./data/polymarketDiscovery";
 import { useLivePolling } from "./data/useLivePolling";
 import type { Match, Position, ProvenanceRecord, SourceMode } from "./data/source";
@@ -26,8 +32,21 @@ import {
 } from "./domain/replay";
 import type { CatalogMarket } from "./domain/discovery";
 import { SolanaWalletProvider, usePasteAddress, useWalletAddress } from "./solana/wallet";
-import { fetchWalletTokenAccounts } from "./solana/heliusPositions";
+import {
+    fetchWalletTokenAccounts,
+    mapTokenBalancesToPositions,
+} from "./solana/heliusPositions";
+import { RPC_URL } from "./solana/config";
+import {
+    createSolanaAccountWatcher,
+    deriveSolanaWsUrl,
+    type WsConnectionStatus,
+} from "./solana/heliusWs";
 import { Topbar } from "./ui/Topbar";
+import { FeedStatusBar, type FeedHealth } from "./ui/FeedStatusBar";
+import { LiveSoccerBoard } from "./ui/LiveSoccerBoard";
+import { OnChainHoldings } from "./ui/OnChainHoldings";
+import { ImportPositionsPanel } from "./ui/ImportPositionsPanel";
 import MatchRail from "./ui/MatchRail";
 import FuturesRail from "./ui/FuturesRail";
 import PositionDrawer from "./ui/PositionDrawer";
@@ -57,7 +76,7 @@ interface ProvenanceProof {
 }
 
 const proof = proofJson as ProvenanceProof;
-
+const anchorProof = anchorProofJson as { pda: string };
 const catalogMarkets = (catalogJson as { markets: CatalogMarket[] }).markets;
 
 function positionPnl(position: Position): bigint {
@@ -87,6 +106,29 @@ function Cockpit() {
     const [sourceLabel, setSourceLabel] = useState<string>("");
     const [fallbackReason, setFallbackReason] = useState<string | null>(null);
     const [walletTokenCount, setWalletTokenCount] = useState<number | null>(null);
+    const [splPositions, setSplPositions] = useState<Position[]>([]);
+    const [importedPositions, setImportedPositions] = useState<Position[]>([]);
+    const [viewMode, setViewMode] = useState<"demo" | "live-board">("demo");
+    const [liveFixtures, setLiveFixtures] = useState<LiveSoccerFixture[]>([]);
+    const [boardLoading, setBoardLoading] = useState(false);
+    const [heliusWsStatus, setHeliusWsStatus] =
+        useState<WsConnectionStatus>("idle");
+    const [heliusRpcHealth, setHeliusRpcHealth] = useState<FeedHealth>({
+        status: "idle",
+        detail: "Waiting for wallet or provenance verify",
+    });
+    const [espnHealth, setEspnHealth] = useState<FeedHealth>({
+        status: "idle",
+        detail: "Waiting for initial sync",
+    });
+    const [polymarketHealth, setPolymarketHealth] = useState<FeedHealth>({
+        status: "idle",
+        detail: "Waiting for initial sync",
+    });
+    const [jupiterHealth, setJupiterHealth] = useState<FeedHealth>({
+        status: "idle",
+        detail: "Connect or paste a Solana wallet to query Jupiter",
+    });
     const [discoveryCatalog, setDiscoveryCatalog] =
         useState<CatalogMarket[]>(catalogMarkets);
     const [data, setData] = useState<SlateData | null>(null);
@@ -228,6 +270,37 @@ function Cockpit() {
             setSourceLabel(slate.label);
             setFallbackReason(slate.fallbackReason);
             setWalletTokenCount(tokens ? tokens.length : null);
+            setSplPositions(tokens ? mapTokenBalancesToPositions(tokens) : []);
+            if (activePubkey) {
+                setHeliusRpcHealth(
+                    tokens !== null
+                        ? {
+                              status: "live",
+                              detail: `Scanned ${tokens.length} SPL account(s)`,
+                          }
+                        : {
+                              status: "fallback",
+                              detail: "Helius RPC scan failed",
+                          },
+                );
+                setJupiterHealth(
+                    slate.mode === "live"
+                        ? { status: "live", detail: "Live Jupiter positions" }
+                        : {
+                              status: "fallback",
+                              detail: slate.fallbackReason ?? "Fixture fallback",
+                          },
+                );
+            } else {
+                setHeliusRpcHealth({
+                    status: "idle",
+                    detail: "Connect or paste a Solana wallet",
+                });
+                setJupiterHealth({
+                    status: "idle",
+                    detail: "Connect or paste a Solana wallet to query Jupiter",
+                });
+            }
             setData({
                 matches: slate.matches,
                 positions: slate.positions,
@@ -243,6 +316,8 @@ function Cockpit() {
 
     const dataRef = useRef(data);
     dataRef.current = data;
+    const viewModeRef = useRef(viewMode);
+    viewModeRef.current = viewMode;
 
     const handlePoll = useCallback(
         async (signal: AbortSignal) => {
@@ -255,9 +330,16 @@ function Cockpit() {
                 "/api/polymarket",
                 signal,
             ).then((res) => {
-                if (!signal.aborted) {
-                    setDiscoveryCatalog(res.catalog);
-                }
+                if (signal.aborted) return;
+                setDiscoveryCatalog(res.catalog);
+                setPolymarketHealth(
+                    res.isLive
+                        ? { status: "live", detail: "Polymarket Gamma live" }
+                        : {
+                              status: "fallback",
+                              detail: "Using fixture discovery catalog",
+                          },
+                );
             });
 
             const walletPromise =
@@ -271,6 +353,33 @@ function Cockpit() {
                           setSourceLabel(slate.label);
                           setFallbackReason(slate.fallbackReason);
                           setWalletTokenCount(tokens ? tokens.length : null);
+                          setSplPositions(
+                              tokens ? mapTokenBalancesToPositions(tokens) : [],
+                          );
+                          setHeliusRpcHealth(
+                              tokens !== null
+                                  ? {
+                                        status: "live",
+                                        detail: `Scanned ${tokens.length} SPL account(s)`,
+                                    }
+                                  : {
+                                        status: "fallback",
+                                        detail: "Helius RPC scan failed",
+                                    },
+                          );
+                          setJupiterHealth(
+                              slate.mode === "live"
+                                  ? {
+                                        status: "live",
+                                        detail: "Live Jupiter positions",
+                                    }
+                                  : {
+                                        status: "fallback",
+                                        detail:
+                                            slate.fallbackReason ??
+                                            "Fixture fallback",
+                                    },
+                          );
                           setData({
                               matches: slate.matches,
                               positions: slate.positions,
@@ -294,16 +403,94 @@ function Cockpit() {
                       })
                     : Promise.resolve();
 
-            await Promise.all([discoveryPromise, walletPromise, statsPromise]);
+            const boardPromise =
+                viewModeRef.current === "live-board"
+                    ? (() => {
+                          setBoardLoading(true);
+                          return fetchTodaysLiveSoccerBoard(
+                              BOARD_LEAGUES,
+                              "/api/polymarket",
+                              signal,
+                          )
+                              .then((res) => {
+                                  if (signal.aborted) return;
+                                  setLiveFixtures(res.fixtures);
+                                  setEspnHealth(
+                                      res.espnOk
+                                          ? {
+                                                status: "live",
+                                                detail: `${res.fixtures.length} ESPN fixtures loaded`,
+                                            }
+                                          : {
+                                                status: "fallback",
+                                                detail: "ESPN scoreboard unavailable",
+                                            },
+                                  );
+                                  setPolymarketHealth(
+                                      res.polymarketOk
+                                          ? {
+                                                status: "live",
+                                                detail: "Polymarket Gamma live",
+                                            }
+                                          : {
+                                                status: "fallback",
+                                                detail: "Polymarket Gamma unavailable",
+                                            },
+                                  );
+                              })
+                              .finally(() => {
+                                  if (!signal.aborted) setBoardLoading(false);
+                              });
+                      })()
+                    : Promise.resolve();
+
+            await Promise.all([
+                discoveryPromise,
+                walletPromise,
+                statsPromise,
+                boardPromise,
+            ]);
         },
         [source, activePubkey, statsSource],
     );
 
-    const { lastSyncedTs } = useLivePolling({
+    const { lastSyncedTs, isPolling, triggerNow } = useLivePolling({
         enabled: replayEnabled && source !== null,
         intervalMs: 20_000,
+        immediate: true,
         onPoll: handlePoll,
     });
+
+    const triggerNowRef = useRef(triggerNow);
+    triggerNowRef.current = triggerNow;
+
+    useEffect(() => {
+        if (!replayEnabled) {
+            return;
+        }
+        const pubkeys = [anchorProof.pda];
+        if (activePubkey) {
+            pubkeys.push(activePubkey);
+        }
+        const env = import.meta.env as Record<string, string | undefined>;
+        const wsUrl = deriveSolanaWsUrl(RPC_URL, env.VITE_SOLANA_WS_URL);
+        const watcher = createSolanaAccountWatcher({
+            wsUrl,
+            pubkeys,
+            onAccountChange: () => {
+                triggerNowRef.current();
+            },
+            onStatusChange: setHeliusWsStatus,
+        });
+        watcher.start();
+        return () => watcher.stop();
+    }, [replayEnabled, activePubkey]);
+
+    useEffect(() => {
+        if (viewMode === "live-board" && replayEnabled) {
+            triggerNowRef.current();
+        }
+    }, [viewMode, replayEnabled]);
 
     const replay = useMemo<ReplayState>(
         () => replayStateAt(replayTick),
@@ -319,8 +506,11 @@ function Cockpit() {
         if (data === null) {
             return [];
         }
-        return applyReplay([...data.positions, ...manualPositions], replay);
-    }, [data, manualPositions, replay]);
+        return applyReplay(
+            [...data.positions, ...manualPositions, ...importedPositions],
+            replay,
+        );
+    }, [data, manualPositions, importedPositions, replay]);
 
     const result = useMemo<GroupingResult>(() => {
         if (data === null) {
@@ -425,23 +615,59 @@ function Cockpit() {
                     fallbackReason={fallbackReason}
                     lastSyncedTs={lastSyncedTs}
                 />
-                <MatchRail
-                    result={result}
-                    onSelectPosition={setSelected}
-                    statsByMatch={statsByMatch}
-                    exposure={exposure ?? undefined}
+                <FeedStatusBar
+                    viewMode={viewMode}
+                    onViewModeChange={setViewMode}
+                    feeds={{
+                        heliusRpc: heliusRpcHealth,
+                        heliusWs: heliusWsStatus,
+                        espn: espnHealth,
+                        polymarket: polymarketHealth,
+                        jupiter: jupiterHealth,
+                    }}
+                    lastSyncedTs={lastSyncedTs}
+                    isSyncing={isPolling || boardLoading}
+                    onSyncNow={triggerNow}
                 />
-                <FuturesRail
-                    result={result}
-                    exposure={exposure ?? undefined}
-                    onSelectPosition={setSelected}
-                />
-                <ManualEntryForm
-                    matches={data.matches}
-                    onAdd={(position) =>
-                        setManualPositions((prev) => [...prev, position])
-                    }
-                />
+                {viewMode === "live-board" ? (
+                    <LiveSoccerBoard
+                        fixtures={liveFixtures}
+                        loading={boardLoading}
+                    />
+                ) : (
+                    <>
+                        <MatchRail
+                            result={result}
+                            onSelectPosition={setSelected}
+                            statsByMatch={statsByMatch}
+                            exposure={exposure ?? undefined}
+                        />
+                        <OnChainHoldings
+                            walletAddress={activePubkey}
+                            positions={splPositions}
+                            onSelectPosition={setSelected}
+                        />
+                        <FuturesRail
+                            result={result}
+                            exposure={exposure ?? undefined}
+                            onSelectPosition={setSelected}
+                        />
+                    </>
+                )}
+                <div className="entry-actions-row">
+                    <ManualEntryForm
+                        matches={data.matches}
+                        onAdd={(position) =>
+                            setManualPositions((prev) => [...prev, position])
+                        }
+                    />
+                    <ImportPositionsPanel
+                        matches={data.matches}
+                        onImport={(positions) =>
+                            setImportedPositions((prev) => [...prev, ...positions])
+                        }
+                    />
+                </div>
                 <DiscoveryStrip
                     matches={effectiveMatches}
                     positions={effectivePositions}

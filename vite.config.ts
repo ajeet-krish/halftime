@@ -3,6 +3,7 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import rpcHandler from "./api/rpc.js";
 import predictionHandler from "./api/prediction.js";
 import polymarketHandler from "./api/polymarket.js";
+import polymarketPositionsHandler from "./api/polymarket-positions.js";
 
 function localApiProxy(): Plugin {
   return {
@@ -28,6 +29,13 @@ function localApiProxy(): Plugin {
           return;
         }
         void polymarketHandler(req, res);
+      });
+      server.middlewares.use("/api/polymarket-positions", (req, res, next) => {
+        if (req.method !== "GET") {
+          next();
+          return;
+        }
+        void polymarketPositionsHandler(req, res);
       });
     },
   };

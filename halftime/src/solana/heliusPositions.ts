@@ -1,3 +1,4 @@
+import type { Position, Side } from "../data/source";
 import { RPC_URL } from "./config";
 
 const SPL_TOKEN_PROGRAM_ID = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
@@ -7,6 +8,66 @@ export interface WalletTokenBalance {
     amountRaw: string;
     decimals: number;
     uiAmountString: string;
+}
+
+export interface KnownOutcomeMint {
+    mint: string;
+    label: string;
+    side: Side;
+    matchId: string | null;
+    venue: string;
+}
+
+/**
+ * Registry for known devnet prediction-market / pm-AMM outcome token mints.
+ * Unrecognized SPL mints still surface as generic read-only holdings.
+ */
+export const KNOWN_OUTCOME_MINTS: ReadonlyMap<string, KnownOutcomeMint> = new Map();
+
+/**
+ * Converts a raw SPL token amount + decimals into integer cents (BigInt only,
+ * 1 unit = $1.00 = 100 cents). Zero floats.
+ */
+export function tokenAmountToCents(amountRaw: string, decimals: number): bigint {
+    if (!/^\d+$/.test(amountRaw.trim())) {
+        return 0n;
+    }
+    const raw = BigInt(amountRaw.trim());
+    if (decimals >= 2) {
+        return raw / 10n ** BigInt(decimals - 2);
+    }
+    return raw * 10n ** BigInt(2 - decimals);
+}
+
+/**
+ * Maps scanned Helius SPL token balances into Halftime Position rows so
+ * on-chain holdings render directly in the cockpit and open in PositionDrawer.
+ */
+export function mapTokenBalancesToPositions(
+    balances: WalletTokenBalance[],
+): Position[] {
+    return balances.map((balance) => {
+        const known = KNOWN_OUTCOME_MINTS.get(balance.mint);
+        const shortMint =
+            balance.mint.length > 8
+                ? `${balance.mint.slice(0, 4)}...${balance.mint.slice(-4)}`
+                : balance.mint;
+        return {
+            marketId: `spl-${balance.mint.slice(0, 8)}`,
+            matchId: known?.matchId ?? null,
+            eventPubkey: balance.mint,
+            side: known?.side ?? "YES",
+            sizeCents: tokenAmountToCents(balance.amountRaw, balance.decimals),
+            entryPriceScaled: "5000",
+            markPriceScaled: "5000",
+            venue: known?.venue ?? "solana-spl",
+            resolutionAuthority: "Solana SPL Token Program",
+            criteriaText: `On-chain SPL token mint ${balance.mint} (${balance.uiAmountString} tokens)`,
+            disputeSignal: null,
+            marketQuestion: known?.label ?? `SPL Token ${shortMint}`,
+            marketType: "PROP",
+        };
+    });
 }
 
 interface ParsedTokenAccountEntry {

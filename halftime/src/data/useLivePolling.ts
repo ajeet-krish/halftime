@@ -13,6 +13,7 @@ export interface PollingControllerOptions {
     enabled: boolean;
     intervalMs: number;
     maxBackoffMultiplier?: number;
+    immediate?: boolean;
     onPoll: (signal: AbortSignal) => Promise<void>;
     onStateChange?: (state: PollingState) => void;
     getVisibilityState?: () => DocumentVisibilityState;
@@ -27,6 +28,7 @@ export interface PollingState {
 export interface PollingController {
     start: () => void;
     stop: () => void;
+    triggerNow: () => void;
     handleVisibilityChange: () => void;
 }
 
@@ -123,7 +125,11 @@ export function createPollingController(
             }
             stopped = false;
             if (getVisibility() === "visible") {
-                scheduleNext();
+                if (options.immediate) {
+                    void runOnce();
+                } else {
+                    scheduleNext();
+                }
             }
         },
         stop() {
@@ -132,6 +138,11 @@ export function createPollingController(
             if (activeAbort !== null) {
                 activeAbort.abort();
                 activeAbort = null;
+            }
+        },
+        triggerNow() {
+            if (!stopped && options.enabled) {
+                void runOnce();
             }
         },
         handleVisibilityChange() {
@@ -155,11 +166,14 @@ export interface UseLivePollingOptions {
     enabled: boolean;
     intervalMs: number;
     maxBackoffMultiplier?: number;
+    immediate?: boolean;
     onPoll: (signal: AbortSignal) => Promise<void>;
 }
 
 /** React hook wrapping createPollingController with document visibility listener. */
-export function useLivePolling(options: UseLivePollingOptions): PollingState {
+export function useLivePolling(
+    options: UseLivePollingOptions,
+): PollingState & { triggerNow: () => void } {
     const [state, setState] = useState<PollingState>({
         lastSyncedTs: null,
         isPolling: false,
@@ -167,6 +181,7 @@ export function useLivePolling(options: UseLivePollingOptions): PollingState {
     });
     const onPollRef = useRef(options.onPoll);
     onPollRef.current = options.onPoll;
+    const ctrlRef = useRef<PollingController | null>(null);
 
     useEffect(() => {
         if (!options.enabled) {
@@ -176,9 +191,11 @@ export function useLivePolling(options: UseLivePollingOptions): PollingState {
             enabled: options.enabled,
             intervalMs: options.intervalMs,
             maxBackoffMultiplier: options.maxBackoffMultiplier,
+            immediate: options.immediate,
             onPoll: (signal) => onPollRef.current(signal),
             onStateChange: setState,
         });
+        ctrlRef.current = controller;
         controller.start();
 
         const onVis = () => controller.handleVisibilityChange();
@@ -190,8 +207,14 @@ export function useLivePolling(options: UseLivePollingOptions): PollingState {
                 document.removeEventListener("visibilitychange", onVis);
             }
             controller.stop();
+            if (ctrlRef.current === controller) {
+                ctrlRef.current = null;
+            }
         };
-    }, [options.enabled, options.intervalMs, options.maxBackoffMultiplier]);
+    }, [options.enabled, options.intervalMs, options.maxBackoffMultiplier, options.immediate]);
 
-    return state;
+    return {
+        ...state,
+        triggerNow: () => ctrlRef.current?.triggerNow(),
+    };
 }

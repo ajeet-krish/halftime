@@ -71,8 +71,12 @@ This document locks every design decision for the Halftime cockpit UI (`halftime
 - **GlassCursor**: Subtle dual-blob ambient refraction lens behind frosted cards (disabled on coarse pointers and `prefers-reduced-motion`).
 
 ## 9. Imagery, Media & Iconography
-- **Icons**: Clean `1.5px` stroke inline SVG icons (`halftime/src/ui/Icons.tsx`) for search, close, refresh, wallet, copy, check, filter, chevron, external link, and rail toggle.
-- **Data Viz**: Luminous liquid-glass implied probability bars and xG charts with tabular mono readouts.
+- **Icons**: Clean `1.5px` stroke inline SVG icons (`halftime/src/ui/Icons.tsx`) for search, close, refresh, wallet, copy, check, filter, chevron, external link, and rail toggle, plus `12px` event glyphs in `MatchEvents.tsx`.
+- **Expanded Match Stats (3-Column Bento Telemetry Grid)**:
+  - **Left (26%)**: Chronological `MatchEvents` icon rail with `[All | Key]` filter and internal scroll (`max-height: 510px`).
+  - **Center (46%)**: Opta/FotMob-style `XgChart` with interactive hover crosshair + glass tooltip, derived 18-bucket Sofascore momentum strip, and Offside Stats diverging center-out stat comparison bars.
+  - **Right (28%)**: Implied probability bar, venue lines, held positions list, and a compact 2-row `SeasonMatrix` comparison table (`W-D-L`, `Pts`, `GF/GA`, `xG F/A`, borderless `WWDLW` form).
+- **Unified Two-Team Color Language**: Home = Volt (`#C8FF00`), Away = Electric Cyan (`#38E8FF`), unified `1px rgba(255, 255, 255, 0.07)` hairlines, `Inter` labels, and `IBM Plex Mono` (`tabular-nums`) numbers.
 
 ## 10. Interactive States & Edge Cases
 - **Loading**: Frosted glass shimmer skeletons (`.glass-skeleton`, `.skeleton-card`) using GPU-composited `transform` shimmer.

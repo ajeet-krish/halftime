@@ -86,10 +86,13 @@ export function FuturesRail({ result, exposure, onSelectPosition }: FuturesRailP
             const el = document.getElementById(elementId);
             if (el === null) return;
             const topbar = document.querySelector<HTMLElement>(".topbar");
-            const headerOffset =
-                topbar !== null
-                    ? topbar.getBoundingClientRect().bottom + 14
-                    : 96;
+            const scoreStrip = document.querySelector<HTMLElement>(".score-strip");
+            const isMobile = window.matchMedia?.("(max-width: 640px)").matches;
+            const headerOffset = isMobile
+                ? 12
+                : (topbar !== null ? 10 + topbar.offsetHeight : 0) +
+                  (scoreStrip !== null ? 8 + scoreStrip.offsetHeight : 0) +
+                  10;
             const targetY =
                 el.getBoundingClientRect().top + window.scrollY - headerOffset;
             window.scrollTo({

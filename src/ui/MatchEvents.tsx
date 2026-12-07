@@ -1,14 +1,6 @@
+import { useState } from "react";
 import type { XgEvent } from "../data/statsSource";
 
-/**
- * GameCenter/FotMob-style events timeline for the Match Story.
- *
- * Presentational only: filters by the replayed clock minute, renders
- * PERIOD events as divider rows, and maps each event kind to a chip
- * class and human label.
- */
-
-/** Event kinds across the current and extended statsSource unions. */
 type EventKind =
     | XgEvent["kind"]
     | "SHOT"
@@ -27,7 +19,6 @@ export interface MatchEventsProps {
     clockMinute: number | null;
 }
 
-/** First 3 characters of a team name, uppercased (mirrors MatchRail). */
 function abbr(name: string): string {
     return name.slice(0, 3).toUpperCase();
 }
@@ -86,27 +77,119 @@ function kindLabel(kind: EventKind): string {
     }
 }
 
+function EventGlyph({ kind }: { kind: EventKind }) {
+    const common = {
+        width: 12,
+        height: 12,
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 1.8,
+        strokeLinecap: "round" as const,
+        strokeLinejoin: "round" as const,
+        "aria-hidden": true,
+    };
+
+    if (kind === "GOAL" || kind === "PENALTY") {
+        return (
+            <svg {...common}>
+                <circle cx="12" cy="12" r="9" />
+                <circle cx="12" cy="12" r="3" fill="currentColor" />
+            </svg>
+        );
+    }
+    if (kind === "YELLOW" || kind === "RED") {
+        return (
+            <svg {...common}>
+                <rect x="6" y="3" width="12" height="18" rx="2" fill="currentColor" />
+            </svg>
+        );
+    }
+    if (kind === "SUB") {
+        return (
+            <svg {...common}>
+                <path d="m7 16 4-4-4-4" />
+                <path d="m17 8-4 4 4 4" />
+            </svg>
+        );
+    }
+    if (kind === "SAVE") {
+        return (
+            <svg {...common}>
+                <path d="M12 3 4 7v5c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V7l-8-4Z" />
+            </svg>
+        );
+    }
+    if (kind === "PERIOD") {
+        return (
+            <svg {...common}>
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+            </svg>
+        );
+    }
+    return (
+        <svg {...common}>
+            <circle cx="12" cy="12" r="7" />
+            <circle cx="12" cy="12" r="2" />
+        </svg>
+    );
+}
+
+const KEY_KINDS = new Set<EventKind>([
+    "GOAL",
+    "PENALTY",
+    "RED",
+    "YELLOW",
+    "CHANCE",
+    "PERIOD",
+]);
+
 export function MatchEvents({
     events,
     homeLabel,
     awayLabel,
     clockMinute,
 }: MatchEventsProps) {
+    const [filter, setFilter] = useState<"all" | "key">("all");
     const homeAbbr = abbr(homeLabel);
     const awayAbbr = abbr(awayLabel);
 
     const visible = events
         .filter((e) => clockMinute === null || e.minute <= clockMinute)
+        .filter((e) => filter === "all" || KEY_KINDS.has(e.kind))
         .slice()
         .sort((a, b) => a.minute - b.minute);
 
-    if (visible.length === 0) {
+    if (visible.length === 0 && filter === "all") {
         return null;
     }
 
     return (
-        <section className="events-block" aria-label="Match events">
-            <h4 className="events-title">Match events</h4>
+        <section
+            className="events-block"
+            aria-label="Match events"
+            onClick={(e) => e.stopPropagation()}
+        >
+            <div className="events-head">
+                <h4 className="events-title">Match events</h4>
+                <div className="events-filter" role="group" aria-label="Event filter">
+                    <button
+                        type="button"
+                        className={`events-filter-btn${filter === "all" ? " is-active" : ""}`}
+                        onClick={() => setFilter("all")}
+                    >
+                        All
+                    </button>
+                    <button
+                        type="button"
+                        className={`events-filter-btn${filter === "key" ? " is-active" : ""}`}
+                        onClick={() => setFilter("key")}
+                    >
+                        Key
+                    </button>
+                </div>
+            </div>
             <ol className="events-list">
                 {visible.map((e, i) => (
                     <li
@@ -121,10 +204,15 @@ export function MatchEvents({
                         >
                             {e.team === "A" ? homeAbbr : awayAbbr}
                         </span>
+                        <span className={"event-glyph " + kindClass(e.kind)}>
+                            <EventGlyph kind={e.kind} />
+                        </span>
                         <span className={"event-kind " + kindClass(e.kind)}>
                             {kindLabel(e.kind)}
                         </span>
-                        <span className="event-label">{e.label}</span>
+                        <span className="event-label" title={e.label}>
+                            {e.label}
+                        </span>
                     </li>
                 ))}
             </ol>

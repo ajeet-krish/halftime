@@ -6,7 +6,8 @@ import type { Match, Position } from "../data/source";
 import type { MatchStats } from "../data/statsSource";
 import type { SlateExposure } from "../domain/exposure";
 import { parse_scaled, pnl_cents, format_cents_signed } from "../domain/money";
-import { MatchStory } from "./MatchStory";
+import { MatchStatsCore, SeasonMatrix } from "./MatchStory";
+import { MatchEvents } from "./MatchEvents";
 
 interface MatchRailProps {
     /** One group per match that holds positions, plus positions with no match. */
@@ -422,23 +423,40 @@ export function MatchRail({
                             </div>
 
                             {isExpanded ? (
-                                <div className="match-expanded-body">
-                                    <div className="match-expanded-main">
-                                        <MatchStory
+                                <div className="match-bento">
+                                    <div className="bento-col-events">
+                                        {stats !== null ? (
+                                            <MatchEvents
+                                                events={stats.events}
+                                                homeLabel={match.teamA}
+                                                awayLabel={match.teamB}
+                                                clockMinute={parseClockMinute(match)}
+                                            />
+                                        ) : (
+                                            <div className="bento-empty">
+                                                No match events recorded yet.
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="bento-col-core">
+                                        <MatchStatsCore
                                             stats={stats}
                                             homeLabel={match.teamA}
                                             awayLabel={match.teamB}
-                                            clockMinute={parseClockMinute(match)}
                                         />
                                     </div>
-                                    <div className="match-expanded-side">
+                                    <div className="bento-col-market">
                                         {impliedBlock}
-                                        {formBlock}
                                         {linesBlock}
                                         <div className="expanded-positions-head">
                                             Held positions ({positions.length})
                                         </div>
                                         {positionRows}
+                                        <SeasonMatrix
+                                            season={stats?.season}
+                                            homeLabel={match.teamA}
+                                            awayLabel={match.teamB}
+                                        />
                                     </div>
                                 </div>
                             ) : (

@@ -1,28 +1,29 @@
+import { useCallback, useState, type CSSProperties, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 import type { GroupingResult } from "../domain/grouping";
 import type { Position } from "../data/source";
 import type { SlateExposure } from "../domain/exposure";
-import { parse_scaled, pnl_cents, format_cents_signed } from "../domain/money";
+import {
+    parse_scaled,
+    pnl_cents,
+    format_cents_signed,
+    exposure_cents,
+    max_payout_cents,
+} from "../domain/money";
 
 interface FuturesRailProps {
     /** Grouped positions; only tournamentGroups are rendered here. */
     result: GroupingResult;
-    /** Per bucket exposure at current marks, shown as a pill per tournament. */
+    /** Per bucket exposure at current marks, shown on each tournament window. */
     exposure?: SlateExposure;
     /** Opens the drawer for the selected position. */
     onSelectPosition: (position: Position) => void;
 }
 
-interface PositionRowProps {
-    position: Position;
-    onSelectPosition: (position: Position) => void;
-}
-
-/** Human readable market label: "mkt-ars-che-1" to "ars che 1". */
 function shortMarketLabel(position: Position): string {
     return position.marketId.replace(/^mkt-/, "").replace(/-/g, " ");
 }
 
-/** Integer cents as "$X.XX" using bigint math only. */
 function dollars(cents: bigint): string {
     const negative = cents < 0n;
     const magnitude = negative ? -cents : cents;
@@ -32,7 +33,6 @@ function dollars(cents: bigint): string {
     return `${negative ? "-" : ""}$${whole.toString()}.${fracStr}`;
 }
 
-/** Unrealized PnL for one position, in integer cents. */
 function positionPnl(position: Position): bigint {
     return pnl_cents(
         parse_scaled(position.entryPriceScaled),
@@ -41,79 +41,400 @@ function positionPnl(position: Position): bigint {
     );
 }
 
-function PositionRow({ position, onSelectPosition }: PositionRowProps) {
-    const pnl = positionPnl(position);
-    const pnlClass = pnl > 0n ? "pos-pnl pos" : pnl < 0n ? "pos-pnl neg" : "pos-pnl";
-    const sideClass = position.side === "YES" ? "pos-side yes" : "pos-side no";
+function groupPnl(positions: Position[]): bigint {
+    let total = 0n;
+    for (const position of positions) {
+        total += positionPnl(position);
+    }
+    return total;
+}
 
-    return (
-        <button
-            type="button"
-            className="position-row"
-            onClick={() => onSelectPosition(position)}
-        >
-            <span className={sideClass}>{position.side}</span>
-            <span className="pos-market">
-                {shortMarketLabel(position)}
-                <br />
-                <span className="pos-sub">{position.venue}</span>
-            </span>
-            <span className="pos-sub">{dollars(position.sizeCents)} size</span>
-            <span className={pnlClass} key={pnl.toString()}>
-                {format_cents_signed(pnl)}
-            </span>
-        </button>
-    );
+function yesNoScaled(position: Position): {
+    yesScaled: bigint;
+    noScaled: bigint;
+    yesPct: bigint;
+    yesCents: bigint;
+    noCents: bigint;
+    deltaPct: bigint;
+} {
+    const mark = parse_scaled(position.markPriceScaled);
+    const entry = parse_scaled(position.entryPriceScaled);
+    const yesScaled = position.side === "YES" ? mark : 10000n - mark;
+    const noScaled = 10000n - yesScaled;
+    const entryYesScaled = position.side === "YES" ? entry : 10000n - entry;
+    return {
+        yesScaled,
+        noScaled,
+        yesPct: yesScaled / 100n,
+        yesCents: yesScaled / 100n,
+        noCents: noScaled / 100n,
+        deltaPct: (yesScaled - entryYesScaled) / 100n,
+    };
 }
 
 /**
- * Futures rail: one card for tournament markets that map to no single match.
- * Each tournament bucket gets a label row with its exposure pill, followed by
- * the bucket's position rows in input order. Renders nothing when there are
- * no tournament groups.
+ * Futures rail: renders tournament markets in the same 3-column Liquid Glass
+ * window grid as matches, with Polymarket-style YES/NO resolution rows and an
+ * expandable 2-column detail view.
  */
 export function FuturesRail({ result, exposure, onSelectPosition }: FuturesRailProps) {
     const { tournamentGroups } = result;
+    const [expandedId, setExpandedId] = useState<string | null>(null);
+
+    const setExpandedWithTransition = useCallback((nextId: string | null) => {
+        const doc = document as Document & {
+            startViewTransition?: (cb: () => void) => void;
+        };
+        const reducedMotion = window.matchMedia?.(
+            "(prefers-reduced-motion: reduce)",
+        ).matches;
+        if (typeof doc.startViewTransition === "function" && !reducedMotion) {
+            doc.startViewTransition(() => {
+                flushSync(() => {
+                    setExpandedId(nextId);
+                });
+            });
+        } else {
+            setExpandedId(nextId);
+        }
+    }, []);
+
+    const scrollCardBelowHeader = useCallback((tournamentId: string) => {
+        window.requestAnimationFrame(() => {
+            window.requestAnimationFrame(() => {
+                const el = document.getElementById(`futures-card-${tournamentId}`);
+                if (el === null) return;
+                const topbar = document.querySelector<HTMLElement>(".topbar");
+                const headerOffset =
+                    topbar !== null
+                        ? topbar.getBoundingClientRect().bottom + 14
+                        : 96;
+                const targetY =
+                    el.getBoundingClientRect().top + window.scrollY - headerOffset;
+                window.scrollTo({
+                    top: Math.max(0, targetY),
+                    behavior: "smooth",
+                });
+            });
+        });
+    }, []);
+
+    const toggleGroup = (tournamentId: string) => {
+        const nextId = expandedId === tournamentId ? null : tournamentId;
+        setExpandedWithTransition(nextId);
+        if (nextId !== null) {
+            scrollCardBelowHeader(nextId);
+        }
+    };
+
+    const handleCardPointerMove = (e: MouseEvent<HTMLElement>) => {
+        const el = e.currentTarget;
+        const rect = el.getBoundingClientRect();
+        el.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+        el.style.setProperty("--my", `${e.clientY - rect.top}px`);
+    };
 
     if (tournamentGroups.length === 0) {
         return null;
     }
 
     return (
-        <section className="match-card futures-card" aria-label="Futures positions">
-            <div className="match-header">
-                <span className="team-abbr">Futures</span>
-                <span className="pos-sub">Tournament markets</span>
+        <section className="futures-section" aria-label="Futures positions">
+            <div className="futures-section-head">
+                <h2 className="futures-section-title">Futures &amp; Tournament Markets</h2>
+                <span className="pos-sub">
+                    {tournamentGroups.length} tournament(s)
+                </span>
             </div>
-            {tournamentGroups.map((group) => {
-                const bucket =
-                    exposure !== undefined
-                        ? exposure.buckets.find((b) => b.key === group.tournamentId)
-                        : undefined;
 
-                return (
-                    <div key={group.tournamentId}>
-                        <div className="futures-group-label">
-                            <span>{group.label}</span>
-                            {bucket !== undefined && (
-                                <span
-                                    className="pos-sub"
-                                    title="Money at risk on this tournament at current marks"
-                                >
-                                    {dollars(bucket.exposureCents)} exp
-                                </span>
+            <div className="match-grid">
+                {tournamentGroups.map((group) => {
+                    const isExpanded = expandedId === group.tournamentId;
+                    const bucket =
+                        exposure !== undefined
+                            ? exposure.buckets.find((b) => b.key === group.tournamentId)
+                            : undefined;
+                    const sum = groupPnl(group.positions);
+                    const sumClass =
+                        sum > 0n ? "match-pnl pos" : sum < 0n ? "match-pnl neg" : "match-pnl";
+                    const lead = group.positions[0];
+                    const leadOdds = lead ? yesNoScaled(lead) : null;
+                    const cardStyle = {
+                        viewTransitionName: `futures-card-${group.tournamentId}`,
+                    } as CSSProperties;
+
+                    const venues = Array.from(
+                        new Set(group.positions.map((p) => p.venue)),
+                    ).join(", ");
+
+                    return (
+                        <section
+                            id={`futures-card-${group.tournamentId}`}
+                            key={group.tournamentId}
+                            style={cardStyle}
+                            className={`match-card futures-window glow-surface${isExpanded ? " is-expanded" : ""}`}
+                            aria-label={`${group.label} futures markets`}
+                            aria-expanded={isExpanded}
+                            tabIndex={0}
+                            onClick={() => toggleGroup(group.tournamentId)}
+                            onPointerMove={handleCardPointerMove}
+                            onKeyDown={(e) => {
+                                if (
+                                    (e.key === "Enter" || e.key === " ") &&
+                                    e.target === e.currentTarget
+                                ) {
+                                    e.preventDefault();
+                                    toggleGroup(group.tournamentId);
+                                }
+                            }}
+                        >
+                            <div className="futures-card-top">
+                                <div className="futures-card-heading">
+                                    <span className="futures-tag">{group.label}</span>
+                                    <h3 className="futures-question">
+                                        {lead?.marketQuestion ?? group.label}
+                                    </h3>
+                                </div>
+                                {leadOdds !== null && (
+                                    <div className="futures-lead-pct">
+                                        <span className="futures-pct-num">
+                                            {leadOdds.yesPct.toString()}%
+                                        </span>
+                                        <span className="futures-pct-sub">chance</span>
+                                    </div>
+                                )}
+                            </div>
+
+                            {isExpanded ? (
+                                <div className="match-expanded-body">
+                                    <div className="match-expanded-main">
+                                        {leadOdds !== null && (
+                                            <div className="implied-row">
+                                                <span className="implied-label">Implied YES</span>
+                                                <div className="implied-bar">
+                                                    <div
+                                                        className="implied-yes"
+                                                        style={{
+                                                            width: `${Number(leadOdds.yesScaled) / 100}%`,
+                                                        }}
+                                                    />
+                                                    <div
+                                                        className="implied-no"
+                                                        style={{
+                                                            width: `${Number(leadOdds.noScaled) / 100}%`,
+                                                        }}
+                                                    />
+                                                </div>
+                                                <span className="implied-pct">
+                                                    {leadOdds.yesPct.toString()}%
+                                                    {leadOdds.deltaPct !== 0n && (
+                                                        <span
+                                                            className={`forecast-delta ${leadOdds.deltaPct > 0n ? "up" : "down"}`}
+                                                        >
+                                                            {" "}
+                                                            ({leadOdds.deltaPct > 0n ? "+" : ""}
+                                                            {leadOdds.deltaPct.toString()}%)
+                                                        </span>
+                                                    )}
+                                                </span>
+                                            </div>
+                                        )}
+
+                                        <div className="futures-expanded-table">
+                                            {group.positions.map((position, index) => {
+                                                const odds = yesNoScaled(position);
+                                                const posExp = exposure_cents(
+                                                    parse_scaled(position.markPriceScaled),
+                                                    position.sizeCents,
+                                                );
+                                                return (
+                                                    <div
+                                                        className="futures-outcome-row is-expanded-row"
+                                                        key={`${position.marketId}:${index}`}
+                                                    >
+                                                        <div className="futures-outcome-info">
+                                                            <span className="futures-outcome-name">
+                                                                {position.marketQuestion ??
+                                                                    shortMarketLabel(position)}
+                                                            </span>
+                                                            <span className="pos-sub">
+                                                                {dollars(posExp)} exp · {position.venue}
+                                                                {position.resolvesWhen
+                                                                    ? ` · ${position.resolvesWhen}`
+                                                                    : ""}
+                                                            </span>
+                                                        </div>
+                                                        <span className="futures-outcome-pct">
+                                                            {odds.yesPct.toString()}%
+                                                        </span>
+                                                        <button
+                                                            type="button"
+                                                            className={`yn-pill yes${position.side === "YES" ? " is-held" : ""}`}
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                onSelectPosition(position);
+                                                            }}
+                                                        >
+                                                            Yes {odds.yesCents.toString()}¢
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            className={`yn-pill no${position.side === "NO" ? " is-held" : ""}`}
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                onSelectPosition(position);
+                                                            }}
+                                                        >
+                                                            No {odds.noCents.toString()}¢
+                                                        </button>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+
+                                        {lead !== undefined && (
+                                            <div className="futures-rules-block">
+                                                <div className="futures-rules-head">
+                                                    <span className="expanded-positions-head-inline">
+                                                        Rules &amp; Resolution
+                                                    </span>
+                                                    <span className="authority-chip">
+                                                        {lead.resolutionAuthority}
+                                                    </span>
+                                                </div>
+                                                <blockquote className="criteria-quote">
+                                                    {lead.criteriaText}
+                                                </blockquote>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="match-expanded-side">
+                                        <div className="expanded-positions-head">
+                                            Your Futures Position ({group.positions.length})
+                                        </div>
+                                        {group.positions.map((position, index) => {
+                                            const pnl = positionPnl(position);
+                                            const pnlClass =
+                                                pnl > 0n
+                                                    ? "pos-pnl pos"
+                                                    : pnl < 0n
+                                                      ? "pos-pnl neg"
+                                                      : "pos-pnl";
+                                            const posExp = exposure_cents(
+                                                parse_scaled(position.markPriceScaled),
+                                                position.sizeCents,
+                                            );
+                                            return (
+                                                <div
+                                                    className="futures-summary-box"
+                                                    key={`sum-${position.marketId}:${index}`}
+                                                >
+                                                    <div className="drawer-kv">
+                                                        <span className="k">Held side</span>
+                                                        <span
+                                                            className={`pos-side ${position.side === "YES" ? "yes" : "no"}`}
+                                                        >
+                                                            {position.side}
+                                                        </span>
+                                                    </div>
+                                                    <div className="drawer-kv">
+                                                        <span className="k">Size / Max payout</span>
+                                                        <span className="v">
+                                                            {dollars(position.sizeCents)} /{" "}
+                                                            {dollars(max_payout_cents(position.sizeCents))}
+                                                        </span>
+                                                    </div>
+                                                    <div className="drawer-kv">
+                                                        <span className="k">Exposure</span>
+                                                        <span className="v">{dollars(posExp)}</span>
+                                                    </div>
+                                                    <div className="drawer-kv">
+                                                        <span className="k">Unrealized PnL</span>
+                                                        <span className={pnlClass}>
+                                                            {format_cents_signed(pnl)}
+                                                        </span>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        className="btn-glass futures-inspect-btn"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            onSelectPosition(position);
+                                                        }}
+                                                    >
+                                                        Inspect &amp; Verify Provenance
+                                                    </button>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            ) : (
+                                <>
+                                    <div className="futures-outcomes-list">
+                                        {group.positions.map((position, index) => {
+                                            const odds = yesNoScaled(position);
+                                            return (
+                                                <div
+                                                    className="futures-outcome-row"
+                                                    key={`${position.marketId}:${index}`}
+                                                >
+                                                    <span
+                                                        className="futures-outcome-name"
+                                                        title={
+                                                            position.marketQuestion ??
+                                                            shortMarketLabel(position)
+                                                        }
+                                                    >
+                                                        {position.marketQuestion ??
+                                                            shortMarketLabel(position)}
+                                                    </span>
+                                                    <span className="futures-outcome-pct">
+                                                        {odds.yesPct.toString()}%
+                                                    </span>
+                                                    <button
+                                                        type="button"
+                                                        className={`yn-pill yes${position.side === "YES" ? " is-held" : ""}`}
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            onSelectPosition(position);
+                                                        }}
+                                                    >
+                                                        Yes {odds.yesCents.toString()}¢
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className={`yn-pill no${position.side === "NO" ? " is-held" : ""}`}
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            onSelectPosition(position);
+                                                        }}
+                                                    >
+                                                        No {odds.noCents.toString()}¢
+                                                    </button>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+
+                                    <div className="futures-card-foot">
+                                        <span className="pos-sub">
+                                            {bucket !== undefined
+                                                ? `${dollars(bucket.exposureCents)} exp`
+                                                : `${group.positions.length} pos`}{" "}
+                                            · {venues}
+                                        </span>
+                                        <span className={sumClass} key={sum.toString()}>
+                                            {format_cents_signed(sum)}
+                                        </span>
+                                    </div>
+                                </>
                             )}
-                        </div>
-                        {group.positions.map((position, index) => (
-                            <PositionRow
-                                key={`${position.marketId}:${index}`}
-                                position={position}
-                                onSelectPosition={onSelectPosition}
-                            />
-                        ))}
-                    </div>
-                );
-            })}
+                        </section>
+                    );
+                })}
+            </div>
         </section>
     );
 }

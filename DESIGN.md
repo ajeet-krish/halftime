@@ -40,7 +40,6 @@ This document locks every design decision for the Halftime cockpit UI (`halftime
 - **Unified Header (Kalshi / Polymarket / Jupiter style)**: Single-row sticky Liquid Glass Topbar (`border-radius: 16px`) housing brand mark, inline `Demo Slate` / `Live Board` nav tabs with live count badge, integrated pill search input (`⌘K` / `/` shortcut), `Sync` button, `WalletChip`, and Slate PnL readout.
 - **Sub-Nav & Telemetry**: Compact bar directly below the header with horizontal league filter tabs (`All`, `Live`, plus dynamic competition pills) on the left and feed health dots + sync timestamp on the right.
 - **Weekly Forecasts / Trends Ticker**: Pauseable horizontal marquee strip of implied probabilities from active matches and discovery catalog, inspired by Kalshi Weekly Forecasts.
-- **Right-Edge Marathon Rail**: Collapsible telemetry rail visible at `>=1380px` with a tactile toggle button.
 
 ## 6. Hero / Focal Moment
 - Prominent **Slate PnL Hero** in the topbar + interactive **Live Score Strip** (clicking a score chip scrolls to and expands the match card) + **2-column Expandable Match Grid** where an expanded match card spans full width as the focal stage.

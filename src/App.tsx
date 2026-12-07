@@ -60,7 +60,6 @@ import { DiscoveryStrip } from "./ui/DiscoveryStrip";
 import { GlassCursor } from "./ui/GlassCursor";
 import { SearchFilterBar } from "./ui/SearchFilterBar";
 import { ToastStack, type ToastItem, type ToastTone } from "./ui/ToastStack";
-import { PanelRightIcon } from "./ui/Icons";
 
 interface SlateData {
     matches: Match[];
@@ -151,7 +150,6 @@ function Cockpit() {
     const [searchQuery, setSearchQuery] = useState("");
     const [activeLeague, setActiveLeague] = useState("ALL");
     const [liveOnly, setLiveOnly] = useState(false);
-    const [railCollapsed, setRailCollapsed] = useState(false);
     const [focusMatchId, setFocusMatchId] = useState<string | null>(null);
     const [toasts, setToasts] = useState<ToastItem[]>([]);
     const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
@@ -811,30 +809,6 @@ function Cockpit() {
     return (
         <>
             <GlassCursor />
-            <button
-                type="button"
-                className="hud-rail-toggle"
-                aria-label={railCollapsed ? "Show telemetry rail" : "Hide telemetry rail"}
-                aria-expanded={!railCollapsed}
-                title={railCollapsed ? "Show telemetry rail" : "Hide telemetry rail"}
-                onClick={() => setRailCollapsed((c) => !c)}
-            >
-                <PanelRightIcon width={15} height={15} />
-            </button>
-            <aside
-                className={`hud-rail${railCollapsed ? " is-collapsed" : ""}`}
-                aria-hidden="true"
-            >
-                <span className="hud-cross top">+</span>
-                <div className="hud-rail-meta">
-                    <span className="hud-barcode" />
-                    <span>&#x2715;</span>
-                    <span className="hud-rail-vertical">Devnet / play money</span>
-                    <span className="hud-rail-vertical">Read only cockpit</span>
-                </div>
-                <div className="hud-wordmark">Halftime</div>
-                <span className="hud-cross bottom">+</span>
-            </aside>
             <div className="app-shell">
                 <Topbar
                     mode={sourceMode}

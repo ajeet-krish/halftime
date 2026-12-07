@@ -5,7 +5,8 @@ import type { Match } from "../data/source";
 import type { MatchStats } from "../data/statsSource";
 import { parse_scaled } from "../domain/money";
 import { ExternalLinkIcon } from "./Icons";
-import { MatchStory } from "./MatchStory";
+import { MatchStatsCore, SeasonMatrix } from "./MatchStory";
+import { MatchEvents } from "./MatchEvents";
 
 interface LiveSoccerBoardProps {
     fixtures: LiveSoccerFixture[];
@@ -347,17 +348,18 @@ export function LiveSoccerBoard({
                             </div>
 
                             {isExpanded ? (
-                                <div className="match-expanded-body">
-                                    <div className="match-expanded-main">
+                                <div className="match-bento">
+                                    <div className="bento-col-events">
                                         {stats !== null ? (
-                                            <MatchStory
-                                                stats={stats}
+                                            <MatchEvents
+                                                events={stats.events}
                                                 homeLabel={match.teamA}
                                                 awayLabel={match.teamB}
                                                 clockMinute={parseClockMinute(match)}
                                             />
                                         ) : (
-                                            <div className="match-story">
+                                            <div className="bento-telemetry-list">
+                                                <div className="bento-subhead">Fixture telemetry</div>
                                                 <div className="drawer-kv">
                                                     <span className="k">Matchup</span>
                                                     <span className="v">
@@ -373,7 +375,7 @@ export function LiveSoccerBoard({
                                                     <span className="v">{statusText(match)}</span>
                                                 </div>
                                                 <div className="drawer-kv">
-                                                    <span className="k">Matched markets</span>
+                                                    <span className="k">Markets</span>
                                                     <span className="v">{markets.length}</span>
                                                 </div>
                                                 <p className="xg-caption">
@@ -382,12 +384,86 @@ export function LiveSoccerBoard({
                                             </div>
                                         )}
                                     </div>
-                                    <div className="match-expanded-side">
+                                    <div className="bento-col-core">
+                                        {stats !== null ? (
+                                            <MatchStatsCore
+                                                stats={stats}
+                                                homeLabel={match.teamA}
+                                                awayLabel={match.teamB}
+                                            />
+                                        ) : (
+                                            <div className="bento-core-inner">
+                                                {impliedBlock}
+                                                {markets.length > 0 ? (
+                                                    <div className="diverging-stats">
+                                                        {markets.map((market) => {
+                                                            const odds = yesNoFromScaled(
+                                                                market.entryPriceScaled,
+                                                            );
+                                                            const noPct = 100n - odds.yesPct;
+                                                            return (
+                                                                <div
+                                                                    className="diverging-stat-row"
+                                                                    key={`div-${market.marketId}`}
+                                                                >
+                                                                    <span className="stat-value home">
+                                                                        {odds.yesPct.toString()}%
+                                                                    </span>
+                                                                    <div className="diverging-center">
+                                                                        <span
+                                                                            className="stat-label"
+                                                                            title={market.question}
+                                                                        >
+                                                                            {market.question}
+                                                                        </span>
+                                                                        <div
+                                                                            className="diverging-track"
+                                                                            aria-hidden="true"
+                                                                        >
+                                                                            <div className="diverging-half left">
+                                                                                <div
+                                                                                    className="diverging-fill home"
+                                                                                    style={{
+                                                                                        width: `${Math.min(100, Math.max(4, Number(odds.yesPct)))}%`,
+                                                                                    }}
+                                                                                />
+                                                                            </div>
+                                                                            <div className="diverging-half right">
+                                                                                <div
+                                                                                    className="diverging-fill away"
+                                                                                    style={{
+                                                                                        width: `${Math.min(100, Math.max(4, Number(noPct)))}%`,
+                                                                                    }}
+                                                                                />
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                    <span className="stat-value away">
+                                                                        {noPct.toString()}%
+                                                                    </span>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                ) : (
+                                                    <div className="bento-empty">
+                                                        No active Polymarket soccer market matched for this fixture.
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="bento-col-market">
                                         {impliedBlock}
                                         <div className="expanded-positions-head">
                                             Polymarket markets ({markets.length})
                                         </div>
                                         {marketsList}
+                                        <SeasonMatrix
+                                            season={stats?.season}
+                                            homeLabel={match.teamA}
+                                            awayLabel={match.teamB}
+                                        />
                                     </div>
                                 </div>
                             ) : (

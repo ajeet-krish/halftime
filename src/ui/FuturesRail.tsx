@@ -219,100 +219,37 @@ export function FuturesRail({ result, exposure, onSelectPosition }: FuturesRailP
                             </div>
 
                             {isExpanded ? (
-                                <div className="match-expanded-body">
-                                    <div className="match-expanded-main">
-                                        {leadOdds !== null && (
-                                            <div className="implied-row">
-                                                <span className="implied-label">Implied YES</span>
-                                                <div className="implied-bar">
-                                                    <div
-                                                        className="implied-yes"
-                                                        style={{
-                                                            width: `${Number(leadOdds.yesScaled) / 100}%`,
-                                                        }}
-                                                    />
-                                                    <div
-                                                        className="implied-no"
-                                                        style={{
-                                                            width: `${Number(leadOdds.noScaled) / 100}%`,
-                                                        }}
-                                                    />
-                                                </div>
-                                                <span className="implied-pct">
-                                                    {leadOdds.yesPct.toString()}%
-                                                    {leadOdds.deltaPct !== 0n && (
-                                                        <span
-                                                            className={`forecast-delta ${leadOdds.deltaPct > 0n ? "up" : "down"}`}
-                                                        >
-                                                            {" "}
-                                                            ({leadOdds.deltaPct > 0n ? "+" : ""}
-                                                            {leadOdds.deltaPct.toString()}%)
-                                                        </span>
-                                                    )}
-                                                </span>
-                                            </div>
-                                        )}
-
-                                        <div className="futures-expanded-table">
-                                            {group.positions.map((position, index) => {
-                                                const odds = yesNoScaled(position);
-                                                const posExp = exposure_cents(
-                                                    parse_scaled(position.markPriceScaled),
-                                                    position.sizeCents,
-                                                );
-                                                return (
-                                                    <div
-                                                        className="futures-outcome-row is-expanded-row"
-                                                        key={`${position.marketId}:${index}`}
-                                                    >
-                                                        <div className="futures-outcome-info">
-                                                            <span className="futures-outcome-name">
-                                                                {position.marketQuestion ??
-                                                                    shortMarketLabel(position)}
-                                                            </span>
-                                                            <span className="pos-sub">
-                                                                {dollars(posExp)} exp · {position.venue}
-                                                                {position.resolvesWhen
-                                                                    ? ` · ${position.resolvesWhen}`
-                                                                    : ""}
-                                                            </span>
-                                                        </div>
-                                                        <span className="futures-outcome-pct">
-                                                            {odds.yesPct.toString()}%
-                                                        </span>
-                                                        <button
-                                                            type="button"
-                                                            className={`yn-pill yes${position.side === "YES" ? " is-held" : ""}`}
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                onSelectPosition(position);
-                                                            }}
-                                                        >
-                                                            Yes {odds.yesCents.toString()}¢
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            className={`yn-pill no${position.side === "NO" ? " is-held" : ""}`}
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                onSelectPosition(position);
-                                                            }}
-                                                        >
-                                                            No {odds.noCents.toString()}¢
-                                                        </button>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-
+                                <div className="match-bento">
+                                    <div className="bento-col-events">
                                         {lead !== undefined && (
-                                            <div className="futures-rules-block">
-                                                <div className="futures-rules-head">
-                                                    <span className="expanded-positions-head-inline">
-                                                        Rules &amp; Resolution
+                                            <div className="bento-telemetry-list">
+                                                <div className="bento-subhead">Resolution &amp; Rules</div>
+                                                <div className="drawer-kv">
+                                                    <span className="k">Authority</span>
+                                                    <span className="v">
+                                                        <span className="authority-chip">
+                                                            {lead.resolutionAuthority}
+                                                        </span>
                                                     </span>
-                                                    <span className="authority-chip">
-                                                        {lead.resolutionAuthority}
+                                                </div>
+                                                {lead.resolvesWhen && (
+                                                    <div className="drawer-kv">
+                                                        <span className="k">Resolves</span>
+                                                        <span className="v">{lead.resolvesWhen}</span>
+                                                    </div>
+                                                )}
+                                                <div className="drawer-kv">
+                                                    <span className="k">Venue</span>
+                                                    <span className="v">{venues}</span>
+                                                </div>
+                                                <div className="drawer-kv">
+                                                    <span className="k">Dispute</span>
+                                                    <span className="v">
+                                                        {lead.disputeSignal === true
+                                                            ? "Flagged"
+                                                            : lead.disputeSignal === false
+                                                              ? "None"
+                                                              : "Unknown"}
                                                     </span>
                                                 </div>
                                                 <blockquote className="criteria-quote">
@@ -322,7 +259,139 @@ export function FuturesRail({ result, exposure, onSelectPosition }: FuturesRailP
                                         )}
                                     </div>
 
-                                    <div className="match-expanded-side">
+                                    <div className="bento-col-core">
+                                        <div className="bento-core-inner">
+                                            {leadOdds !== null && (
+                                                <div className="implied-row">
+                                                    <span className="implied-label">Implied YES</span>
+                                                    <div className="implied-bar">
+                                                        <div
+                                                            className="implied-yes"
+                                                            style={{
+                                                                width: `${Number(leadOdds.yesScaled) / 100}%`,
+                                                            }}
+                                                        />
+                                                        <div
+                                                            className="implied-no"
+                                                            style={{
+                                                                width: `${Number(leadOdds.noScaled) / 100}%`,
+                                                            }}
+                                                        />
+                                                    </div>
+                                                    <span className="implied-pct">
+                                                        {leadOdds.yesPct.toString()}%
+                                                        {leadOdds.deltaPct !== 0n && (
+                                                            <span
+                                                                className={`forecast-delta ${leadOdds.deltaPct > 0n ? "up" : "down"}`}
+                                                            >
+                                                                {" "}
+                                                                ({leadOdds.deltaPct > 0n ? "+" : ""}
+                                                                {leadOdds.deltaPct.toString()}%)
+                                                            </span>
+                                                        )}
+                                                    </span>
+                                                </div>
+                                            )}
+
+                                            <div className="diverging-stats">
+                                                {group.positions.map((position, index) => {
+                                                    const odds = yesNoScaled(position);
+                                                    const noPct = 100n - odds.yesPct;
+                                                    return (
+                                                        <div
+                                                            className="diverging-stat-row"
+                                                            key={`div-${position.marketId}:${index}`}
+                                                        >
+                                                            <span className="stat-value home">
+                                                                {odds.yesPct.toString()}%
+                                                            </span>
+                                                            <div className="diverging-center">
+                                                                <span className="stat-label">
+                                                                    {position.marketQuestion ??
+                                                                        shortMarketLabel(position)}
+                                                                </span>
+                                                                <div
+                                                                    className="diverging-track"
+                                                                    aria-hidden="true"
+                                                                >
+                                                                    <div className="diverging-half left">
+                                                                        <div
+                                                                            className="diverging-fill home"
+                                                                            style={{
+                                                                                width: `${Math.min(100, Math.max(4, Number(odds.yesPct)))}%`,
+                                                                            }}
+                                                                        />
+                                                                    </div>
+                                                                    <div className="diverging-half right">
+                                                                        <div
+                                                                            className="diverging-fill away"
+                                                                            style={{
+                                                                                width: `${Math.min(100, Math.max(4, Number(noPct)))}%`,
+                                                                            }}
+                                                                        />
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <span className="stat-value away">
+                                                                {noPct.toString()}%
+                                                            </span>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+
+                                            <div className="futures-expanded-table">
+                                                {group.positions.map((position, index) => {
+                                                    const odds = yesNoScaled(position);
+                                                    const posExp = exposure_cents(
+                                                        parse_scaled(position.markPriceScaled),
+                                                        position.sizeCents,
+                                                    );
+                                                    return (
+                                                        <div
+                                                            className="futures-outcome-row is-expanded-row"
+                                                            key={`${position.marketId}:${index}`}
+                                                        >
+                                                            <div className="futures-outcome-info">
+                                                                <span className="futures-outcome-name">
+                                                                    {position.marketQuestion ??
+                                                                        shortMarketLabel(position)}
+                                                                </span>
+                                                                <span className="pos-sub">
+                                                                    {dollars(posExp)} exp · {position.venue}
+                                                                </span>
+                                                            </div>
+                                                            <span className="futures-outcome-pct">
+                                                                {odds.yesPct.toString()}%
+                                                            </span>
+                                                            <button
+                                                                type="button"
+                                                                className={`yn-pill yes${position.side === "YES" ? " is-held" : ""}`}
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    onSelectPosition(position);
+                                                                }}
+                                                            >
+                                                                Yes {odds.yesCents.toString()}¢
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                className={`yn-pill no${position.side === "NO" ? " is-held" : ""}`}
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    onSelectPosition(position);
+                                                                }}
+                                                            >
+                                                                No {odds.noCents.toString()}¢
+                                                            </button>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="bento-col-market">
                                         <div className="expanded-positions-head">
                                             Your Futures Position ({group.positions.length})
                                         </div>
@@ -338,6 +407,8 @@ export function FuturesRail({ result, exposure, onSelectPosition }: FuturesRailP
                                                 parse_scaled(position.markPriceScaled),
                                                 position.sizeCents,
                                             );
+                                            const entryCents = parse_scaled(position.entryPriceScaled) / 100n;
+                                            const markCents = parse_scaled(position.markPriceScaled) / 100n;
                                             return (
                                                 <div
                                                     className="futures-summary-box"
@@ -349,6 +420,12 @@ export function FuturesRail({ result, exposure, onSelectPosition }: FuturesRailP
                                                             className={`pos-side ${position.side === "YES" ? "yes" : "no"}`}
                                                         >
                                                             {position.side}
+                                                        </span>
+                                                    </div>
+                                                    <div className="drawer-kv">
+                                                        <span className="k">Entry / Mark</span>
+                                                        <span className="v">
+                                                            {entryCents.toString()}¢ / {markCents.toString()}¢
                                                         </span>
                                                     </div>
                                                     <div className="drawer-kv">

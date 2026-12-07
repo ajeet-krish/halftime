@@ -218,7 +218,7 @@ function Cockpit() {
             observer.observe(el);
         }
         return () => observer.disconnect();
-    }, [data]);
+    }, [data, viewMode, searchQuery, activeLeague, liveOnly]);
 
     useEffect(() => {
         if (!replayEnabled || replayTick >= REPLAY_TICK_COUNT) {

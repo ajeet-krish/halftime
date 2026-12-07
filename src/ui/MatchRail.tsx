@@ -201,7 +201,7 @@ export function MatchRail({
     return (
         <>
             {exposure !== undefined && (
-                <div className="slate-exposure scroll-reveal" aria-label="Slate exposure">
+                <div className="slate-exposure" aria-label="Slate exposure">
                     <span className="exp-label">Exposure</span>
                     <span className="exp-total">{dollars(exposure.totalCents)}</span>
                     <span className="exp-side">YES {dollars(exposure.yesCents)}</span>
@@ -209,7 +209,7 @@ export function MatchRail({
                 </div>
             )}
             {groups.length > 0 && (
-                <div className="score-strip scroll-reveal" role="list" aria-label="Live scores">
+                <div className="score-strip" role="list" aria-label="Live scores">
                     {groups.map(({ match }) => (
                         <button
                             type="button"
@@ -255,7 +255,7 @@ export function MatchRail({
                     return (
                         <section
                             id={`match-card-${match.id}`}
-                            className={`match-card scroll-reveal glow-surface${match.status === "LIVE" ? " is-live" : ""}${isExpanded ? " is-expanded" : ""}`}
+                            className={`match-card glow-surface${match.status === "LIVE" ? " is-live" : ""}${isExpanded ? " is-expanded" : ""}`}
                             key={match.id}
                             style={cardStyle}
                             aria-label={`${match.teamA} versus ${match.teamB}`}
@@ -386,7 +386,7 @@ export function MatchRail({
             </div>
 
             {unmatched.length > 0 && (
-                <section className="match-card unmatched-section scroll-reveal glow-surface" onPointerMove={handleCardPointerMove}>
+                <section className="match-card unmatched-section glow-surface" onPointerMove={handleCardPointerMove}>
                     <div className="unmatched-label">Unmatched positions</div>
                     {unmatched.map((position, index) => (
                         <PositionRow

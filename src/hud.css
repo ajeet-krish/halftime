@@ -889,7 +889,8 @@ button.badge:disabled,
 }
 
 .match-card {
-  animation: card-rise 0.36s var(--ease-snappy) backwards;
+  opacity: 1;
+  animation: card-rise 0.36s var(--ease-snappy) both;
   transition:
     transform 0.2s var(--ease-snappy),
     border-color 0.2s ease,

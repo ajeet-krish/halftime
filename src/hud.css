@@ -1550,7 +1550,12 @@ button.badge:disabled,
 
 /* ---------- Polymarket-style Futures Cards (3-column + expandable) ---------- */
 .futures-section {
-  margin-top: 8px;
+  margin-top: 12px;
+}
+
+.discovery-section {
+  padding-top: 14px;
+  border-top: 1px solid var(--glass-border);
 }
 
 .futures-section-head {
@@ -1689,6 +1694,7 @@ button.badge:disabled,
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
   transition:
     transform 0.14s var(--ease-snappy),
@@ -1744,6 +1750,10 @@ button.badge:disabled,
   padding: 8px 14px;
   background: rgba(255, 255, 255, 0.02);
   border-top: 1px solid var(--glass-border);
+}
+
+.futures-card-foot .discovery-link {
+  margin-top: 0;
 }
 
 .futures-rules-block {

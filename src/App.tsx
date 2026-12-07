@@ -9,7 +9,10 @@ import {
     FixtureStatsClient,
     loadDefaultFixtureStats,
 } from "./data/fixtureStatsClient";
-import { fetchLiveStatsForMatches } from "./data/espnStatsClient";
+import {
+    fetchEspnMatchSummary,
+    fetchLiveStatsForMatches,
+} from "./data/espnStatsClient";
 import {
     BOARD_LEAGUES,
     fetchTodaysLiveSoccerBoard,
@@ -142,6 +145,9 @@ function Cockpit() {
     const [statsByMatch, setStatsByMatch] = useState<
         Record<string, MatchStats | null>
     >({});
+    const [loadingStatsMatchId, setLoadingStatsMatchId] = useState<string | null>(
+        null,
+    );
     const [searchQuery, setSearchQuery] = useState("");
     const [activeLeague, setActiveLeague] = useState("ALL");
     const [liveOnly, setLiveOnly] = useState(false);
@@ -728,6 +734,28 @@ function Cockpit() {
     const clearExternalFocus = useCallback(() => {
         setFocusMatchId(null);
     }, []);
+
+    const handleExpandLiveMatch = useCallback(
+        async (match: Match) => {
+            if (!match.id.startsWith("espn-")) {
+                return;
+            }
+            if (statsByMatch[match.id] !== undefined && statsByMatch[match.id] !== null) {
+                return;
+            }
+            const espnId = match.id.slice(5);
+            setLoadingStatsMatchId(match.id);
+            const liveStats = await fetchEspnMatchSummary(espnId, match.id);
+            setLoadingStatsMatchId((curr) => (curr === match.id ? null : curr));
+            if (liveStats !== null) {
+                setStatsByMatch((prev) => ({
+                    ...prev,
+                    [match.id]: liveStats,
+                }));
+            }
+        },
+        [statsByMatch],
+    );
     const totalFilterCount =
         viewMode === "live-board" ? liveFixtures.length : result.groups.length;
     const shownFilterCount =
@@ -866,6 +894,10 @@ function Cockpit() {
                         fixtures={filteredLiveFixtures}
                         loading={boardLoading}
                         statsByMatch={statsByMatch}
+                        loadingStatsMatchId={loadingStatsMatchId}
+                        onExpandMatch={(match) => {
+                            void handleExpandLiveMatch(match);
+                        }}
                         hasActiveFilters={hasActiveFilters}
                         onClearFilters={clearFilters}
                     />

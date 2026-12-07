@@ -227,7 +227,10 @@ export default function XgChart({
     };
 
     const momentumBuckets = useMemo(
-        () => (isEmpty ? [] : buildMomentumBuckets(sortedA, sortedB, events, xMax)),
+        () =>
+            isEmpty && events.length === 0
+                ? []
+                : buildMomentumBuckets(sortedA, sortedB, events, xMax),
         [isEmpty, sortedA, sortedB, events, xMax],
     );
 
@@ -271,7 +274,36 @@ export default function XgChart({
             </div>
 
             {isEmpty ? (
-                <p className="xg-caption">No xG data for this match.</p>
+                <>
+                    <p className="xg-caption">No xG data for this match.</p>
+                    {events.length > 0 && (
+                        <div className="momentum-strip" aria-label="Attack momentum">
+                            <span className="momentum-label">Momentum</span>
+                            <div className="momentum-bars">
+                                {momentumBuckets.map((b) => (
+                                    <div className="momentum-col" key={b.index}>
+                                        <div className="momentum-half top">
+                                            {b.homePct > 0 && (
+                                                <div
+                                                    className="momentum-bar home"
+                                                    style={{ height: `${Math.max(12, b.homePct)}%` }}
+                                                />
+                                            )}
+                                        </div>
+                                        <div className="momentum-half bottom">
+                                            {b.awayPct > 0 && (
+                                                <div
+                                                    className="momentum-bar away"
+                                                    style={{ height: `${Math.max(12, b.awayPct)}%` }}
+                                                />
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </>
             ) : (
                 <>
                     <div className="xg-svg-wrap">

@@ -12,7 +12,13 @@
  */
 
 import type { Match, SourceMode } from "./source";
-import type { MatchStats, StatsSource, TeamStats, XgEvent } from "./statsSource";
+import type {
+    MatchStats,
+    SeasonTeamStats,
+    StatsSource,
+    TeamStats,
+    XgEvent,
+} from "./statsSource";
 
 const ESPN_SOCCER_BASE = "https://site.api.espn.com/apis/site/v2/sports/soccer";
 const DEFAULT_LEAGUES = ["eng.1", "uefa.champions"];
@@ -60,7 +66,18 @@ export interface EspnKeyEventRaw {
     shortText?: string;
 }
 
+export interface EspnHeaderCompetitorRaw {
+    homeAway?: string;
+    record?: Array<{ summary?: string; type?: string }>;
+    form?: string;
+}
+
 export interface EspnSummaryRaw {
+    header?: {
+        competitions?: Array<{
+            competitors?: EspnHeaderCompetitorRaw[];
+        }>;
+    };
     boxscore?: {
         teams?: EspnBoxscoreTeam[];
     };
@@ -149,11 +166,22 @@ function extractTeamStats(team: EspnBoxscoreTeam | undefined): TeamStats {
 
 function mapEventKind(typeText: string | undefined): XgEvent["kind"] | null {
     const lower = (typeText ?? "").toLowerCase();
+    if (lower.includes("save")) return "SAVE";
+    if (lower.includes("shot")) return "SHOT";
     if (lower.includes("goal")) return "GOAL";
     if (lower.includes("yellow")) return "YELLOW";
     if (lower.includes("red")) return "RED";
     if (lower.includes("sub")) return "SUB";
     if (lower.includes("penalty")) return "PENALTY";
+    if (lower.includes("injury")) return "INJURY";
+    if (
+        lower.includes("halftime") ||
+        lower.includes("half time") ||
+        lower.includes("full time") ||
+        lower.includes("end ")
+    ) {
+        return "PERIOD";
+    }
     return null;
 }
 
@@ -168,6 +196,57 @@ function parseMinuteNumber(displayValue: string | undefined, value: number | und
         return Math.max(0, Math.trunc(value / 60));
     }
     return 0;
+}
+
+function parseSeasonTeam(comp: EspnHeaderCompetitorRaw | undefined): SeasonTeamStats | null {
+    if (!comp) return null;
+    const summaryText =
+        comp.record?.find((r) => r.type === "total")?.summary ??
+        comp.record?.[0]?.summary ??
+        "";
+    const match = /^(\d+)-(\d+)-(\d+)$/.exec(summaryText.trim());
+    const cleanForm = (comp.form ?? "")
+        .toUpperCase()
+        .replace(/[^WDL]/g, "")
+        .slice(-5);
+
+    if (!match && cleanForm === "") {
+        return null;
+    }
+
+    const wins = match ? Number.parseInt(match[1] ?? "0", 10) : 0;
+    const draws = match ? Number.parseInt(match[2] ?? "0", 10) : 0;
+    const losses = match ? Number.parseInt(match[3] ?? "0", 10) : 0;
+
+    return {
+        formLast5: cleanForm,
+        played: wins + draws + losses,
+        wins,
+        draws,
+        losses,
+        goalsFor: 0,
+        goalsAgainst: 0,
+        xgForScaled: "0",
+        xgAgainstScaled: "0",
+        points: wins * 3 + draws,
+    };
+}
+
+function extractSeasonFromHeader(
+    summary: EspnSummaryRaw,
+): { home: SeasonTeamStats; away: SeasonTeamStats } | undefined {
+    const competitors = summary.header?.competitions?.[0]?.competitors;
+    if (!competitors || competitors.length < 2) {
+        return undefined;
+    }
+    const homeComp = competitors.find((c) => c.homeAway === "home") ?? competitors[0];
+    const awayComp = competitors.find((c) => c.homeAway === "away") ?? competitors[1];
+    const home = parseSeasonTeam(homeComp);
+    const away = parseSeasonTeam(awayComp);
+    if (!home || !away) {
+        return undefined;
+    }
+    return { home, away };
 }
 
 /** Maps an ESPN summary response into Halftime's MatchStats contract. */
@@ -203,15 +282,42 @@ export function mapEspnSummaryToMatchStats(
         });
     }
 
+    const season = extractSeasonFromHeader(summary);
+
     return {
         matchId,
         home: extractTeamStats(homeTeam),
         away: extractTeamStats(awayTeam),
         xgSeries: { A: [], B: [] },
         events,
+        ...(season !== undefined ? { season } : {}),
         sourceLabel: "ESPN live stats (no live xG)",
         lastUpdatedTs: Date.now(),
     };
+}
+
+/**
+ * Fetches live ESPN match summary stats for a single ESPN event ID.
+ * Returns null on network or upstream error.
+ */
+export async function fetchEspnMatchSummary(
+    espnEventId: string,
+    matchId: string,
+    signal?: AbortSignal,
+): Promise<MatchStats | null> {
+    try {
+        const res = await fetch(
+            `${ESPN_SOCCER_BASE}/all/summary?event=${encodeURIComponent(espnEventId)}`,
+            { signal },
+        );
+        if (!res.ok) {
+            return null;
+        }
+        const summary = (await res.json()) as EspnSummaryRaw;
+        return mapEspnSummaryToMatchStats(matchId, summary);
+    } catch {
+        return null;
+    }
 }
 
 /**

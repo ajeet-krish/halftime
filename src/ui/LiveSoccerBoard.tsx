@@ -12,6 +12,8 @@ interface LiveSoccerBoardProps {
     fixtures: LiveSoccerFixture[];
     loading: boolean;
     statsByMatch?: Record<string, MatchStats | null>;
+    loadingStatsMatchId?: string | null;
+    onExpandMatch?: (match: Match) => void;
     hasActiveFilters?: boolean;
     onClearFilters?: () => void;
     externalFocusMatchId?: string | null;
@@ -68,6 +70,8 @@ export function LiveSoccerBoard({
     fixtures,
     loading,
     statsByMatch,
+    loadingStatsMatchId = null,
+    onExpandMatch,
     hasActiveFilters = false,
     onClearFilters,
     externalFocusMatchId,
@@ -131,18 +135,28 @@ export function LiveSoccerBoard({
 
     const toggleMatch = (matchId: string) => {
         const nextId = expandedMatchId === matchId ? null : matchId;
+        if (nextId !== null) {
+            const target = fixtures.find((f) => f.match.id === nextId)?.match;
+            if (target !== undefined) {
+                onExpandMatch?.(target);
+            }
+        }
         setExpandedWithTransition(nextId, nextId !== null);
     };
 
     const focusMatch = useCallback(
         (matchId: string) => {
+            const target = fixtures.find((f) => f.match.id === matchId)?.match;
+            if (target !== undefined) {
+                onExpandMatch?.(target);
+            }
             if (expandedMatchId !== matchId) {
                 setExpandedWithTransition(matchId, true);
             } else {
                 scrollElementBelowHeader(`live-card-${matchId}`, "smooth");
             }
         },
-        [expandedMatchId, setExpandedWithTransition, scrollElementBelowHeader],
+        [expandedMatchId, fixtures, onExpandMatch, setExpandedWithTransition, scrollElementBelowHeader],
     );
 
     useEffect(() => {
@@ -357,6 +371,12 @@ export function LiveSoccerBoard({
                                                 awayLabel={match.teamB}
                                                 clockMinute={parseClockMinute(match)}
                                             />
+                                        ) : loadingStatsMatchId === match.id ? (
+                                            <div className="bento-telemetry-list" aria-label="Loading live events">
+                                                <div className="glass-skeleton sk-row sm" />
+                                                <div className="glass-skeleton sk-row" />
+                                                <div className="glass-skeleton sk-row" />
+                                            </div>
                                         ) : (
                                             <div className="bento-telemetry-list">
                                                 <div className="bento-subhead">Fixture telemetry</div>
@@ -391,6 +411,12 @@ export function LiveSoccerBoard({
                                                 homeLabel={match.teamA}
                                                 awayLabel={match.teamB}
                                             />
+                                        ) : loadingStatsMatchId === match.id ? (
+                                            <div className="bento-core-inner" aria-label="Loading live stats">
+                                                <div className="glass-skeleton sk-row lg" />
+                                                <div className="glass-skeleton sk-row" />
+                                                <div className="glass-skeleton sk-row sm" />
+                                            </div>
                                         ) : (
                                             <div className="bento-core-inner">
                                                 {impliedBlock}

@@ -150,6 +150,52 @@ describe("mapEspnSummaryToMatchStats", () => {
         expect(stats.events[1]?.team).toBe("B");
         expect(stats.sourceLabel).toBe("ESPN live stats (no live xG)");
     });
+
+    test("extracts season record and formLast5 from header competitors and maps SHOT/SAVE events", () => {
+        const stats = mapEspnSummaryToMatchStats("espn-123", {
+            header: {
+                competitions: [
+                    {
+                        competitors: [
+                            {
+                                homeAway: "home",
+                                record: [{ type: "total", summary: "10-4-2" }],
+                                form: "WWDLW",
+                            },
+                            {
+                                homeAway: "away",
+                                record: [{ type: "total", summary: "7-5-4" }],
+                                form: "LDLWW",
+                            },
+                        ],
+                    },
+                ],
+            },
+            keyEvents: [
+                {
+                    clock: { displayValue: "14'" },
+                    type: { text: "Shot on Goal" },
+                    team: { id: "1" },
+                    shortText: "Effort on goal",
+                },
+                {
+                    clock: { displayValue: "15'" },
+                    type: { text: "Save" },
+                    team: { id: "2" },
+                    shortText: "Keeper save",
+                },
+            ],
+        });
+
+        expect(stats.season?.home.wins).toBe(10);
+        expect(stats.season?.home.draws).toBe(4);
+        expect(stats.season?.home.losses).toBe(2);
+        expect(stats.season?.home.points).toBe(34);
+        expect(stats.season?.home.formLast5).toBe("WWDLW");
+        expect(stats.season?.away.points).toBe(26);
+        expect(stats.season?.away.formLast5).toBe("LDLWW");
+        expect(stats.events.map((e) => e.kind)).toEqual(["SHOT", "SAVE"]);
+    });
 });
 
 describe("fetchLiveStatsForMatches", () => {

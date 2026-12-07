@@ -1,54 +1,18 @@
 # Halftime: Your Home for Sports Prediction Markets
 
-**Live demo: https://halftimesports.vercel.app** (fixture mode, no wallet or API key needed; open "Verify record" in any position drawer to check the devnet provenance live)
-
 Prediction markets solved liquidity. They forgot match day. On a Saturday afternoon you hold six positions across three live matches, maybe on two venues, and no venue shows you the whole picture: each one shows its own slice, grouped by category, in pro-trader language. Meanwhile match stats live in a second window, scores in a third, and "who resolves this and how" is buried where nobody looks.
 
-Halftime is the centralized hub for sports prediction markets with comprehensive match stats. One screen groups your positions under the matches you actually care about, puts the live score and your PnL side by side, and opens into a resolution panel that quotes the venue's own criteria verbatim and links to an on-chain record you can check yourself. It is your home for all things sports: match stats, betting positions, futures, and discovery in one window, so you never need multiple tabs open again.
+**Halftime is the centralized hub for sports prediction markets with comprehensive match stats.** One screen groups your positions under the matches you actually care about, puts the live score and your PnL side by side, and opens into a resolution panel that quotes the venue's own criteria verbatim and links to an on-chain record you can check yourself. Your home for all things sports: match stats, betting positions, futures, and discovery in one window, so you never need multiple tabs open again.
 
-Built as a read-only game-day cockpit on Solana. Halftime is not a venue: it holds no funds, runs no order book, matches no orders, and never signs a trade for you. It is not advice, not a recommendation, and not a claim about returns. The judging demo runs on a synthetic fixture slate that the disclosure footer labels permanently, all provenance records are written on devnet with play money, and the wallet connection is display only.
+![Match Story expanded on Liverpool versus Brighton: cumulative xG chart, minute-by-minute events, possession and shots telemetry, held positions with live PnL, and the season table](screenshots/match-card-expanded.png)
 
-## Screenshots
+**Demo video:** pending, Loom link goes here (pitch, 3 minutes)
 
-![Full Demo Slate cockpit: sticky topbar with Slate PnL, weekly forecasts ticker, exposure line, three match cards with nested positions, futures rail, rules-based discovery, and the permanent disclosure footer](screenshots/demo-slate-fullpage.png)
+**Live demo:** https://halftimesports.vercel.app (fixture mode, no wallet or API key needed; open "Verify record" in any position drawer to check the devnet provenance live)
 
-![Full Live Board: today's ESPN soccer fixtures across Champions League, Premier League, Bundesliga, Serie A, and La Liga, paired with live Polymarket markets and deep links](screenshots/live-board-fullpage.png)
+## The product
 
-![Match rail with three match cards, six nested positions, live score bugs, and slate PnL recomputed in exact cents](screenshots/match-overview.png)
-
-![Match Story expanded: cumulative xG step chart, minute-by-minute events timeline, possession and shots telemetry, held positions, and the season table](screenshots/match-card-expanded.png)
-
-![Position drawer with "What you are betting on", PnL in exact cents, resolution authority, dispute status, and venue criteria quoted verbatim](screenshots/position-details.png)
-
-![Futures and tournament markets rail with Golden Boot and Champions League exposure pills](screenshots/futures-overview.png)
-
-![Expanded futures position: resolution rules quoted verbatim, implied probability, held side, entry and mark, exposure, unrealized PnL, and one-click provenance verify](screenshots/futures-expanded.png)
-
-![Discovery strip: markets suggested because of your positions, with disclosed ranking and direct venue deep links](screenshots/suggested-positions.png)
-
-![Expanded suggestion with "Why suggested" rationale, implied YES/NO, venue market detail, and Polymarket deep link](screenshots/suggested-expanded.png)
-
-![Live Board expanded match: Spurs versus Arsenal with ESPN live stats (possession, shots, corners, fouls), Polymarket markets, and the season table](screenshots/live-match-market.png)
-
-## Primary Features
-
-1. **Match-grouped live PnL**: every position nested under the match it belongs to, with PnL recomputed in exact cents and moving as the score and marks move.
-2. **Dual view mode (Demo Slate + Live Board)**: toggle in the topbar between the deterministic Demo Slate (10-tick live replay with Arsenal 71' goal) and the Live Board (today's ESPN soccer matches paired with live Polymarket Gamma markets, direct event links, and on-demand ESPN summary stats focused on pulled possession and shots).
-3. **Comprehensive match stats in one place**: Match Story deep dive with cumulative xG, events timeline, team stats, and season form on Demo Slate; pulled possession and shots telemetry on Live Board. No second window for scores or stats.
-4. **Liquid Glass 3-column bento cockpit**: View Transition card expansion, sticky topbar with pinned game summary score strip, `SearchFilterBar` (search, league pills, live-only filter, and live feed health pills for Helius RPC, Helius WS, ESPN, Polymarket, and Jupiter), `ForecastsTicker`, `ToastStack`, and `GlassCursor`.
-5. **Card market context**: a form guide (last five W/D/L cells), a venue lines board (HOME, DRAW, AWAY plus over/under) labeled "Venue prices, not predictions", and an implied probability bar labeled "Implied probability from market price, not a prediction".
-6. **Exposure everywhere**: a slate exposure line (total plus YES and NO split) above the score strip, an exposure pill per match card, and a Polymarket-style Liquid Glass `FuturesRail` with expandable YES/NO views and per-tournament exposure.
-7. **Resolution transparency and double on-chain verify**: each position drawer opens with "What you are betting on" (question, market type, resolves when, max payout), verbatim venue criteria, a dispute badge, and one-click verify running six SPL Memo checks plus four Anchor `ChainHead` PDA checks (ten PASS lines live on devnet with Explorer links).
-8. **Rules-based discovery and cross-venue onboarding**: Liquid Glass `DiscoveryStrip` with disclosed ranking (held match, then team, then tournament), read-only Solana wallet connect / paste fallback with Helius devnet SPL token scan (`OnChainHoldings`) and WebSocket watcher (`heliusWs`), `ImportPositionsPanel` (Polymarket EVM lookup and CSV upload/paste), and session-only `ManualEntryForm` labeled unverified.
-9. **Allowlisted read-only Vercel API proxies**: `api/rpc.ts`, `api/prediction.ts`, `api/polymarket.ts`, and `api/polymarket-positions.ts` keep API keys server-side and enforce read-only access.
-
-## Demo video
-
-Demo video pending: Loom link goes here (pitch, 3 minutes)
-
-## The gaps we close
-
-Sports prediction markets have real volume and real fans, but the fan experience is fragmented across three layers that were each built for someone else.
+Halftime is a read-only game-day cockpit built as a response to three gaps in the market, and as the consumer experience the Solana Foundation asked for.
 
 **Kalshi** gives you event markets and a pro-oriented cross-market PnL view. The portfolio is grouped the way a trader thinks: by series, by category, by ticker. A fan holding six positions across three Saturday matches has to mentally reassemble that into "how am I doing on the 3pm slate?". Match stats, if you want them, live somewhere else entirely.
 
@@ -72,9 +36,18 @@ The positioning comes straight from the Solana Foundation Request for Startups: 
 
 Resolution trust is grounded in measured numbers: a 0.38% dispute rate (BullpenBrief, 143,286 Polymarket markets, Mar 2025 to Aug 2026) and a 13.9% flip rate among disputed markets (polym.uk, 432 disputes). Those numbers are why the drawer shows who resolves and how, with criteria quoted verbatim and an independent record where we logged the outcome.
 
-## Full Feature breakdown
+Built as a read-only cockpit on Solana. Halftime is not a venue: it holds no funds, runs no order book, matches no orders, and never signs a trade for you. It is not advice, not a recommendation, and not a claim about returns. The judging demo runs on a synthetic fixture slate that the disclosure footer labels permanently, all provenance records are written on devnet with play money, and the wallet connection is display only.
 
-Everything below describes the shipped site.
+## Feature breakdown
+
+1. [Match rail cockpit](#match-rail-cockpit)
+2. [Match cards with nested positions](#match-cards-with-nested-positions)
+3. [Match Story: match stats in one panel](#match-story-match-stats-in-one-panel)
+4. [Position drawer and on-chain verify](#position-drawer-and-on-chain-verify)
+5. [Futures rail](#futures-rail)
+6. [Live Board](#live-board)
+7. [Discovery strip](#discovery-strip)
+8. [Onboarding and honesty surfaces](#onboarding-and-honesty-surfaces)
 
 ### Match rail cockpit
 
@@ -82,81 +55,57 @@ Open the app and you land on one screen: a topbar with the logo, the Demo Slate 
 
 The slate PnL in the topbar is the sum of every nested position, recomputed from integer cents with bigint math, so no floating point error creeps into what you see. When a mark updates, the score and the PnL move together on the same screen.
 
-![Full Demo Slate cockpit with match cards, nested positions, and slate PnL ticker](screenshots/demo-slate-fullpage.png)
+![Full Demo Slate cockpit with sticky topbar, forecasts ticker, exposure line, match cards, futures rail, discovery strip, and disclosure footer](screenshots/demo-slate-fullpage.png)
 
-### Match card with nested positions
+### Match cards with nested positions
 
 Each match card carries the score bug at the top, then the context rows: an implied probability bar with YES/NO percentages (tooltipped as implied from market price, not a prediction), a form row of the last five W/D/L cells for both teams, and a lines board with HOME, DRAW, AWAY and over/under prices titled "Venue prices, not predictions". The header also shows an exposure pill so you can see the money at risk on that match without opening anything. Below that, one row per position: side, size, entry, mark, and PnL in signed dollars (for example +$6.40). Rows are tappable and open the position drawer.
 
 Positions never get dropped. The grouping engine assigns each position to a match by event id with a title fallback, and anything unmatched shows up in the explicit bucket with its own summary count.
 
-![Match rail with score bugs and nested position rows](screenshots/match-overview.png)
+![Three match cards with live score bugs, implied probability, form guides, venue lines, and nested position rows with PnL](screenshots/match-overview.png)
 
-### Match Story: comprehensive match stats without a second window
+### Match Story: match stats in one panel
 
 The "Match stats" button on any card expands a Match Story panel: a cumulative xG step chart with goal and chance events marked along it, a minute-by-minute events timeline, a team stats comparison, and a season block showing each side's record, goals, and season xG. On the Demo Slate the stats come from the fixture stats source and are labeled as modeled rather than live, in the same honesty spirit as the scores. On the Live Board the same panel pulls on-demand ESPN summary stats focused on pulled possession and shots.
 
 This is where the "home for all things sports" claim is earned: you read the match, your positions, and the telemetry in one panel instead of juggling a stats site, a score app, and a venue tab.
 
-![Match Story with xG chart, events timeline, stats, held positions, and season table](screenshots/match-card-expanded.png)
+![Match Story with cumulative xG chart, events timeline, possession and shots stats, held positions, and season table](screenshots/match-card-expanded.png)
 
-### Position drawer: resolution transparency
+### Position drawer and on-chain verify
 
 Tap a position row and the drawer opens with "What you are betting on": the market question, the market type, when it resolves, and the max payout, stated before any money detail. Then comes the money detail (entry, mark, PnL in cents) and the trust detail: a resolution authority chip naming who settles the market, the venue's resolution criteria quoted verbatim with no paraphrasing or spin, and a dispute badge when one exists. This is the second wow moment: roughly 1 in 8 disputed Polymarket markets ends with a different outcome than the disputed proposal, so "who decides and how" is not pedantry, it is the question the fan never gets answered in the venue UI.
 
-Where a provenance record exists, the drawer links it and offers one-click verify. Halftime quotes criteria, it does not interpret them, and it never claims an outcome the venue has not settled.
+Where a provenance record exists, the drawer links it and offers one-click verify. The verify card runs both records in front of you: six SPL Memo checks (local SHA-256 re-derivation, byte-compared `getTransaction` fetch, chain link to genesis) plus four Anchor `ChainHead` PDA checks (account exists, append count, chain head hash, expected authority). Live on devnet that is ten PASS lines with Solana explorer links. Trust comes from reproducibility, not assertion: nothing is hard-coded as "verified", and if any single line fails, the card shows FAIL with the reason. Halftime quotes criteria, it does not interpret them, and it never claims an outcome the venue has not settled.
 
-![Position drawer with PnL detail, authority chip, verbatim criteria, and dispute badge](screenshots/position-details.png)
-
-### On-chain verify card: double verify
-
-The verify card runs both records in front of you. The memo record gets six checks: the canonical JSON re-derives to the expected SHA-256 hash locally, the same bytes are fetched from chain with `getTransaction` and byte-compared, and the chain link (this record's `priorHash` equals the previous record's hash, genesis is 64 zeros) is confirmed. The Anchor second record then gets four checks against the chain head account: the account exists, the append count is recorded, the chain head hash matches the memo record, and the authority is the expected one. Live on devnet that is ten PASS lines, plus the line "Anchor chain head (from proof file)" showing the count and PDA, and it ends with Solana explorer links so you can open the raw transactions yourself.
-
-Trust comes from reproducibility, not assertion: nothing is hard-coded as "verified". If any single line fails, the card shows FAIL with the reason. Memo remains primary; the Anchor account is the second record that must agree with it.
+![Position drawer with "What you are betting on", side and size, unrealized PnL, resolution authority, dispute status, and venue criteria quoted verbatim](screenshots/position-details.png)
 
 ### Futures rail
 
 Tournament positions do not belong to a single match, so they get their own rail below the match cards: one card per tournament (Champions League, Golden Boot) with an exposure pill per tournament showing the money at risk at current marks. Rows open the same position drawer as match positions, with resolution rules quoted verbatim and a one-click provenance verify.
 
-![Futures and tournament markets rail](screenshots/futures-overview.png)
+![Futures and tournament markets rail with Golden Boot and Champions League exposure pills](screenshots/futures-overview.png)
 
-![Expanded futures position with resolution rules and provenance verify](screenshots/futures-expanded.png)
+![Expanded futures position: resolution rules, implied probability, held side, entry and mark, exposure, unrealized PnL, and provenance verify](screenshots/futures-expanded.png)
 
-### Live Board: today's fixtures, live stats, venue markets
+### Live Board
 
 Toggle to Live Board in the topbar for today's ESPN soccer fixtures across the Premier League, Champions League, La Liga, Serie A, and Bundesliga, paired with active Polymarket Gamma soccer markets and direct event deep links. Expand any match for on-demand possession and shots telemetry, the events timeline, implied probability from the lead market, and the season table. Feed health pills in the SearchFilterBar report the real status of Helius RPC, Helius WS, ESPN, Polymarket, and Jupiter so you always know which numbers are live and which are fixture.
 
-![Full Live Board with ESPN fixtures across five leagues](screenshots/live-board-fullpage.png)
-
-![Live Board expanded match with ESPN stats and Polymarket markets](screenshots/live-match-market.png)
+![Live Board expanded match: Spurs versus Arsenal with ESPN possession and shots stats, events timeline, Polymarket markets, and season table](screenshots/live-match-market.png)
 
 ### Discovery strip
 
 Below the rail, "Suggested because of your positions" lists markets connected to what you already hold, ranked held match, then held team, then held tournament, with the ranking order and the "no link, no suggestion" rule disclosed in a note under the strip. Cold markets are never shown. It is display only: no advice, no trade execution, just a disclosed rationale and a venue deep link.
 
-![Discovery strip with disclosed ranking](screenshots/suggested-positions.png)
+![Discovery strip with three suggested markets, disclosed ranking, and venue deep links](screenshots/suggested-positions.png)
 
-![Expanded suggestion with rationale and venue market detail](screenshots/suggested-expanded.png)
+![Expanded suggestion with "Why suggested" rationale, implied YES/NO, venue market detail, and Polymarket deep link](screenshots/suggested-expanded.png)
 
-### Manual entry and import
+### Onboarding and honesty surfaces
 
-A tertiary form lets you add a position you hold elsewhere so the cockpit shows your full picture. Every field it produces is labeled unverified, the resolution authority reads "Manual entry (unverified)", and entries stay in this session only: refresh and they are gone. `ImportPositionsPanel` accepts a Polymarket address lookup or CSV upload/paste. Nothing is written to chain and nothing is signed.
-
-### Live fixture replay
-
-The fixture slate replays deterministically: over ten ticks at 1.5 seconds each, clocks advance, an Arsenal goal lands at 71 minutes, marks move, and PnL, implied probability, and exposure recompute live on screen; the state then holds. Append `?static=1` to the URL to freeze the replay, which is what the site tests and screenshots use.
-
-### Wallet chip and paste fallback
-
-The topbar wallet chip connects a wallet in read-only mode or accepts a pasted public key, then displays a truncated address so you can see which account you are inspecting. The app never requests a signature and never constructs a trade. If no wallet extension is present (a common judge laptop situation), the paste-a-public-key fallback still shows the full cockpit.
-
-### Disclosure footer
-
-A footer is always on screen with the data source label (fixture or live), the play-money notice, the soccer-only data rights scope, and the plain statement that Halftime is not a venue and not advice. Every honesty statement lives here permanently rather than in the topbar. It is deliberately boring and deliberately permanent.
-
-### Fixture-first demo mode
-
-The judging demo runs on a synthetic Saturday slate (3 matches, 6 positions, one resolved market) with zero network calls, so it works on a hostile conference network. The footer labels the data as "fixture data: synthetic Saturday soccer slate, not live" on every screen, and live mode (Jupiter Prediction API, which needs an API key and blocks US IPs) is a bonus with automatic fixture fallback, never a demo dependency.
+Cross-venue onboarding never requires a wallet extension: the topbar wallet chip connects in read-only mode or accepts a pasted public key (display only, never a signature). `ImportPositionsPanel` accepts a Polymarket address lookup or CSV upload/paste; `ManualEntryForm` adds a position held elsewhere, labeled unverified and kept in this session only. The fixture slate replays deterministically over ten ticks (Arsenal goal at 71 minutes), and `?static=1` freezes it for tests. A permanent disclosure footer carries the data source label, the play-money notice, the soccer-only scope, and the plain statement that Halftime is not a venue and not advice. The judging demo runs on the synthetic slate with zero network calls; live mode is a bonus with automatic fixture fallback, never a demo dependency.
 
 ## Use of Solana
 

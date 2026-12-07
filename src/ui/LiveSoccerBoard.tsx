@@ -1,4 +1,4 @@
-import { useCallback, useState, type CSSProperties, type MouseEvent } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import type { LiveSoccerFixture } from "../data/espnBoard";
 import type { Match } from "../data/source";
@@ -13,6 +13,8 @@ interface LiveSoccerBoardProps {
     statsByMatch?: Record<string, MatchStats | null>;
     hasActiveFilters?: boolean;
     onClearFilters?: () => void;
+    externalFocusMatchId?: string | null;
+    onExternalFocusHandled?: () => void;
 }
 
 function abbr(name: string): string {
@@ -40,14 +42,26 @@ function parseClockMinute(match: Match): number | null {
     return m === null ? null : Number(m[1]);
 }
 
-/** Scaled integer price (10000 = 100%) as an integer percent label, BigInt only. */
-function impliedPct(scaled: string): string {
-    return `${(parse_scaled(scaled) / 100n).toString()}%`;
+function yesNoFromScaled(scaled: string): {
+    yesPct: bigint;
+    yesCents: bigint;
+    noCents: bigint;
+    yesWidth: number;
+} {
+    const yesScaled = parse_scaled(scaled);
+    const noScaled = 10000n - yesScaled;
+    return {
+        yesPct: yesScaled / 100n,
+        yesCents: yesScaled / 100n,
+        noCents: noScaled / 100n,
+        yesWidth: Number(yesScaled) / 100,
+    };
 }
 
 /**
  * Live Soccer Board: pairs today's ESPN soccer matches with live Polymarket
- * Gamma odds and direct event deep links in the 3-column expandable HUD grid.
+ * Gamma odds and direct event deep links, matching Demo Slate's MatchRail
+ * positioning, View Transition expansion, and 2-column expanded layout.
  */
 export function LiveSoccerBoard({
     fixtures,
@@ -55,6 +69,8 @@ export function LiveSoccerBoard({
     statsByMatch,
     hasActiveFilters = false,
     onClearFilters,
+    externalFocusMatchId,
+    onExternalFocusHandled,
 }: LiveSoccerBoardProps) {
     const [expandedMatchId, setExpandedMatchId] = useState<string | null>(null);
 
@@ -125,6 +141,13 @@ export function LiveSoccerBoard({
         [expandedMatchId, setExpandedWithTransition, scrollElementBelowHeader],
     );
 
+    useEffect(() => {
+        if (externalFocusMatchId) {
+            focusMatch(externalFocusMatchId);
+            onExternalFocusHandled?.();
+        }
+    }, [externalFocusMatchId, focusMatch, onExternalFocusHandled]);
+
     const handleCardPointerMove = (e: MouseEvent<HTMLElement>) => {
         const el = e.currentTarget;
         const rect = el.getBoundingClientRect();
@@ -164,8 +187,18 @@ export function LiveSoccerBoard({
         );
     }
 
+    const liveFixturesCount = fixtures.filter((f) => f.match.status === "LIVE").length;
+    const totalMarketsCount = fixtures.reduce((acc, f) => acc + f.markets.length, 0);
+
     return (
         <>
+            <div className="slate-exposure" aria-label="Live board summary">
+                <span className="exp-label">Board</span>
+                <span className="exp-total">{fixtures.length} matches</span>
+                <span className="exp-side">LIVE {liveFixturesCount}</span>
+                <span className="exp-side">MARKETS {totalMarketsCount}</span>
+            </div>
+
             <div className="score-strip" role="list" aria-label="Live soccer scoreboard">
                 {fixtures.map(({ match }) => (
                     <button
@@ -200,36 +233,64 @@ export function LiveSoccerBoard({
                     const isExpanded = expandedMatchId === match.id;
                     const stats = (statsByMatch ?? {})[match.id] ?? null;
                     const leadMarket = markets[0];
-                    const leadYesScaled = leadMarket ? parse_scaled(leadMarket.entryPriceScaled) : null;
-                    const leadYesPct = leadYesScaled !== null ? leadYesScaled / 100n : null;
-                    const leadNoPct = leadYesPct !== null ? 100n - leadYesPct : null;
-                    const leadYesWidth = leadYesScaled !== null ? Number(leadYesScaled) / 100 : 50;
+                    const leadOdds = leadMarket ? yesNoFromScaled(leadMarket.entryPriceScaled) : null;
                     const cardStyle = {
                         viewTransitionName: `live-card-${match.id}`,
                     } as CSSProperties;
 
+                    const impliedBlock =
+                        leadOdds !== null ? (
+                            <div
+                                className="implied-row"
+                                title="Implied probability from lead Polymarket market, not a prediction"
+                            >
+                                <span className="implied-label">Implied</span>
+                                <div className="implied-bar">
+                                    <div
+                                        className="implied-yes"
+                                        style={{ width: `${leadOdds.yesWidth}%` }}
+                                    />
+                                    <div
+                                        className="implied-no"
+                                        style={{ width: `${100 - leadOdds.yesWidth}%` }}
+                                    />
+                                </div>
+                                <span className="implied-pct">
+                                    {leadOdds.yesPct.toString()}% / {(100n - leadOdds.yesPct).toString()}%
+                                </span>
+                            </div>
+                        ) : null;
+
                     const marketsList =
                         markets.length > 0 ? (
                             <div className="board-markets">
-                                {markets.map((market) => (
-                                    <div className="board-market-row" key={market.marketId}>
-                                        <span className="board-market-q">{market.question}</span>
-                                        <span className="board-market-odds">
-                                            {impliedPct(market.entryPriceScaled)}
-                                        </span>
-                                        {market.url && (
-                                            <a
-                                                className="discovery-link"
-                                                href={market.url}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                onClick={(e) => e.stopPropagation()}
-                                            >
-                                                Polymarket <ExternalLinkIcon width={12} height={12} />
-                                            </a>
-                                        )}
-                                    </div>
-                                ))}
+                                {markets.map((market) => {
+                                    const odds = yesNoFromScaled(market.entryPriceScaled);
+                                    return (
+                                        <div className="board-market-row" key={market.marketId}>
+                                            <span className="board-market-q">{market.question}</span>
+                                            <div className="board-market-actions">
+                                                <span className="yn-pill yes">
+                                                    Yes {odds.yesCents.toString()}¢
+                                                </span>
+                                                <span className="yn-pill no">
+                                                    No {odds.noCents.toString()}¢
+                                                </span>
+                                                {market.url && (
+                                                    <a
+                                                        className="discovery-link"
+                                                        href={market.url}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        onClick={(e) => e.stopPropagation()}
+                                                    >
+                                                        Polymarket <ExternalLinkIcon width={12} height={12} />
+                                                    </a>
+                                                )}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
                             </div>
                         ) : (
                             <p className="board-no-markets">
@@ -261,7 +322,7 @@ export function LiveSoccerBoard({
                             <div className="match-header">
                                 <div className="match-teams">
                                     <span className="team-abbr">{abbr(match.teamA)}</span>
-                                    <span className="score-bug">
+                                    <span className="score-bug" key={scoreText}>
                                         <span className="score-flip">{scoreText}</span>
                                     </span>
                                     <span className="team-abbr">{abbr(match.teamB)}</span>
@@ -285,24 +346,6 @@ export function LiveSoccerBoard({
                             {isExpanded ? (
                                 <div className="match-expanded-body">
                                     <div className="match-expanded-main">
-                                        {leadYesPct !== null && leadNoPct !== null && (
-                                            <div className="implied-row">
-                                                <span className="implied-label">Lead market</span>
-                                                <div className="implied-bar">
-                                                    <div
-                                                        className="implied-yes"
-                                                        style={{ width: `${leadYesWidth}%` }}
-                                                    />
-                                                    <div
-                                                        className="implied-no"
-                                                        style={{ width: `${100 - leadYesWidth}%` }}
-                                                    />
-                                                </div>
-                                                <span className="implied-pct">
-                                                    {leadYesPct.toString()}% / {leadNoPct.toString()}%
-                                                </span>
-                                            </div>
-                                        )}
                                         {stats !== null ? (
                                             <MatchStory
                                                 stats={stats}
@@ -312,13 +355,32 @@ export function LiveSoccerBoard({
                                             />
                                         ) : (
                                             <div className="match-story">
+                                                <div className="drawer-kv">
+                                                    <span className="k">Matchup</span>
+                                                    <span className="v">
+                                                        {match.teamA} vs {match.teamB}
+                                                    </span>
+                                                </div>
+                                                <div className="drawer-kv">
+                                                    <span className="k">Competition</span>
+                                                    <span className="v">{match.competition}</span>
+                                                </div>
+                                                <div className="drawer-kv">
+                                                    <span className="k">Status</span>
+                                                    <span className="v">{statusText(match)}</span>
+                                                </div>
+                                                <div className="drawer-kv">
+                                                    <span className="k">Matched markets</span>
+                                                    <span className="v">{markets.length}</span>
+                                                </div>
                                                 <p className="xg-caption">
-                                                    ESPN live fixture feed paired with {markets.length} active Polymarket market(s). Click any Polymarket link on the right to inspect orderbook depth.
+                                                    ESPN live fixture feed paired with Polymarket Gamma odds.
                                                 </p>
                                             </div>
                                         )}
                                     </div>
                                     <div className="match-expanded-side">
+                                        {impliedBlock}
                                         <div className="expanded-positions-head">
                                             Polymarket markets ({markets.length})
                                         </div>
@@ -326,7 +388,10 @@ export function LiveSoccerBoard({
                                     </div>
                                 </div>
                             ) : (
-                                marketsList
+                                <>
+                                    {impliedBlock}
+                                    {marketsList}
+                                </>
                             )}
                         </section>
                     );

@@ -1777,6 +1777,37 @@ button.badge:disabled,
   color: var(--cyan);
 }
 
+.board-teams-line {
+  padding: 6px 14px;
+  border-bottom-color: var(--glass-border);
+}
+
+.board-market-row {
+  padding: 9px 14px;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom-color: var(--glass-border);
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.16s var(--ease-fluid);
+}
+
+.board-market-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 3px 0 0 var(--acid);
+}
+
+.board-market-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.board-market-actions .discovery-link {
+  margin-top: 0;
+}
+
 .futures-summary-box {
   padding: 12px 16px 14px;
   display: flex;

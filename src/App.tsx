@@ -290,7 +290,10 @@ function Cockpit() {
                         ),
                     );
                     if (!cancelled) {
-                        setStatsByMatch(Object.fromEntries(entries));
+                        setStatsByMatch((prev) => ({
+                            ...Object.fromEntries(entries),
+                            ...prev,
+                        }));
                     }
                 } catch {
                     if (!cancelled) {
@@ -463,7 +466,10 @@ function Cockpit() {
                           signal,
                       ).then((updatedStats) => {
                           if (!signal.aborted) {
-                              setStatsByMatch(updatedStats);
+                              setStatsByMatch((prev) => ({
+                                  ...prev,
+                                  ...updatedStats,
+                              }));
                           }
                       })
                     : Promise.resolve();

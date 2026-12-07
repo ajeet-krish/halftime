@@ -1065,11 +1065,19 @@ button.badge:disabled,
 }
 
 .score-strip {
+  position: sticky;
+  top: var(--score-strip-top, 82px);
+  z-index: 25;
+  view-transition-name: app-score-strip;
   display: flex;
   gap: 10px;
   overflow-x: auto;
-  padding: 2px 2px 10px;
-  margin-bottom: 16px;
+  padding: 8px 4px 10px;
+  margin: 0 -4px 12px;
+  border-radius: 12px;
+  background: rgba(7, 9, 13, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 .score-chip {
@@ -2087,7 +2095,7 @@ button.badge:disabled,
   padding: 1px 6px;
 }
 
-/* ---------- View Transition (Pin Topbar Above Expanding Cards) ---------- */
+/* ---------- View Transition (Pin Topbar & Score Strip Above Expanding Cards) ---------- */
 ::view-transition-group(app-topbar) {
   z-index: 100;
   animation: none;
@@ -2095,6 +2103,17 @@ button.badge:disabled,
 
 ::view-transition-old(app-topbar),
 ::view-transition-new(app-topbar) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-group(app-score-strip) {
+  z-index: 95;
+  animation: none;
+}
+
+::view-transition-old(app-score-strip),
+::view-transition-new(app-score-strip) {
   animation: none;
   mix-blend-mode: normal;
 }
@@ -2114,6 +2133,13 @@ button.badge:disabled,
 @media (max-width: 640px) {
   .topbar {
     position: static;
+  }
+
+  .score-strip {
+    position: static;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   .brand {

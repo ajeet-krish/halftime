@@ -180,6 +180,23 @@ function Cockpit() {
             timers.clear();
         };
     }, []);
+
+    useEffect(() => {
+        if (data === null) return;
+        const topbar = document.querySelector<HTMLElement>(".topbar");
+        if (topbar === null) return;
+        const updateOffset = () => {
+            document.documentElement.style.setProperty(
+                "--score-strip-top",
+                `${Math.ceil(topbar.offsetHeight) + 18}px`,
+            );
+        };
+        updateOffset();
+        if (typeof ResizeObserver === "undefined") return;
+        const ro = new ResizeObserver(updateOffset);
+        ro.observe(topbar);
+        return () => ro.disconnect();
+    }, [data]);
     const [replayTick, setReplayTick] = useState(0);
     // ?static=1 freezes the fixture replay (used by deterministic site tests)
     const [replayEnabled] = useState(

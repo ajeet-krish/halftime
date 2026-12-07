@@ -173,7 +173,18 @@ export function MatchRail({
             window.requestAnimationFrame(() => {
                 window.requestAnimationFrame(() => {
                     const el = document.getElementById(`match-card-${matchId}`);
-                    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    if (el === null) return;
+                    const topbar = document.querySelector<HTMLElement>(".topbar");
+                    const headerOffset =
+                        topbar !== null
+                            ? topbar.getBoundingClientRect().bottom + 14
+                            : 96;
+                    const targetY =
+                        el.getBoundingClientRect().top + window.scrollY - headerOffset;
+                    window.scrollTo({
+                        top: Math.max(0, targetY),
+                        behavior: "smooth",
+                    });
                 });
             });
         },

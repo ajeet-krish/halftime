@@ -1146,7 +1146,7 @@ button.badge:disabled,
 }
 
 .match-card {
-  scroll-margin-top: 84px;
+  scroll-margin-top: 112px;
   border-radius: 18px;
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);

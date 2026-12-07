@@ -96,7 +96,8 @@ export function MatchStatsCore({
     stats,
     homeLabel,
     awayLabel,
-}: Omit<MatchStoryProps, "clockMinute">) {
+    liveOnly = false,
+}: Omit<MatchStoryProps, "clockMinute"> & { liveOnly?: boolean }) {
     if (stats === null) {
         return (
             <div className="bento-empty">
@@ -106,16 +107,117 @@ export function MatchStatsCore({
     }
 
     const { home, away } = stats;
-    const homePossession = `${BigInt(home.possessionScaled) / 100n}%`;
-    const awayPossession = `${BigInt(away.possessionScaled) / 100n}%`;
-    const homePossessionWidth = Number(BigInt(home.possessionScaled)) / 100;
-    const awayPossessionWidth = Number(BigInt(away.possessionScaled)) / 100;
+    const homePossScaled = BigInt(home.possessionScaled);
+    const awayPossScaled = BigInt(away.possessionScaled);
+    const hasPossession = homePossScaled + awayPossScaled > 0n;
+    const homePossession = `${homePossScaled / 100n}%`;
+    const awayPossession = `${awayPossScaled / 100n}%`;
+    const homePossessionWidth = Number(homePossScaled) / 100;
+    const awayPossessionWidth = Number(awayPossScaled) / 100;
 
     const shotsShare = countSharePct(home.shots, away.shots);
     const onTargetShare = countSharePct(home.shotsOnTarget, away.shotsOnTarget);
     const cornersShare = countSharePct(home.corners, away.corners);
     const foulsShare = countSharePct(home.fouls, away.fouls);
     const xgShare = xgSharePct(home.xgScaled, away.xgScaled);
+
+    if (liveOnly) {
+        const hasShots = home.shots + away.shots > 0;
+        const hasOnTarget = home.shotsOnTarget + away.shotsOnTarget > 0;
+        const hasCorners = home.corners + away.corners > 0;
+        const hasFouls = home.fouls + away.fouls > 0;
+        const hasAnyStat =
+            hasPossession || hasShots || hasOnTarget || hasCorners || hasFouls;
+
+        return (
+            <div className="bento-core-inner">
+                {hasAnyStat ? (
+                    <>
+                        <div className="live-kpi-strip">
+                            {hasPossession && (
+                                <div className="live-kpi-card">
+                                    <span className="live-kpi-label">Possession</span>
+                                    <div className="live-kpi-vals">
+                                        <span className="home">
+                                            {abbr(homeLabel)} {homePossession}
+                                        </span>
+                                        <span className="away">
+                                            {abbr(awayLabel)} {awayPossession}
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
+                            {hasShots && (
+                                <div className="live-kpi-card">
+                                    <span className="live-kpi-label">Shots (On Target)</span>
+                                    <div className="live-kpi-vals">
+                                        <span className="home">
+                                            {home.shots} ({home.shotsOnTarget})
+                                        </span>
+                                        <span className="away">
+                                            {away.shots} ({away.shotsOnTarget})
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                        <div className="diverging-stats">
+                            {hasPossession && (
+                                <DivergingStatRow
+                                    label="Possession"
+                                    homeValue={homePossession}
+                                    awayValue={awayPossession}
+                                    homePct={homePossessionWidth}
+                                    awayPct={awayPossessionWidth}
+                                />
+                            )}
+                            {hasShots && (
+                                <DivergingStatRow
+                                    label="Shots"
+                                    homeValue={String(home.shots)}
+                                    awayValue={String(away.shots)}
+                                    homePct={shotsShare.home}
+                                    awayPct={shotsShare.away}
+                                />
+                            )}
+                            {hasOnTarget && (
+                                <DivergingStatRow
+                                    label="On target"
+                                    homeValue={String(home.shotsOnTarget)}
+                                    awayValue={String(away.shotsOnTarget)}
+                                    homePct={onTargetShare.home}
+                                    awayPct={onTargetShare.away}
+                                />
+                            )}
+                            {hasCorners && (
+                                <DivergingStatRow
+                                    label="Corners"
+                                    homeValue={String(home.corners)}
+                                    awayValue={String(away.corners)}
+                                    homePct={cornersShare.home}
+                                    awayPct={cornersShare.away}
+                                />
+                            )}
+                            {hasFouls && (
+                                <DivergingStatRow
+                                    label="Fouls"
+                                    homeValue={String(home.fouls)}
+                                    awayValue={String(away.fouls)}
+                                    homePct={foulsShare.home}
+                                    awayPct={foulsShare.away}
+                                />
+                            )}
+                        </div>
+                    </>
+                ) : (
+                    <div className="bento-empty">
+                        Waiting for live match stats from ESPN.
+                    </div>
+                )}
+                <p className="xg-caption">ESPN live stats</p>
+            </div>
+        );
+    }
 
     return (
         <div className="bento-core-inner">
@@ -183,14 +285,29 @@ export function SeasonMatrix({
     season,
     homeLabel,
     awayLabel,
+    liveOnly = false,
 }: {
     season: { home: SeasonTeamStats; away: SeasonTeamStats } | undefined;
     homeLabel: string;
     awayLabel: string;
+    liveOnly?: boolean;
 }) {
     if (season === undefined) {
         return null;
     }
+
+    const showGoals =
+        !liveOnly ||
+        season.home.goalsFor +
+            season.home.goalsAgainst +
+            season.away.goalsFor +
+            season.away.goalsAgainst >
+            0;
+    const showXg = !liveOnly;
+    const showForm =
+        !liveOnly ||
+        season.home.formLast5 !== "" ||
+        season.away.formLast5 !== "";
 
     const rows = [
         { key: "home", team: abbr(homeLabel), s: season.home, sideClass: "home" },
@@ -206,9 +323,9 @@ export function SeasonMatrix({
                         <th scope="col">Team</th>
                         <th scope="col">W-D-L</th>
                         <th scope="col">Pts</th>
-                        <th scope="col">GF/GA</th>
-                        <th scope="col">xG F/A</th>
-                        <th scope="col">Form</th>
+                        {showGoals && <th scope="col">GF/GA</th>}
+                        {showXg && <th scope="col">xG F/A</th>}
+                        {showForm && <th scope="col">Form</th>}
                     </tr>
                 </thead>
                 <tbody>
@@ -223,14 +340,20 @@ export function SeasonMatrix({
                                 {r.s.wins}-{r.s.draws}-{r.s.losses}
                             </td>
                             <td className="num strong">{r.s.points}</td>
-                            <td className="num">
-                                {r.s.goalsFor}/{r.s.goalsAgainst}
-                            </td>
-                            <td className="num">
-                                {formatScaledXg(r.s.xgForScaled)}/
-                                {formatScaledXg(r.s.xgAgainstScaled)}
-                            </td>
-                            <td className="form-td">{renderForm(r.s.formLast5)}</td>
+                            {showGoals && (
+                                <td className="num">
+                                    {r.s.goalsFor}/{r.s.goalsAgainst}
+                                </td>
+                            )}
+                            {showXg && (
+                                <td className="num">
+                                    {formatScaledXg(r.s.xgForScaled)}/
+                                    {formatScaledXg(r.s.xgAgainstScaled)}
+                                </td>
+                            )}
+                            {showForm && (
+                                <td className="form-td">{renderForm(r.s.formLast5)}</td>
+                            )}
                         </tr>
                     ))}
                 </tbody>

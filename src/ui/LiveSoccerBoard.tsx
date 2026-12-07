@@ -410,6 +410,7 @@ export function LiveSoccerBoard({
                                                 stats={stats}
                                                 homeLabel={match.teamA}
                                                 awayLabel={match.teamB}
+                                                liveOnly
                                             />
                                         ) : loadingStatsMatchId === match.id ? (
                                             <div className="bento-core-inner" aria-label="Loading live stats">
@@ -489,6 +490,7 @@ export function LiveSoccerBoard({
                                             season={stats?.season}
                                             homeLabel={match.teamA}
                                             awayLabel={match.teamB}
+                                            liveOnly
                                         />
                                     </div>
                                 </div>

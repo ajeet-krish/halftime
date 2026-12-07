@@ -1244,6 +1244,49 @@ button.badge:disabled,
   gap: 12px;
 }
 
+.live-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.live-kpi-card {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(7, 9, 13, 0.55);
+  border: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.live-kpi-label {
+  font-family: var(--font-data);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-dim);
+}
+
+.live-kpi-vals {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-data);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-kpi-vals .home {
+  color: var(--team-home);
+}
+
+.live-kpi-vals .away {
+  color: var(--team-away);
+}
+
 .bento-empty {
   padding: 18px 16px;
   font-size: 13px;

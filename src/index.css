@@ -1,17 +1,17 @@
-@import url("https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;900&family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Mono:wght@500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap");
 
-/* Tokens: Marathon inspired, cool near-black ground with acid, flare, cyan */
+/* Tokens: Liquid Glass + Marathon HUD, obsidian ground with volt, cyan, mint, coral */
 :root {
-  --surface-0: #0a0f14;
-  --surface-1: #121a22;
-  --ink: #f2f5f0;
-  --ink-dim: #8a97a3;
-  --acid: #b8ff3c;
-  --flare: #ff5c1a;
-  --cyan: #2ce0ff;
+  --surface-0: #07090d;
+  --surface-1: #0e131b;
+  --ink: #f2f5f8;
+  --ink-dim: #94a3b8;
+  --acid: #c8ff00;
+  --flare: #ff6b2b;
+  --cyan: #38e8ff;
   --pnl-up: #3dff88;
   --pnl-down: #ff4d6a;
-  --line: #1e2a33;
+  --line: rgba(255, 255, 255, 0.09);
   --danger-soft: #33151d;
   /* Aliases so existing component references keep working */
   --pitch: var(--surface-0);
@@ -19,7 +19,7 @@
   --chalk: var(--ink);
   --chalk-dim: var(--ink-dim);
   --floodlight: var(--acid);
-  --font-body: "Archivo", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
   --font-data: "IBM Plex Mono", ui-monospace, monospace;
 }
 

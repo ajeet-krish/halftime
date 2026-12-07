@@ -54,6 +54,9 @@ import DisclosureFooter from "./ui/DisclosureFooter";
 import { ManualEntryForm } from "./ui/ManualEntryForm";
 import { DiscoveryStrip } from "./ui/DiscoveryStrip";
 import { GlassCursor } from "./ui/GlassCursor";
+import { SearchFilterBar } from "./ui/SearchFilterBar";
+import { ToastStack, type ToastItem, type ToastTone } from "./ui/ToastStack";
+import { PanelRightIcon } from "./ui/Icons";
 
 interface SlateData {
     matches: Match[];
@@ -138,6 +141,43 @@ function Cockpit() {
     const [statsByMatch, setStatsByMatch] = useState<
         Record<string, MatchStats | null>
     >({});
+    const [searchQuery, setSearchQuery] = useState("");
+    const [activeLeague, setActiveLeague] = useState("ALL");
+    const [liveOnly, setLiveOnly] = useState(false);
+    const [railCollapsed, setRailCollapsed] = useState(false);
+    const [toasts, setToasts] = useState<ToastItem[]>([]);
+    const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+
+    const dismissToast = useCallback((id: string) => {
+        const timer = toastTimersRef.current.get(id);
+        if (timer !== undefined) {
+            clearTimeout(timer);
+            toastTimersRef.current.delete(id);
+        }
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, []);
+
+    const pushToast = useCallback(
+        (message: string, tone: ToastTone = "volt") => {
+            const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+            setToasts((prev) => [...prev.slice(-3), { id, message, tone }]);
+            const timer = setTimeout(() => {
+                dismissToast(id);
+            }, 3200);
+            toastTimersRef.current.set(id, timer);
+        },
+        [dismissToast],
+    );
+
+    useEffect(() => {
+        const timers = toastTimersRef.current;
+        return () => {
+            for (const timer of timers.values()) {
+                clearTimeout(timer);
+            }
+            timers.clear();
+        };
+    }, []);
     const [replayTick, setReplayTick] = useState(0);
     // ?static=1 freezes the fixture replay (used by deterministic site tests)
     const [replayEnabled] = useState(
@@ -561,10 +601,114 @@ function Cockpit() {
         [data, result],
     );
 
+    const availableLeagues = useMemo<string[]>(() => {
+        const set = new Set<string>();
+        if (viewMode === "live-board") {
+            for (const f of liveFixtures) {
+                if (f.match.competition) set.add(f.match.competition);
+            }
+        } else {
+            for (const g of result.groups) {
+                if (g.match.competition) set.add(g.match.competition);
+            }
+        }
+        return Array.from(set);
+    }, [viewMode, liveFixtures, result.groups]);
+
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+    const hasActiveFilters =
+        normalizedQuery !== "" || activeLeague !== "ALL" || liveOnly;
+
+    const clearFilters = useCallback(() => {
+        setSearchQuery("");
+        setActiveLeague("ALL");
+        setLiveOnly(false);
+    }, []);
+
+    const filteredResult = useMemo<GroupingResult>(() => {
+        if (!hasActiveFilters) return result;
+        const matchesQuery = (text: string) =>
+            normalizedQuery === "" || text.toLowerCase().includes(normalizedQuery);
+
+        const groups = result.groups.filter(({ match, positions }) => {
+            if (liveOnly && match.status !== "LIVE") return false;
+            if (activeLeague !== "ALL" && match.competition !== activeLeague) return false;
+            if (normalizedQuery === "") return true;
+            if (
+                matchesQuery(match.teamA) ||
+                matchesQuery(match.teamB) ||
+                matchesQuery(match.competition)
+            ) {
+                return true;
+            }
+            return positions.some(
+                (p) =>
+                    matchesQuery(p.marketId) ||
+                    matchesQuery(p.marketQuestion ?? "") ||
+                    matchesQuery(p.venue),
+            );
+        });
+
+        const tournamentGroups =
+            activeLeague === "ALL" && !liveOnly
+                ? result.tournamentGroups.filter((t) => {
+                      if (normalizedQuery === "") return true;
+                      return (
+                          matchesQuery(t.tournamentId) ||
+                          t.positions.some(
+                              (p) =>
+                                  matchesQuery(p.marketId) ||
+                                  matchesQuery(p.marketQuestion ?? "") ||
+                                  matchesQuery(p.venue),
+                          )
+                      );
+                  })
+                : [];
+
+        const unmatched =
+            activeLeague === "ALL" && !liveOnly
+                ? result.unmatched.filter(
+                      (p) =>
+                          normalizedQuery === "" ||
+                          matchesQuery(p.marketId) ||
+                          matchesQuery(p.marketQuestion ?? "") ||
+                          matchesQuery(p.venue),
+                  )
+                : [];
+
+        return { groups, tournamentGroups, unmatched };
+    }, [result, hasActiveFilters, normalizedQuery, activeLeague, liveOnly]);
+
+    const filteredLiveFixtures = useMemo<LiveSoccerFixture[]>(() => {
+        if (!hasActiveFilters) return liveFixtures;
+        return liveFixtures.filter(({ match, markets }) => {
+            if (liveOnly && match.status !== "LIVE") return false;
+            if (activeLeague !== "ALL" && match.competition !== activeLeague) return false;
+            if (normalizedQuery === "") return true;
+            if (
+                match.teamA.toLowerCase().includes(normalizedQuery) ||
+                match.teamB.toLowerCase().includes(normalizedQuery) ||
+                match.competition.toLowerCase().includes(normalizedQuery)
+            ) {
+                return true;
+            }
+            return markets.some((m) =>
+                m.question.toLowerCase().includes(normalizedQuery),
+            );
+        });
+    }, [liveFixtures, hasActiveFilters, normalizedQuery, activeLeague, liveOnly]);
+
+    const totalFilterCount =
+        viewMode === "live-board" ? liveFixtures.length : result.groups.length;
+    const shownFilterCount =
+        viewMode === "live-board"
+            ? filteredLiveFixtures.length
+            : filteredResult.groups.length;
+
     if (loadError !== null) {
         return (
             <div className="app-shell">
-                <div className="empty-state">
+                <div className="empty-state-card">
                     Could not load the fixture slate: {loadError}
                 </div>
             </div>
@@ -574,7 +718,15 @@ function Cockpit() {
     if (source === null || data === null) {
         return (
             <div className="app-shell">
-                <div>Loading fixture slate...</div>
+                <div className="match-grid" aria-label="Loading fixture slate">
+                    {[0, 1, 2, 3].map((i) => (
+                        <div className="skeleton-card" key={i} aria-hidden="true">
+                            <div className="glass-skeleton sk-row" />
+                            <div className="glass-skeleton sk-row sm" />
+                            <div className="glass-skeleton sk-row lg" />
+                        </div>
+                    ))}
+                </div>
             </div>
         );
     }
@@ -595,7 +747,20 @@ function Cockpit() {
     return (
         <>
             <GlassCursor />
-            <aside className="hud-rail" aria-hidden="true">
+            <button
+                type="button"
+                className="hud-rail-toggle"
+                aria-label={railCollapsed ? "Show telemetry rail" : "Hide telemetry rail"}
+                aria-expanded={!railCollapsed}
+                title={railCollapsed ? "Show telemetry rail" : "Hide telemetry rail"}
+                onClick={() => setRailCollapsed((c) => !c)}
+            >
+                <PanelRightIcon width={15} height={15} />
+            </button>
+            <aside
+                className={`hud-rail${railCollapsed ? " is-collapsed" : ""}`}
+                aria-hidden="true"
+            >
                 <span className="hud-cross top">+</span>
                 <div className="hud-rail-meta">
                     <span className="hud-barcode" />
@@ -614,10 +779,19 @@ function Cockpit() {
                     walletTokenCount={walletTokenCount}
                     fallbackReason={fallbackReason}
                     lastSyncedTs={lastSyncedTs}
+                    onCopyAddress={(addr) =>
+                        pushToast(
+                            `Copied ${addr.slice(0, 4)}...${addr.slice(-4)}`,
+                            "volt",
+                        )
+                    }
                 />
                 <FeedStatusBar
                     viewMode={viewMode}
-                    onViewModeChange={setViewMode}
+                    onViewModeChange={(mode) => {
+                        setViewMode(mode);
+                        setActiveLeague("ALL");
+                    }}
                     feeds={{
                         heliusRpc: heliusRpcHealth,
                         heliusWs: heliusWsStatus,
@@ -627,20 +801,38 @@ function Cockpit() {
                     }}
                     lastSyncedTs={lastSyncedTs}
                     isSyncing={isPolling || boardLoading}
-                    onSyncNow={triggerNow}
+                    onSyncNow={() => {
+                        pushToast("Syncing live feeds...", "cyan");
+                        triggerNow();
+                    }}
+                />
+                <SearchFilterBar
+                    query={searchQuery}
+                    onQueryChange={setSearchQuery}
+                    activeLeague={activeLeague}
+                    onLeagueChange={setActiveLeague}
+                    leagues={availableLeagues}
+                    liveOnly={liveOnly}
+                    onLiveOnlyChange={setLiveOnly}
+                    resultCount={shownFilterCount}
+                    totalCount={totalFilterCount}
                 />
                 {viewMode === "live-board" ? (
                     <LiveSoccerBoard
-                        fixtures={liveFixtures}
+                        fixtures={filteredLiveFixtures}
                         loading={boardLoading}
+                        hasActiveFilters={hasActiveFilters}
+                        onClearFilters={clearFilters}
                     />
                 ) : (
                     <>
                         <MatchRail
-                            result={result}
+                            result={filteredResult}
                             onSelectPosition={setSelected}
                             statsByMatch={statsByMatch}
                             exposure={exposure ?? undefined}
+                            hasActiveFilters={hasActiveFilters}
+                            onClearFilters={clearFilters}
                         />
                         <OnChainHoldings
                             walletAddress={activePubkey}
@@ -648,7 +840,7 @@ function Cockpit() {
                             onSelectPosition={setSelected}
                         />
                         <FuturesRail
-                            result={result}
+                            result={filteredResult}
                             exposure={exposure ?? undefined}
                             onSelectPosition={setSelected}
                         />
@@ -657,15 +849,20 @@ function Cockpit() {
                 <div className="entry-actions-row">
                     <ManualEntryForm
                         matches={data.matches}
-                        onAdd={(position) =>
-                            setManualPositions((prev) => [...prev, position])
-                        }
+                        onAdd={(position) => {
+                            setManualPositions((prev) => [...prev, position]);
+                            pushToast("Position added to slate", "mint");
+                        }}
                     />
                     <ImportPositionsPanel
                         matches={data.matches}
-                        onImport={(positions) =>
-                            setImportedPositions((prev) => [...prev, ...positions])
-                        }
+                        onImport={(positions) => {
+                            setImportedPositions((prev) => [...prev, ...positions]);
+                            pushToast(
+                                `Imported ${positions.length} position(s)`,
+                                "mint",
+                            );
+                        }}
                     />
                 </div>
                 <DiscoveryStrip
@@ -678,6 +875,7 @@ function Cockpit() {
                     isFixture={sourceMode === "fixture"}
                 />
             </div>
+            <ToastStack toasts={toasts} onDismiss={dismissToast} />
             {selected !== null && (
                 <PositionDrawer
                     position={selected}

@@ -17,6 +17,10 @@ interface MatchRailProps {
     statsByMatch?: Record<string, MatchStats | null>;
     /** Slate wide exposure at current marks, rendered above the score strip. */
     exposure?: SlateExposure;
+    /** True when search or league filters are active. */
+    hasActiveFilters?: boolean;
+    /** Clears active search and league filters. */
+    onClearFilters?: () => void;
 }
 
 interface PositionRowProps {
@@ -140,6 +144,8 @@ export function MatchRail({
     onSelectPosition,
     statsByMatch,
     exposure,
+    hasActiveFilters = false,
+    onClearFilters,
 }: MatchRailProps) {
     const { groups, unmatched } = result;
     const [expandedMatchId, setExpandedMatchId] = useState<string | null>(null);
@@ -171,8 +177,26 @@ export function MatchRail({
     };
 
     if (groups.length === 0 && unmatched.length === 0 && result.tournamentGroups.length === 0) {
-        return <div className="empty-state">No open positions on this slate.</div>;
+        if (hasActiveFilters && onClearFilters) {
+            return (
+                <div className="empty-state-card">
+                    <span>No matches or positions match your current search or filter.</span>
+                    <button type="button" className="btn-glass" onClick={onClearFilters}>
+                        Clear filters
+                    </button>
+                </div>
+            );
+        }
+        return <div className="empty-state-card">No open positions on this slate.</div>;
     }
+
+    const focusMatch = (matchId: string) => {
+        if (expandedMatchId !== matchId) {
+            toggleMatch(matchId);
+        }
+        const el = document.getElementById(`match-card-${matchId}`);
+        el?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
 
     return (
         <>
@@ -187,7 +211,14 @@ export function MatchRail({
             {groups.length > 0 && (
                 <div className="score-strip scroll-reveal" role="list" aria-label="Live scores">
                     {groups.map(({ match }) => (
-                        <div className="score-chip" role="listitem" key={match.id}>
+                        <button
+                            type="button"
+                            className={`score-chip${match.status === "LIVE" ? " is-live" : ""}`}
+                            role="listitem"
+                            key={match.id}
+                            onClick={() => focusMatch(match.id)}
+                            title={`Jump to ${match.teamA} vs ${match.teamB}`}
+                        >
                             <span className="team-abbr">{abbr(match.teamA)}</span>
                             <span className="chip-score">
                                 {match.score !== null
@@ -199,7 +230,7 @@ export function MatchRail({
                                     ? match.score.clockLabel
                                     : kickoffLabel(match.kickoffTs)}
                             </span>
-                        </div>
+                        </button>
                     ))}
                 </div>
             )}
@@ -223,7 +254,8 @@ export function MatchRail({
 
                     return (
                         <section
-                            className={`match-card scroll-reveal glow-surface${isExpanded ? " is-expanded" : ""}`}
+                            id={`match-card-${match.id}`}
+                            className={`match-card scroll-reveal glow-surface${match.status === "LIVE" ? " is-live" : ""}${isExpanded ? " is-expanded" : ""}`}
                             key={match.id}
                             style={cardStyle}
                             aria-label={`${match.teamA} versus ${match.teamB}`}

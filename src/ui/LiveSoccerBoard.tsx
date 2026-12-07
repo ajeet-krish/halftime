@@ -1,9 +1,12 @@
 import type { LiveSoccerFixture } from "../data/espnBoard";
 import type { Match } from "../data/source";
+import { ExternalLinkIcon } from "./Icons";
 
 interface LiveSoccerBoardProps {
     fixtures: LiveSoccerFixture[];
     loading: boolean;
+    hasActiveFilters?: boolean;
+    onClearFilters?: () => void;
 }
 
 function abbr(name: string): string {
@@ -33,19 +36,40 @@ function impliedPct(scaled: string): string {
  * Live Soccer Board: pairs today's ESPN soccer matches with live Polymarket
  * Gamma odds and direct event deep links in the same 2-column HUD grid.
  */
-export function LiveSoccerBoard({ fixtures, loading }: LiveSoccerBoardProps) {
+export function LiveSoccerBoard({
+    fixtures,
+    loading,
+    hasActiveFilters = false,
+    onClearFilters,
+}: LiveSoccerBoardProps) {
     if (loading && fixtures.length === 0) {
         return (
-            <div className="empty-state">
-                Loading today&apos;s live soccer scoreboard and Polymarket odds...
+            <div className="match-grid" aria-label="Loading live soccer board">
+                {[0, 1, 2, 3].map((i) => (
+                    <div className="skeleton-card" key={i} aria-hidden="true">
+                        <div className="glass-skeleton sk-row" />
+                        <div className="glass-skeleton sk-row sm" />
+                        <div className="glass-skeleton sk-row lg" />
+                    </div>
+                ))}
             </div>
         );
     }
 
     if (fixtures.length === 0) {
+        if (hasActiveFilters && onClearFilters) {
+            return (
+                <div className="empty-state-card">
+                    <span>No live soccer matches match your current search or league filter.</span>
+                    <button type="button" className="btn-glass" onClick={onClearFilters}>
+                        Clear filters
+                    </button>
+                </div>
+            );
+        }
         return (
-            <div className="empty-state">
-                No ESPN soccer matches returned for today&apos;s board right now.
+            <div className="empty-state-card">
+                <span>No ESPN soccer matches returned for today&apos;s board right now.</span>
             </div>
         );
     }
@@ -60,7 +84,7 @@ export function LiveSoccerBoard({ fixtures, loading }: LiveSoccerBoardProps) {
 
                 return (
                     <section
-                        className="match-card"
+                        className={`match-card${match.status === "LIVE" ? " is-live" : ""}`}
                         key={match.id}
                         aria-label={`${match.teamA} versus ${match.teamB}`}
                     >
@@ -103,7 +127,7 @@ export function LiveSoccerBoard({ fixtures, loading }: LiveSoccerBoardProps) {
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                             >
-                                                Polymarket ↗
+                                                Polymarket <ExternalLinkIcon width={12} height={12} />
                                             </a>
                                         )}
                                     </div>

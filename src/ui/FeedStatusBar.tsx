@@ -1,5 +1,6 @@
 import type { MouseEvent } from "react";
 import type { WsConnectionStatus } from "../solana/heliusWs";
+import { RefreshIcon } from "./Icons";
 
 export type FeedStatusLevel = "live" | "fallback" | "idle";
 
@@ -65,7 +66,13 @@ export function FeedStatusBar({
 
     return (
         <section className="feed-status-bar" aria-label="Live feeds and view mode">
-            <div className="mode-toggle" role="group" aria-label="Slate view mode">
+            <div
+                className="mode-toggle"
+                role="group"
+                aria-label="Slate view mode"
+                data-active={viewMode}
+            >
+                <span className="mode-indicator" aria-hidden="true" />
                 <button
                     type="button"
                     className={`mode-btn${viewMode === "demo" ? " is-active" : ""}`}
@@ -106,6 +113,11 @@ export function FeedStatusBar({
                     onClick={onSyncNow}
                     onPointerMove={trackPointer}
                 >
+                    <RefreshIcon
+                        className={`sync-icon${isSyncing ? " is-spinning" : ""}`}
+                        width={13}
+                        height={13}
+                    />
                     {isSyncing ? "Syncing..." : "Sync now"}
                 </button>
             </div>

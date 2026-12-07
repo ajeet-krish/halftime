@@ -9,6 +9,7 @@ import {
     max_payout_cents,
 } from "../domain/money";
 import { VerifyCard } from "./VerifyCard";
+import { CloseIcon } from "./Icons";
 
 interface PositionDrawerProps {
     position: Position;
@@ -126,6 +127,7 @@ export function PositionDrawer({
                     }
                 }}
             >
+                <div className="drawer-handle" aria-hidden="true" />
                 <button
                     type="button"
                     className="drawer-close"
@@ -133,7 +135,7 @@ export function PositionDrawer({
                     ref={closeRef}
                     onClick={onClose}
                 >
-                    ×
+                    <CloseIcon width={16} height={16} />
                 </button>
 
                 <h2>Position</h2>

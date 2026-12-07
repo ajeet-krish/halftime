@@ -11,6 +11,7 @@ interface TopbarProps {
     walletTokenCount?: number | null;
     fallbackReason?: string | null;
     lastSyncedTs?: number | null;
+    onCopyAddress?: (address: string) => void;
 }
 
 function formatSyncTime(ts: number): string {
@@ -77,6 +78,7 @@ export function Topbar(props: TopbarProps) {
                     onConnect={connect}
                     onDisconnect={disconnect}
                     onPaste={setPasted}
+                    onCopy={props.onCopyAddress}
                 />
             </div>
             <div className="slate-pnl">

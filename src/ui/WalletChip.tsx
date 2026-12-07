@@ -1,4 +1,5 @@
-import { useState, type CSSProperties, type MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
+import { CopyIcon, WalletIcon } from "./Icons";
 
 interface WalletChipProps {
     address: string | null;
@@ -7,6 +8,7 @@ interface WalletChipProps {
     onConnect: () => void;
     onDisconnect: () => void;
     onPaste: (address: string | null) => void;
+    onCopy?: (address: string) => void;
 }
 
 function truncateAddress(s: string): string {
@@ -15,17 +17,6 @@ function truncateAddress(s: string): string {
     }
     return `${s.slice(0, 4)}...${s.slice(-4)}`;
 }
-
-const inputStyle: CSSProperties = {
-    background: "var(--pitch)",
-    border: "1px solid var(--line)",
-    color: "var(--chalk)",
-    padding: "4px 8px",
-    borderRadius: "6px",
-    fontFamily: "var(--font-data)",
-    fontSize: "12px",
-    width: "180px",
-};
 
 export function WalletChip(props: WalletChipProps) {
     const [draft, setDraft] = useState("");
@@ -36,6 +27,15 @@ export function WalletChip(props: WalletChipProps) {
         props.onPaste(trimmed || null);
     };
 
+    const copyAddress = async (addr: string) => {
+        try {
+            await navigator.clipboard?.writeText(addr);
+        } catch {
+            // Clipboard may be unavailable in restricted contexts
+        }
+        props.onCopy?.(addr);
+    };
+
     const trackPointer = (e: MouseEvent<HTMLButtonElement>) => {
         const rect = e.currentTarget.getBoundingClientRect();
         e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
@@ -43,22 +43,19 @@ export function WalletChip(props: WalletChipProps) {
     };
 
     return (
-        <span
-            style={{
-                display: "inline-flex",
-                gap: 8,
-                alignItems: "center",
-                flexWrap: "wrap",
-            }}
-        >
+        <span className="wallet-chip">
             {props.address !== null ? (
                 <>
-                    <span
-                        className="authority-chip"
-                        title={props.address}
+                    <button
+                        type="button"
+                        className="wallet-address-btn"
+                        title={`Copy ${props.address}`}
+                        onClick={() => void copyAddress(props.address!)}
                     >
+                        <WalletIcon width={13} height={13} />
                         {truncateAddress(props.address)}
-                    </span>
+                        <CopyIcon width={12} height={12} />
+                    </button>
                     <button
                         type="button"
                         className="badge badge-devnet"
@@ -69,12 +66,16 @@ export function WalletChip(props: WalletChipProps) {
                 </>
             ) : props.pasted !== null ? (
                 <>
-                    <span
-                        className="authority-chip"
-                        title={props.pasted}
+                    <button
+                        type="button"
+                        className="wallet-address-btn"
+                        title={`Copy ${props.pasted}`}
+                        onClick={() => void copyAddress(props.pasted!)}
                     >
+                        <WalletIcon width={13} height={13} />
                         {truncateAddress(props.pasted)}
-                    </span>
+                        <CopyIcon width={12} height={12} />
+                    </button>
                     <button
                         type="button"
                         className="badge badge-devnet"
@@ -91,23 +92,29 @@ export function WalletChip(props: WalletChipProps) {
                     onPointerMove={trackPointer}
                     disabled={props.connecting}
                 >
+                    <WalletIcon width={13} height={13} />
                     {props.connecting ? "Connecting..." : "Connect wallet"}
                 </button>
             )}
 
             {props.address === null && props.pasted === null && (
-                <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
+                <span className="wallet-paste-group">
                     <input
                         type="text"
+                        className="glass-input"
                         placeholder="Paste wallet address"
                         aria-label="Paste wallet address"
                         value={draft}
                         onInput={(e) => setDraft(e.currentTarget.value)}
-                        style={inputStyle}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                                submitPaste();
+                            }
+                        }}
                     />
                     <button
                         type="button"
-                        className="badge badge-devnet cta-glow"
+                        className="badge badge-devnet"
                         onClick={submitPaste}
                         onPointerMove={trackPointer}
                         aria-label="Use pasted wallet address"

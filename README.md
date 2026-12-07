@@ -29,13 +29,14 @@ What Halftime is not matters just as much. Halftime is not a venue: it holds no 
 ## Primary Features
 
 1. **Match-grouped live PnL**: every position nested under the match it belongs to, with PnL recomputed in exact cents and moving as the score and marks move.
-2. **Match Story deep dive**: a "Match stats" toggle per card opens a cumulative xG step chart, team stats, and a season block with record, goals, and season xG.
-3. **Card market context**: a form guide (last five W/D/L cells), a venue lines board (HOME, DRAW, AWAY plus over/under) labeled "Venue prices, not predictions", and an implied probability bar labeled "Implied probability from market price, not a prediction".
-4. **Exposure everywhere**: a slate exposure line (total plus YES and NO split) above the score strip, an exposure pill per match card, and a futures rail with per-tournament exposure for Champions League and Golden Boot positions.
-5. **Resolution transparency**: each position drawer opens with "What you are betting on" (question, market type, resolves when, max payout), then the venue's criteria quoted verbatim, a dispute badge, and one-click verify.
-6. **Double on-chain verify**: six memo checks plus four Anchor chain head checks, ten PASS lines live on devnet, with explorer links for both records.
-7. **Rules-based discovery**: a "Suggested because of your positions" strip with a disclosed ranking (held match, then team, then tournament) that never shows markets with no link to what you hold.
-8. **Read-only wallet and fixture-first demo**: connect or paste any public key with zero signing, run a synthetic Saturday slate with zero network calls, and add your own position through a form labeled unverified and session-only.
+2. **Dual view mode (Demo Slate + Live Soccer Board)**: toggle in the topbar between the deterministic Demo Slate (10-tick live replay with Arsenal 71' goal) and the Live Soccer Board (today's ESPN soccer matches paired with live Polymarket Gamma markets, direct event links, and on-demand ESPN summary stats focused on pulled possession and shots).
+3. **Liquid Glass 3-column bento cockpit**: View Transition card expansion, sticky topbar with pinned game summary score strip, `SearchFilterBar` (search, league pills, live-only filter, and live feed health pills for Helius RPC, Helius WS, ESPN, Polymarket, and Jupiter), `ForecastsTicker`, `ToastStack`, and `GlassCursor`.
+4. **Match Story deep dive**: a "Match stats" toggle per card opens a cumulative xG step chart (fixture modeled xG) and events timeline on Demo Slate, or pulled possession and shots telemetry on Live Soccer Board, alongside team stats and season form/record.
+5. **Card market context**: a form guide (last five W/D/L cells), a venue lines board (HOME, DRAW, AWAY plus over/under) labeled "Venue prices, not predictions", and an implied probability bar labeled "Implied probability from market price, not a prediction".
+6. **Exposure everywhere**: a slate exposure line (total plus YES and NO split) above the score strip, an exposure pill per match card, and a Polymarket-style Liquid Glass `FuturesRail` with expandable YES/NO views and per-tournament exposure.
+7. **Resolution transparency and double on-chain verify**: each position drawer opens with "What you are betting on" (question, market type, resolves when, max payout), verbatim venue criteria, a dispute badge, and one-click verify running six SPL Memo checks plus four Anchor `ChainHead` PDA checks (ten PASS lines live on devnet with Explorer links).
+8. **Rules-based discovery and cross-venue onboarding**: Liquid Glass `DiscoveryStrip` with disclosed ranking (held match, then team, then tournament), read-only Solana wallet connect / paste fallback with Helius devnet SPL token scan (`OnChainHoldings`) and WebSocket watcher (`heliusWs`), `ImportPositionsPanel` (Polymarket EVM lookup and CSV upload/paste), and session-only `ManualEntryForm` labeled unverified.
+9. **Allowlisted read-only Vercel API proxies**: `api/rpc.ts`, `api/prediction.ts`, `api/polymarket.ts`, and `api/polymarket-positions.ts` keep API keys server-side and enforce read-only access.
 
 ## Demo video
 
@@ -141,7 +142,8 @@ Halftime's relation to resolution trust is grounded in measured numbers: a 0.38%
 |---------|--------------|
 | `npm install` | Install dependencies |
 | `npm run dev` | Start the local dev server |
-| `npm test` | Run the 180 Vitest tests |
+| `npm test` | Run the Vitest suite (21 test files in `src/`) |
+| `cargo test` | Run the 3 Rust LiteSVM tests for `programs/resolution_record` |
 | `npm run build` | Production build |
 | `npm run record` | Write a devnet provenance record (needs devnet SOL in `scripts/driver-keypair.json`, keypair gitignored) |
 
@@ -149,19 +151,21 @@ Run from the `halftime/` directory. Append `?static=1` to the URL to freeze the 
 
 ## Tests
 
-180 Vitest tests across eleven suites, all passing: the money engine (hand-computed PnL in integer cents, truncation in both directions, signed dollar formatting, parse rejection of floats and exponents, exposure and max payout), the grouping engine (six positions into exactly three match groups, the Unmatched bucket for null or unknown match ids, futures tournament buckets, kickoff ordering, input immutability, and a summary invariant that every position appears exactly once), fixture loading and fixture stats (slate shape, cumulative xG conservation, season records, venue lines, copy isolation), the provenance module (canonical JSON pinning, SHA-256 determinism and sensitivity, memo encode/decode round trip with six rejection cases, chain link match and genesis, exact explorer URL), the verify module (local round trip, pinned jsonParsed request shape, base58 fallback), the Anchor chain head record (80 byte layout decode, hash cross check, authority binding, no-throw contract), discovery (rationale order, cold markets never suggested), exposure (slate total, YES/NO split, per-match buckets), the replay fold (cumulative events, final hold, copy isolation, hand-checked PnL deltas), and the xG chart component. No float enters any money path, proven by test.
+21 Vitest test files across `src/data`, `src/domain`, `src/solana`, and `src/ui`, plus 3 Rust LiteSVM tests (`cargo test` from `halftime/`): the money engine (hand-computed PnL in integer cents, truncation in both directions, signed dollar formatting, parse rejection of floats and exponents, exposure and max payout), the grouping engine (six positions into exactly three match groups, the Unmatched bucket for null or unknown match ids, futures tournament buckets, kickoff ordering, input immutability, and a summary invariant that every position appears exactly once), fixture loading and fixture stats (slate shape, cumulative xG conservation, season records, venue lines, copy isolation), live adapters and imports (`liveClient`, `espnStatsClient`, `espnBoard`, `polymarketDiscovery`, `polymarketPositions`, `csvImport`, `useLivePolling`), the Solana layer (`provenance`, `verify`, `anchorRecord`, `config`, `heliusWs`, plus 3 Rust LiteSVM tests in `programs/resolution_record/tests/chain_test.rs`), discovery (rationale order, cold markets never suggested), exposure (slate total, YES/NO split, per-match buckets), the replay fold (cumulative events, final hold, copy isolation, hand-checked PnL deltas), and UI components (`XgChart`, `MatchEvents`). No float enters any money path, proven by test.
 
 ## Project architecture
 
 - Stack: React 19, TypeScript strict, Vite, Vitest, `@solana/kit` + `@solana/react` + `@solana/kit-plugin-wallet` (deprecated `@solana/react-hooks` and Gill avoided).
 - `PredictionSource` adapter boundary: fixture replay (default, zero network) or Jupiter Prediction API (live, with automatic fixture fallback and permanent footer disclosure).
-- `halftime/src/data`: source contracts, fixture client, stats fixture
-- `halftime/src/domain`: integer-cents money engine, match grouping, discovery, exposure, replay
-- `halftime/src/ui`: Topbar, MatchRail, MatchStory, PositionDrawer, FuturesRail, DiscoveryStrip, ManualEntryForm, WalletChip, VerifyCard, DisclosureFooter, XgChart
-- `halftime/src/solana`: config, provenance (hash chain), verify, anchorRecord, wallet
-- `halftime/scripts`: record-provenance.ts (devnet driver), append-anchor-record.ts (Anchor appender), capture-screenshots.mjs, test-site.mjs
+- `halftime/api`: Vercel serverless read-only proxies (`rpc.ts`, `prediction.ts`, `polymarket.ts`, `polymarket-positions.ts`)
+- `halftime/src/data`: `source.ts`, `fixtureClient.ts`, `liveClient.ts`, `statsSource.ts`, `fixtureStatsClient.ts`, `espnBoard.ts`, `espnStatsClient.ts`, `polymarketDiscovery.ts`, `polymarketPositions.ts`, `csvImport.ts`, `useLivePolling.ts`
+- `halftime/src/domain`: `money.ts`, `grouping.ts`, `discovery.ts`, `exposure.ts`, `replay.ts`
+- `halftime/src/ui`: `Topbar`, `SearchFilterBar`, `FeedStatusBar`, `ForecastsTicker`, `MatchRail`, `LiveSoccerBoard`, `MatchStory`, `MatchEvents`, `XgChart`, `FuturesRail`, `DiscoveryStrip`, `OnChainHoldings`, `ImportPositionsPanel`, `ManualEntryForm`, `PositionDrawer`, `VerifyCard`, `WalletChip`, `ToastStack`, `GlassCursor`, `DisclosureFooter`
+- `halftime/src/solana`: `config.ts`, `provenance.ts`, `verify.ts`, `anchorRecord.ts`, `wallet.tsx`, `heliusPositions.ts`, `heliusWs.ts`
+- `halftime/programs/resolution_record`: Anchor `ChainHead` provenance program and LiteSVM tests
+- `halftime/scripts`: `record-provenance.ts` (devnet driver), `append-anchor-record.ts` (Anchor appender), `capture-screenshots.mjs`, `test-site.mjs`
 - `halftime/fixtures`: synthetic slate, stats, discovery catalog, provenance proof, anchor proof
-- `docs`: architecture, decisions, research, reviews, tests
+- `docs`: `architecture.md`, `decisions.md`, `research.md`, `reviews.md`, `tests.md`, `video-guide.md`
 
 ## Honest disclosures
 
@@ -173,4 +177,4 @@ Run from the `halftime/` directory. Append `?static=1` to the URL to freeze the 
 
 ## Made for Solana Perps and Prediction Markets Hackathon 2026
 
-Built Dec 1 to 3, 2026. Main track. Fixture-first, devnet only, play money.
+Built Dec 1 to 7, 2026. Main track. Fixture-first, devnet only, play money.

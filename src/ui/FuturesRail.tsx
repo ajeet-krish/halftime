@@ -81,50 +81,60 @@ export function FuturesRail({ result, exposure, onSelectPosition }: FuturesRailP
     const { tournamentGroups } = result;
     const [expandedId, setExpandedId] = useState<string | null>(null);
 
-    const setExpandedWithTransition = useCallback((nextId: string | null) => {
-        const doc = document as Document & {
-            startViewTransition?: (cb: () => void) => void;
-        };
-        const reducedMotion = window.matchMedia?.(
-            "(prefers-reduced-motion: reduce)",
-        ).matches;
-        if (typeof doc.startViewTransition === "function" && !reducedMotion) {
-            doc.startViewTransition(() => {
-                flushSync(() => {
-                    setExpandedId(nextId);
-                });
+    const scrollElementBelowHeader = useCallback(
+        (elementId: string, behavior: ScrollBehavior) => {
+            const el = document.getElementById(elementId);
+            if (el === null) return;
+            const topbar = document.querySelector<HTMLElement>(".topbar");
+            const headerOffset =
+                topbar !== null
+                    ? topbar.getBoundingClientRect().bottom + 14
+                    : 96;
+            const targetY =
+                el.getBoundingClientRect().top + window.scrollY - headerOffset;
+            window.scrollTo({
+                top: Math.max(0, targetY),
+                behavior,
             });
-        } else {
-            setExpandedId(nextId);
-        }
-    }, []);
+        },
+        [],
+    );
 
-    const scrollCardBelowHeader = useCallback((tournamentId: string) => {
-        window.requestAnimationFrame(() => {
-            window.requestAnimationFrame(() => {
-                const el = document.getElementById(`futures-card-${tournamentId}`);
-                if (el === null) return;
-                const topbar = document.querySelector<HTMLElement>(".topbar");
-                const headerOffset =
-                    topbar !== null
-                        ? topbar.getBoundingClientRect().bottom + 14
-                        : 96;
-                const targetY =
-                    el.getBoundingClientRect().top + window.scrollY - headerOffset;
-                window.scrollTo({
-                    top: Math.max(0, targetY),
-                    behavior: "smooth",
+    const setExpandedWithTransition = useCallback(
+        (nextId: string | null, shouldScroll = false) => {
+            const doc = document as Document & {
+                startViewTransition?: (cb: () => void) => void;
+            };
+            const reducedMotion = window.matchMedia?.(
+                "(prefers-reduced-motion: reduce)",
+            ).matches;
+            if (typeof doc.startViewTransition === "function" && !reducedMotion) {
+                doc.startViewTransition(() => {
+                    flushSync(() => {
+                        setExpandedId(nextId);
+                    });
+                    if (shouldScroll && nextId !== null) {
+                        scrollElementBelowHeader(`futures-card-${nextId}`, "auto");
+                    }
                 });
-            });
-        });
-    }, []);
+            } else {
+                setExpandedId(nextId);
+                if (shouldScroll && nextId !== null) {
+                    window.requestAnimationFrame(() => {
+                        scrollElementBelowHeader(
+                            `futures-card-${nextId}`,
+                            reducedMotion ? "auto" : "smooth",
+                        );
+                    });
+                }
+            }
+        },
+        [scrollElementBelowHeader],
+    );
 
     const toggleGroup = (tournamentId: string) => {
         const nextId = expandedId === tournamentId ? null : tournamentId;
-        setExpandedWithTransition(nextId);
-        if (nextId !== null) {
-            scrollCardBelowHeader(nextId);
-        }
+        setExpandedWithTransition(nextId, nextId !== null);
     };
 
     const handleCardPointerMove = (e: MouseEvent<HTMLElement>) => {

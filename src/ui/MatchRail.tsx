@@ -160,9 +160,32 @@ export function MatchRail({
         }
     }, []);
 
+    const scrollCardBelowHeader = useCallback((matchId: string) => {
+        window.requestAnimationFrame(() => {
+            window.requestAnimationFrame(() => {
+                const el = document.getElementById(`match-card-${matchId}`);
+                if (el === null) return;
+                const topbar = document.querySelector<HTMLElement>(".topbar");
+                const headerOffset =
+                    topbar !== null
+                        ? topbar.getBoundingClientRect().bottom + 14
+                        : 96;
+                const targetY =
+                    el.getBoundingClientRect().top + window.scrollY - headerOffset;
+                window.scrollTo({
+                    top: Math.max(0, targetY),
+                    behavior: "smooth",
+                });
+            });
+        });
+    }, []);
+
     const toggleMatch = (matchId: string) => {
         const nextId = expandedMatchId === matchId ? null : matchId;
         setExpandedWithTransition(nextId);
+        if (nextId !== null) {
+            scrollCardBelowHeader(nextId);
+        }
     };
 
     const focusMatch = useCallback(
@@ -170,25 +193,9 @@ export function MatchRail({
             if (expandedMatchId !== matchId) {
                 setExpandedWithTransition(matchId);
             }
-            window.requestAnimationFrame(() => {
-                window.requestAnimationFrame(() => {
-                    const el = document.getElementById(`match-card-${matchId}`);
-                    if (el === null) return;
-                    const topbar = document.querySelector<HTMLElement>(".topbar");
-                    const headerOffset =
-                        topbar !== null
-                            ? topbar.getBoundingClientRect().bottom + 14
-                            : 96;
-                    const targetY =
-                        el.getBoundingClientRect().top + window.scrollY - headerOffset;
-                    window.scrollTo({
-                        top: Math.max(0, targetY),
-                        behavior: "smooth",
-                    });
-                });
-            });
+            scrollCardBelowHeader(matchId);
         },
-        [expandedMatchId, setExpandedWithTransition],
+        [expandedMatchId, setExpandedWithTransition, scrollCardBelowHeader],
     );
 
     useEffect(() => {

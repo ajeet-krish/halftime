@@ -1,8 +1,10 @@
+import { useEffect, useRef } from "react";
 import { format_cents_signed } from "../domain/money";
 import type { SourceMode } from "../data/source";
 import { rpcSourceLabel } from "../solana/config";
 import { useWalletAddress, usePasteAddress } from "../solana/wallet";
 import { WalletChip } from "./WalletChip";
+import { CloseIcon, RefreshIcon, SearchIcon } from "./Icons";
 
 interface TopbarProps {
     mode: SourceMode;
@@ -11,6 +13,13 @@ interface TopbarProps {
     walletTokenCount?: number | null;
     fallbackReason?: string | null;
     lastSyncedTs?: number | null;
+    viewMode: "demo" | "live-board";
+    onViewModeChange: (mode: "demo" | "live-board") => void;
+    liveCount: number;
+    searchQuery: string;
+    onSearchQueryChange: (q: string) => void;
+    isSyncing: boolean;
+    onSyncNow: () => void;
     onCopyAddress?: (address: string) => void;
 }
 
@@ -25,6 +34,34 @@ function formatSyncTime(ts: number): string {
 export function Topbar(props: TopbarProps) {
     const { address, connecting, connect, disconnect } = useWalletAddress();
     const { pasted, setPasted } = usePasteAddress();
+    const searchInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        const onKeyDown = (e: KeyboardEvent) => {
+            const target = e.target as HTMLElement | null;
+            const isEditable =
+                target !== null &&
+                (target.tagName === "INPUT" ||
+                    target.tagName === "TEXTAREA" ||
+                    target.tagName === "SELECT" ||
+                    target.isContentEditable);
+
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+                e.preventDefault();
+                searchInputRef.current?.focus();
+                searchInputRef.current?.select();
+                return;
+            }
+
+            if (e.key === "/" && !isEditable) {
+                e.preventDefault();
+                searchInputRef.current?.focus();
+            }
+        };
+
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, []);
 
     const pnlClass =
         props.totalPnlCents > 0n
@@ -39,26 +76,89 @@ export function Topbar(props: TopbarProps) {
 
     return (
         <header className="topbar">
-            <div className="brand">
-                <img src="/favicon.svg" alt="" className="brand-logo" aria-hidden="true" />
-                <span className="brand-text">Halftime</span>
+            <div className="topbar-left">
+                <div className="brand">
+                    <img src="/favicon.svg" alt="" className="brand-logo" aria-hidden="true" />
+                    <span className="brand-text">Halftime</span>
+                </div>
+
+                <nav className="top-nav" aria-label="Primary view">
+                    <button
+                        type="button"
+                        className={`top-nav-btn${props.viewMode === "demo" ? " is-active" : ""}`}
+                        onClick={() => props.onViewModeChange("demo")}
+                    >
+                        Demo Slate
+                    </button>
+                    <button
+                        type="button"
+                        className={`top-nav-btn${props.viewMode === "live-board" ? " is-active" : ""}`}
+                        onClick={() => props.onViewModeChange("live-board")}
+                    >
+                        Live Board
+                        {props.liveCount > 0 && (
+                            <span className="top-nav-live">{props.liveCount}</span>
+                        )}
+                    </button>
+                </nav>
             </div>
-            <div className="badges">
-                {props.mode === "live" ? (
-                    <span
-                        className="badge badge-devnet"
-                        title={`${props.fixtureLabel}${syncSuffix}`}
+
+            <div className="search-pill topbar-search">
+                <SearchIcon className="search-icon" width={15} height={15} />
+                <input
+                    ref={searchInputRef}
+                    type="search"
+                    className="search-input"
+                    value={props.searchQuery}
+                    onChange={(e) => props.onSearchQueryChange(e.currentTarget.value)}
+                    onKeyDown={(e) => {
+                        if (e.key === "Escape") {
+                            if (props.searchQuery !== "") {
+                                e.stopPropagation();
+                                props.onSearchQueryChange("");
+                            } else {
+                                searchInputRef.current?.blur();
+                            }
+                        }
+                    }}
+                    placeholder="Search matches, teams, leagues..."
+                    aria-label="Search matches, teams, leagues, or markets"
+                />
+                {props.searchQuery !== "" ? (
+                    <button
+                        type="button"
+                        className="search-clear"
+                        aria-label="Clear search"
+                        onClick={() => {
+                            props.onSearchQueryChange("");
+                            searchInputRef.current?.focus();
+                        }}
                     >
-                        Live mode
-                    </span>
+                        <CloseIcon width={13} height={13} />
+                    </button>
                 ) : (
-                    <span
-                        className="badge badge-fixture"
-                        title={`${props.fallbackReason ?? props.fixtureLabel}${syncSuffix}`}
-                    >
-                        Fixture data
-                    </span>
+                    <kbd className="search-kbd" aria-hidden="true">
+                        /
+                    </kbd>
                 )}
+            </div>
+
+            <div className="topbar-right">
+                <button
+                    type="button"
+                    className="btn-glass"
+                    disabled={props.isSyncing}
+                    onClick={props.onSyncNow}
+                    title={`${props.mode === "live" ? "Live mode" : "Fixture data"}${syncSuffix}`}
+                >
+                    <RefreshIcon
+                        className={`sync-icon${props.isSyncing ? " is-spinning" : ""}`}
+                        width={13}
+                        height={13}
+                    />
+                    {props.isSyncing ? "Syncing" : "Sync"}
+                </button>
+
                 {(address !== null || pasted !== null) && (
                     <span
                         className="badge"
@@ -67,10 +167,11 @@ export function Topbar(props: TopbarProps) {
                         {rpcSourceLabel()}
                         {props.walletTokenCount !== null &&
                         props.walletTokenCount !== undefined
-                            ? ` (${props.walletTokenCount} SPL)`
+                            ? ` (${props.walletTokenCount})`
                             : ""}
                     </span>
                 )}
+
                 <WalletChip
                     address={address}
                     pasted={pasted}
@@ -80,11 +181,12 @@ export function Topbar(props: TopbarProps) {
                     onPaste={setPasted}
                     onCopy={props.onCopyAddress}
                 />
-            </div>
-            <div className="slate-pnl">
-                <div className="slate-pnl-label">This slate</div>
-                <div className={pnlClass} key={props.totalPnlCents.toString()}>
-                    {format_cents_signed(props.totalPnlCents)}
+
+                <div className="slate-pnl">
+                    <div className="slate-pnl-label">Slate PnL</div>
+                    <div className={pnlClass} key={props.totalPnlCents.toString()}>
+                        {format_cents_signed(props.totalPnlCents)}
+                    </div>
                 </div>
             </div>
         </header>

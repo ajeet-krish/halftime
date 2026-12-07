@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type MouseEvent } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import type { ReactNode } from "react";
 import type { GroupingResult } from "../domain/grouping";
@@ -21,6 +21,10 @@ interface MatchRailProps {
     hasActiveFilters?: boolean;
     /** Clears active search and league filters. */
     onClearFilters?: () => void;
+    /** Optional match ID requested by external navigation (e.g. ticker). */
+    externalFocusMatchId?: string | null;
+    /** Callback once external focus request has been handled. */
+    onExternalFocusHandled?: () => void;
 }
 
 interface PositionRowProps {
@@ -28,12 +32,10 @@ interface PositionRowProps {
     onSelectPosition: (position: Position) => void;
 }
 
-/** First three characters of a team name, uppercased ("Arsenal" to "ARS"). */
 function abbr(name: string): string {
     return name.slice(0, 3).toUpperCase();
 }
 
-/** Oldest-first form string ("WWDLL") as per result cells, rendered left to right. */
 function renderForm(form: string): ReactNode {
     return form.split("").map((ch, index) => (
         <span
@@ -45,17 +47,14 @@ function renderForm(form: string): ReactNode {
     ));
 }
 
-/** Scaled integer price (10000 = 100%) as an integer percent label, bigint math only. */
 function pct(scaled: string): string {
     return `${(BigInt(scaled) / 100n).toString()}%`;
 }
 
-/** Human readable market label: "mkt-ars-che-1" to "ars che 1". */
 function shortMarketLabel(position: Position): string {
     return position.marketId.replace(/^mkt-/, "").replace(/-/g, " ");
 }
 
-/** Integer cents as "$X.XX" using bigint math only. */
 function dollars(cents: bigint): string {
     const negative = cents < 0n;
     const magnitude = negative ? -cents : cents;
@@ -65,7 +64,6 @@ function dollars(cents: bigint): string {
     return `${negative ? "-" : ""}$${whole.toString()}.${fracStr}`;
 }
 
-/** Kickoff rendered as local "HH:MM" time. */
 function kickoffLabel(kickoffTs: number): string {
     const kickoff = new Date(kickoffTs);
     const hours = kickoff.getHours().toString().padStart(2, "0");
@@ -73,7 +71,6 @@ function kickoffLabel(kickoffTs: number): string {
     return `${hours}:${minutes}`;
 }
 
-/** Non live status text: the score clock when a score exists, else kickoff time. */
 function statusText(match: Match): string {
     if (match.score !== null) {
         return match.score.clockLabel;
@@ -81,7 +78,6 @@ function statusText(match: Match): string {
     return kickoffLabel(match.kickoffTs);
 }
 
-/** Parse the leading match minute from a clock label like "71'" or "45+2'"; null when absent. */
 function parseClockMinute(match: Match): number | null {
     const label = match.score?.clockLabel ?? null;
     if (label === null) return null;
@@ -89,16 +85,14 @@ function parseClockMinute(match: Match): number | null {
     return m === null ? null : Number(m[1]);
 }
 
-/** Unrealized PnL for one position, in integer cents. */
 function positionPnl(position: Position): bigint {
     return pnl_cents(
         parse_scaled(position.entryPriceScaled),
         parse_scaled(position.markPriceScaled),
-        position.sizeCents
+        position.sizeCents,
     );
 }
 
-/** Summed unrealized PnL across a list of positions, in integer cents. */
 function groupPnl(positions: Position[]): bigint {
     let total = 0n;
     for (const position of positions) {
@@ -127,7 +121,7 @@ function PositionRow({ position, onSelectPosition }: PositionRowProps) {
                 <br />
                 <span className="pos-sub">{position.venue}</span>
             </span>
-            <span className="pos-sub">{dollars(position.sizeCents)} size</span>
+            <span className="pos-sub">{dollars(position.sizeCents)}</span>
             <span className={pnlClass} key={pnl.toString()}>
                 {format_cents_signed(pnl)}
             </span>
@@ -135,10 +129,6 @@ function PositionRow({ position, onSelectPosition }: PositionRowProps) {
     );
 }
 
-/**
- * Cockpit rail: a live score strip, one card per match with its positions as
- * nested rows, then the unmatched bucket. Empty slate renders a single notice.
- */
 export function MatchRail({
     result,
     onSelectPosition,
@@ -146,17 +136,18 @@ export function MatchRail({
     exposure,
     hasActiveFilters = false,
     onClearFilters,
+    externalFocusMatchId,
+    onExternalFocusHandled,
 }: MatchRailProps) {
     const { groups, unmatched } = result;
     const [expandedMatchId, setExpandedMatchId] = useState<string | null>(null);
 
-    const toggleMatch = (matchId: string) => {
-        const nextId = expandedMatchId === matchId ? null : matchId;
+    const setExpandedWithTransition = useCallback((nextId: string | null) => {
         const doc = document as Document & {
             startViewTransition?: (cb: () => void) => void;
         };
         const reducedMotion = window.matchMedia?.(
-            "(prefers-reduced-motion: reduce)"
+            "(prefers-reduced-motion: reduce)",
         ).matches;
         if (typeof doc.startViewTransition === "function" && !reducedMotion) {
             doc.startViewTransition(() => {
@@ -167,7 +158,34 @@ export function MatchRail({
         } else {
             setExpandedMatchId(nextId);
         }
+    }, []);
+
+    const toggleMatch = (matchId: string) => {
+        const nextId = expandedMatchId === matchId ? null : matchId;
+        setExpandedWithTransition(nextId);
     };
+
+    const focusMatch = useCallback(
+        (matchId: string) => {
+            if (expandedMatchId !== matchId) {
+                setExpandedWithTransition(matchId);
+            }
+            window.requestAnimationFrame(() => {
+                window.requestAnimationFrame(() => {
+                    const el = document.getElementById(`match-card-${matchId}`);
+                    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+                });
+            });
+        },
+        [expandedMatchId, setExpandedWithTransition],
+    );
+
+    useEffect(() => {
+        if (externalFocusMatchId) {
+            focusMatch(externalFocusMatchId);
+            onExternalFocusHandled?.();
+        }
+    }, [externalFocusMatchId, focusMatch, onExternalFocusHandled]);
 
     const handleCardPointerMove = (e: MouseEvent<HTMLElement>) => {
         const el = e.currentTarget;
@@ -190,14 +208,6 @@ export function MatchRail({
         return <div className="empty-state-card">No open positions on this slate.</div>;
     }
 
-    const focusMatch = (matchId: string) => {
-        if (expandedMatchId !== matchId) {
-            toggleMatch(matchId);
-        }
-        const el = document.getElementById(`match-card-${matchId}`);
-        el?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    };
-
     return (
         <>
             {exposure !== undefined && (
@@ -213,7 +223,7 @@ export function MatchRail({
                     {groups.map(({ match }) => (
                         <button
                             type="button"
-                            className={`score-chip${match.status === "LIVE" ? " is-live" : ""}`}
+                            className={`score-chip${match.status === "LIVE" ? " is-live" : ""}${expandedMatchId === match.id ? " is-selected" : ""}`}
                             role="listitem"
                             key={match.id}
                             onClick={() => focusMatch(match.id)}
@@ -251,6 +261,83 @@ export function MatchRail({
                     const cardStyle = {
                         viewTransitionName: `match-card-${match.id}`,
                     } as CSSProperties;
+
+                    const anchor: Position | undefined = positions[0];
+                    const impliedBlock =
+                        anchor !== undefined
+                            ? (() => {
+                                  const mark = parse_scaled(anchor.markPriceScaled);
+                                  const impliedYesScaled =
+                                      anchor.side === "YES" ? mark : 10000n - mark;
+                                  const impliedYesPct = impliedYesScaled / 100n;
+                                  const impliedNoPct = 100n - impliedYesPct;
+                                  const yesWidth = Number(impliedYesScaled) / 100;
+                                  return (
+                                      <div
+                                          className="implied-row"
+                                          title="Implied probability from market price, not a prediction"
+                                      >
+                                          <span className="implied-label">Implied</span>
+                                          <div className="implied-bar">
+                                              <div
+                                                  className="implied-yes"
+                                                  style={{ width: `${yesWidth}%` }}
+                                              />
+                                              <div
+                                                  className="implied-no"
+                                                  style={{ width: `${100 - yesWidth}%` }}
+                                              />
+                                          </div>
+                                          <span className="implied-pct">
+                                              {impliedYesPct.toString()}% / {impliedNoPct.toString()}%
+                                          </span>
+                                      </div>
+                                  );
+                              })()
+                            : null;
+
+                    const formBlock = stats?.season ? (
+                        <div className="form-row" aria-label="Last five results">
+                            <span className="form-team">{abbr(match.teamA)}</span>
+                            <span className="form-cells">
+                                {renderForm(stats.season.home.formLast5)}
+                            </span>
+                            <span className="form-team form-away">{abbr(match.teamB)}</span>
+                            <span className="form-cells">
+                                {renderForm(stats.season.away.formLast5)}
+                            </span>
+                        </div>
+                    ) : null;
+
+                    const linesBlock = stats?.lines ? (
+                        <div className="market-board" title="Venue prices, not predictions">
+                            <span className="mb-label">Lines</span>
+                            <span className="mb-cell">
+                                <span className="mb-key">H</span>
+                                {pct(stats.lines.moneyline.home)}
+                            </span>
+                            <span className="mb-cell">
+                                <span className="mb-key">D</span>
+                                {pct(stats.lines.moneyline.draw)}
+                            </span>
+                            <span className="mb-cell">
+                                <span className="mb-key">A</span>
+                                {pct(stats.lines.moneyline.away)}
+                            </span>
+                            <span className="mb-cell">
+                                <span className="mb-key">O/U {stats.lines.total.line}</span>
+                                {pct(stats.lines.total.over)} / {pct(stats.lines.total.under)}
+                            </span>
+                        </div>
+                    ) : null;
+
+                    const positionRows = positions.map((position, index) => (
+                        <PositionRow
+                            key={`${position.marketId}:${index}`}
+                            position={position}
+                            onSelectPosition={onSelectPosition}
+                        />
+                    ));
 
                     return (
                         <section
@@ -296,97 +383,50 @@ export function MatchRail({
                                             className="pos-sub"
                                             title="Money at risk on this match at current marks"
                                         >
-                                            {dollars(bucket.exposureCents)} exp
+                                            {dollars(bucket.exposureCents)}
                                         </span>
                                     )}
                                 </div>
                             </div>
-                        {(() => {
-                            const anchor: Position | undefined = positions[0];
-                            if (anchor === undefined) return null;
-                            const mark = parse_scaled(anchor.markPriceScaled);
-                            const impliedYesScaled = anchor.side === "YES" ? mark : 10000n - mark;
-                            const impliedYesPct = impliedYesScaled / 100n;
-                            const impliedNoPct = 100n - impliedYesPct;
-                            // Number(BigInt) to a CSS percentage is display geometry only.
-                            const yesWidth = Number(impliedYesScaled) / 100;
-                            return (
-                                <div
-                                    className="implied-row"
-                                    title="Implied probability from market price, not a prediction"
-                                >
-                                    <span className="implied-label">Implied</span>
-                                    <div className="implied-bar">
-                                        <div
-                                            className="implied-yes"
-                                            style={{ width: `${yesWidth}%` }}
-                                        />
-                                        <div
-                                            className="implied-no"
-                                            style={{ width: `${100 - yesWidth}%` }}
+
+                            {isExpanded ? (
+                                <div className="match-expanded-body">
+                                    <div className="match-expanded-main">
+                                        <MatchStory
+                                            stats={stats}
+                                            homeLabel={match.teamA}
+                                            awayLabel={match.teamB}
+                                            clockMinute={parseClockMinute(match)}
                                         />
                                     </div>
-                                    <span className="implied-pct">
-                                        {impliedYesPct.toString()}% / {impliedNoPct.toString()}%
-                                    </span>
+                                    <div className="match-expanded-side">
+                                        {impliedBlock}
+                                        {formBlock}
+                                        {linesBlock}
+                                        <div className="expanded-positions-head">
+                                            Held positions ({positions.length})
+                                        </div>
+                                        {positionRows}
+                                    </div>
                                 </div>
-                            );
-                        })()}
-                        {stats?.season && (
-                            <div className="form-row" aria-label="Last five results">
-                                <span className="form-team">{abbr(match.teamA)}</span>
-                                <span className="form-cells">
-                                    {renderForm(stats.season.home.formLast5)}
-                                </span>
-                                <span className="form-team form-away">{abbr(match.teamB)}</span>
-                                <span className="form-cells">
-                                    {renderForm(stats.season.away.formLast5)}
-                                </span>
-                            </div>
-                        )}
-                        {stats?.lines && (
-                            <div className="market-board" title="Venue prices, not predictions">
-                                <span className="mb-label">Lines</span>
-                                <span className="mb-cell">
-                                    <span className="mb-key">HOME</span>
-                                    {pct(stats.lines.moneyline.home)}
-                                </span>
-                                <span className="mb-cell">
-                                    <span className="mb-key">DRAW</span>
-                                    {pct(stats.lines.moneyline.draw)}
-                                </span>
-                                <span className="mb-cell">
-                                    <span className="mb-key">AWAY</span>
-                                    {pct(stats.lines.moneyline.away)}
-                                </span>
-                                <span className="mb-cell">
-                                    <span className="mb-key">O/U {stats.lines.total.line}</span>
-                                    {pct(stats.lines.total.over)} / {pct(stats.lines.total.under)}
-                                </span>
-                            </div>
-                        )}
-                        {positions.map((position, index) => (
-                            <PositionRow
-                                key={`${position.marketId}:${index}`}
-                                position={position}
-                                onSelectPosition={onSelectPosition}
-                            />
-                        ))}
-                        {isExpanded && (
-                            <MatchStory
-                                stats={(statsByMatch ?? {})[match.id] ?? null}
-                                homeLabel={match.teamA}
-                                awayLabel={match.teamB}
-                                clockMinute={parseClockMinute(match)}
-                            />
-                        )}
-                    </section>
-                );
-            })}
+                            ) : (
+                                <>
+                                    {impliedBlock}
+                                    {formBlock}
+                                    {linesBlock}
+                                    {positionRows}
+                                </>
+                            )}
+                        </section>
+                    );
+                })}
             </div>
 
             {unmatched.length > 0 && (
-                <section className="match-card unmatched-section glow-surface" onPointerMove={handleCardPointerMove}>
+                <section
+                    className="match-card unmatched-section glow-surface"
+                    onPointerMove={handleCardPointerMove}
+                >
                     <div className="unmatched-label">Unmatched positions</div>
                     {unmatched.map((position, index) => (
                         <PositionRow

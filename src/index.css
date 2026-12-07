@@ -31,11 +31,6 @@
 body {
   font-family: var(--font-body);
   background-color: var(--pitch);
-  background-image: radial-gradient(
-    rgba(242, 245, 240, 0.028) 1px,
-    transparent 1px
-  );
-  background-size: 22px 22px;
   color: var(--chalk);
   font-size: 16px;
   line-height: 1.5;

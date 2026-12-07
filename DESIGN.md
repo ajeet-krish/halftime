@@ -13,7 +13,7 @@ This document locks every design decision for the Halftime cockpit UI (`halftime
 - **Marathon HUD**: Acid volt accents, condensed score/PnL display typography, collapsible right-edge telemetry rail, live-only corner ticks.
 
 ## 3. Surface, Theme & Color Palette
-- **Ground**: `#07090D` (Obsidian) with subtle 56px architectural grid and soft radial depth.
+- **Ground**: `#07090D` (Obsidian) solid clean ground with a subtle top ambient radial wash and zero background grid lines or dots.
 - **Liquid Glass Surfaces**:
   - `--glass-bg`: `rgba(14, 19, 27, 0.68)`
   - `--glass-bg-elevated`: `rgba(20, 27, 38, 0.78)`
@@ -36,10 +36,10 @@ This document locks every design decision for the Halftime cockpit UI (`halftime
 - **Data, Odds, Timestamps, Badges**: `"IBM Plex Mono", ui-monospace, monospace` (weights 400, 500, 600, 700) with `font-variant-numeric: tabular-nums`.
 
 ## 5. Layout, Navigation & Density
-- **Container**: `max-width: 1140px` centered cockpit shell.
-- **Topbar**: Floating sticky Liquid Glass Topbar (`border-radius: 16px`, `backdrop-filter: blur(20px) saturate(140%)`) housing brand tile, status/RPC badges, `WalletChip`, and Slate PnL readout.
-- **Feed & Mode Bar**: Segmented mode toggle (`Demo slate` / `Live soccer board`) with sliding glass pill indicator, feed health pills, and `Sync now` tactile button.
-- **Search & League Filter Bar**: Integrated Liquid Glass pill search bar (`Cmd+K` or `/` shortcut) paired with horizontally scrollable league filter pills (`All`, `Live`, plus dynamic competition pills).
+- **Container**: `max-width: 1360px` centered 3-column cockpit shell (`repeat(3, minmax(0, 1fr))` at `>=1080px`, `2` columns at `>=720px`, `1` column on mobile).
+- **Unified Header (Kalshi / Polymarket / Jupiter style)**: Single-row sticky Liquid Glass Topbar (`border-radius: 16px`) housing brand mark, inline `Demo Slate` / `Live Board` nav tabs with live count badge, integrated pill search input (`⌘K` / `/` shortcut), `Sync` button, `WalletChip`, and Slate PnL readout.
+- **Sub-Nav & Telemetry**: Compact bar directly below the header with horizontal league filter tabs (`All`, `Live`, plus dynamic competition pills) on the left and feed health dots + sync timestamp on the right.
+- **Weekly Forecasts / Trends Ticker**: Pauseable horizontal marquee strip of implied probabilities from active matches and discovery catalog, inspired by Kalshi Weekly Forecasts.
 - **Right-Edge Marathon Rail**: Collapsible telemetry rail visible at `>=1380px` with a tactile toggle button.
 
 ## 6. Hero / Focal Moment
@@ -47,13 +47,16 @@ This document locks every design decision for the Halftime cockpit UI (`halftime
 
 ## 7. Component Geometry & Elevation
 - **Radii**:
-  - Match cards & outer windows: `16px`
+  - Match cards & outer windows: `18px` clean rounded glass pills
   - Drawer / modal panels: `16px 0 0 16px` (desktop), `20px 20px 0 0` (mobile bottom sheet)
-  - Search bar & filter/mode pills: `999px`
+  - Search bar & filter/mode/score pills: `999px`
   - Inner buttons, inputs, YES/NO pills: `10px` / `8px`
-- **Depth & Glass Discipline**:
-  - Apply `backdrop-filter` strictly to outer glass shells (topbar, search bar, match cards, discovery cards, drawer, toast stack). Never stack nested `backdrop-filter` layers inside cards; use translucent tinted fills and 1px specular borders for nested rows and pills.
-  - **Live Corner Ticks**: `.match-card.is-live` displays crisp 12px L-shaped `--acid` corner brackets around the glass frame. Non-live cards remain clean minimalist glass.
+- **Depth & Materiality Scope**:
+  - Top menus, buttons, search bar, score summary pills, match cards, drawer, and toast stack use frosted Liquid Glass.
+  - Non-match containers (footer, exposure strip, forms, discovery cards) use quiet solid/dark surfaces (`#0d1117`, `1px solid rgba(255,255,255,0.07)`) without heavy blur.
+  - **No Corner Brackets**: Match cards use clean rounded glass pill geometry with zero L-shaped corner accents; `LIVE` cards use a subtle `--acid` border tint and live dot.
+  - **Borderless Form Letters**: `WWDLW` form sequences render as clean colored lettering (`W` mint, `D` slate, `L` coral) with no pill boxes.
+  - **Expanded Match Layout**: Clicking a match card or summary score pill expands the card full-width into a dense 2-column Polymarket/Kalshi-style panel (wide chart + full-width stat bars on the left, markets/positions on the right) and smoothly scrolls to the top of the expanded card.
 
 ## 8. Motion & Micro-Interactions
 - **Timing Curves**:

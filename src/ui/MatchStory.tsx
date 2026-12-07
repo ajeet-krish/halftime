@@ -102,12 +102,6 @@ export function MatchStory({ stats, homeLabel, awayLabel, clockMinute }: MatchSt
                 awayLabel={awayLabel}
                 sourceLabel={stats.sourceLabel}
             />
-            <MatchEvents
-                events={stats.events}
-                homeLabel={homeLabel}
-                awayLabel={awayLabel}
-                clockMinute={clockMinute}
-            />
             <div className="match-story-stats">
                 <div className="stat-row" key="possession">
                     <span className="stat-label">Possession</span>
@@ -212,43 +206,51 @@ export function MatchStory({ stats, homeLabel, awayLabel, clockMinute }: MatchSt
                     <span className="stat-value">{formatScaledXg(away.xgScaled)}</span>
                 </div>
             </div>
-            {stats.season !== undefined && (
-                <div className="season-block">
-                    <h4 className="season-title">Season</h4>
-                    <div className="stat-row season-row">
-                        <span className="stat-label">Record</span>
-                        <span className="stat-value">{homeRecord}</span>
-                        <div className="season-forms">
-                            {homeFormCells}
-                            <span className="form-divider" />
-                            {awayFormCells}
+            <div className="match-story-lower">
+                <MatchEvents
+                    events={stats.events}
+                    homeLabel={homeLabel}
+                    awayLabel={awayLabel}
+                    clockMinute={clockMinute}
+                />
+                {stats.season !== undefined && (
+                    <div className="season-block">
+                        <h4 className="season-title">Season</h4>
+                        <div className="stat-row season-row">
+                            <span className="stat-label">Record</span>
+                            <span className="stat-value">{homeRecord}</span>
+                            <div className="season-forms">
+                                {homeFormCells}
+                                <span className="form-divider" />
+                                {awayFormCells}
+                            </div>
+                            <span className="stat-value">{awayRecord}</span>
                         </div>
-                        <span className="stat-value">{awayRecord}</span>
+                        <div className="stat-row season-row">
+                            <span className="stat-label">Goals</span>
+                            <span className="stat-value">
+                                {stats.season.home.goalsFor}/{stats.season.home.goalsAgainst}
+                            </span>
+                            <div className="season-forms" />
+                            <span className="stat-value">
+                                {stats.season.away.goalsFor}/{stats.season.away.goalsAgainst}
+                            </span>
+                        </div>
+                        <div className="stat-row season-row">
+                            <span className="stat-label">Season xG</span>
+                            <span className="stat-value">
+                                {formatScaledXg(stats.season.home.xgForScaled)} /{" "}
+                                {formatScaledXg(stats.season.home.xgAgainstScaled)}
+                            </span>
+                            <div className="season-forms" />
+                            <span className="stat-value">
+                                {formatScaledXg(stats.season.away.xgForScaled)} /{" "}
+                                {formatScaledXg(stats.season.away.xgAgainstScaled)}
+                            </span>
+                        </div>
                     </div>
-                    <div className="stat-row season-row">
-                        <span className="stat-label">Goals</span>
-                        <span className="stat-value">
-                            {stats.season.home.goalsFor}/{stats.season.home.goalsAgainst}
-                        </span>
-                        <div className="season-forms" />
-                        <span className="stat-value">
-                            {stats.season.away.goalsFor}/{stats.season.away.goalsAgainst}
-                        </span>
-                    </div>
-                    <div className="stat-row season-row">
-                        <span className="stat-label">Season xG</span>
-                        <span className="stat-value">
-                            {formatScaledXg(stats.season.home.xgForScaled)} for,{" "}
-                            {formatScaledXg(stats.season.home.xgAgainstScaled)} against
-                        </span>
-                        <div className="season-forms" />
-                        <span className="stat-value">
-                            {formatScaledXg(stats.season.away.xgForScaled)} for,{" "}
-                            {formatScaledXg(stats.season.away.xgAgainstScaled)} against
-                        </span>
-                    </div>
-                </div>
-            )}
+                )}
+            </div>
         </div>
     );
 }

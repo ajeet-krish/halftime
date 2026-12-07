@@ -1,10 +1,16 @@
+import { useCallback, useState, type CSSProperties, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 import type { LiveSoccerFixture } from "../data/espnBoard";
 import type { Match } from "../data/source";
+import type { MatchStats } from "../data/statsSource";
+import { parse_scaled } from "../domain/money";
 import { ExternalLinkIcon } from "./Icons";
+import { MatchStory } from "./MatchStory";
 
 interface LiveSoccerBoardProps {
     fixtures: LiveSoccerFixture[];
     loading: boolean;
+    statsByMatch?: Record<string, MatchStats | null>;
     hasActiveFilters?: boolean;
     onClearFilters?: () => void;
 }
@@ -27,25 +33,79 @@ function statusText(match: Match): string {
     return kickoffLabel(match.kickoffTs);
 }
 
+function parseClockMinute(match: Match): number | null {
+    const label = match.score?.clockLabel ?? null;
+    if (label === null) return null;
+    const m = /^(\d+)/.exec(label);
+    return m === null ? null : Number(m[1]);
+}
+
 /** Scaled integer price (10000 = 100%) as an integer percent label, BigInt only. */
 function impliedPct(scaled: string): string {
-    return `${(BigInt(scaled) / 100n).toString()}%`;
+    return `${(parse_scaled(scaled) / 100n).toString()}%`;
 }
 
 /**
  * Live Soccer Board: pairs today's ESPN soccer matches with live Polymarket
- * Gamma odds and direct event deep links in the same 2-column HUD grid.
+ * Gamma odds and direct event deep links in the 3-column expandable HUD grid.
  */
 export function LiveSoccerBoard({
     fixtures,
     loading,
+    statsByMatch,
     hasActiveFilters = false,
     onClearFilters,
 }: LiveSoccerBoardProps) {
+    const [expandedMatchId, setExpandedMatchId] = useState<string | null>(null);
+
+    const setExpandedWithTransition = useCallback((nextId: string | null) => {
+        const doc = document as Document & {
+            startViewTransition?: (cb: () => void) => void;
+        };
+        const reducedMotion = window.matchMedia?.(
+            "(prefers-reduced-motion: reduce)",
+        ).matches;
+        if (typeof doc.startViewTransition === "function" && !reducedMotion) {
+            doc.startViewTransition(() => {
+                flushSync(() => {
+                    setExpandedMatchId(nextId);
+                });
+            });
+        } else {
+            setExpandedMatchId(nextId);
+        }
+    }, []);
+
+    const toggleMatch = (matchId: string) => {
+        setExpandedWithTransition(expandedMatchId === matchId ? null : matchId);
+    };
+
+    const focusMatch = useCallback(
+        (matchId: string) => {
+            if (expandedMatchId !== matchId) {
+                setExpandedWithTransition(matchId);
+            }
+            window.requestAnimationFrame(() => {
+                window.requestAnimationFrame(() => {
+                    const el = document.getElementById(`live-card-${matchId}`);
+                    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+                });
+            });
+        },
+        [expandedMatchId, setExpandedWithTransition],
+    );
+
+    const handleCardPointerMove = (e: MouseEvent<HTMLElement>) => {
+        const el = e.currentTarget;
+        const rect = el.getBoundingClientRect();
+        el.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+        el.style.setProperty("--my", `${e.clientY - rect.top}px`);
+    };
+
     if (loading && fixtures.length === 0) {
         return (
             <div className="match-grid" aria-label="Loading live soccer board">
-                {[0, 1, 2, 3].map((i) => (
+                {[0, 1, 2, 3, 4, 5].map((i) => (
                     <div className="skeleton-card" key={i} aria-hidden="true">
                         <div className="glass-skeleton sk-row" />
                         <div className="glass-skeleton sk-row sm" />
@@ -75,44 +135,51 @@ export function LiveSoccerBoard({
     }
 
     return (
-        <div className="match-grid" aria-label="Today's live soccer board">
-            {fixtures.map(({ match, markets }) => {
-                const scoreText =
-                    match.score !== null
-                        ? `${match.score.a}-${match.score.b}`
-                        : "vs";
-
-                return (
-                    <section
-                        className={`match-card${match.status === "LIVE" ? " is-live" : ""}`}
+        <>
+            <div className="score-strip" role="list" aria-label="Live soccer scoreboard">
+                {fixtures.map(({ match }) => (
+                    <button
+                        type="button"
                         key={match.id}
-                        aria-label={`${match.teamA} versus ${match.teamB}`}
+                        role="listitem"
+                        className={`score-chip${match.status === "LIVE" ? " is-live" : ""}${expandedMatchId === match.id ? " is-selected" : ""}`}
+                        onClick={() => focusMatch(match.id)}
+                        title={`Jump to ${match.teamA} vs ${match.teamB}`}
                     >
-                        <div className="match-header">
-                            <div className="match-teams">
-                                <span className="team-abbr">{abbr(match.teamA)}</span>
-                                <span className="score-bug">
-                                    <span className="score-flip">{scoreText}</span>
-                                </span>
-                                <span className="team-abbr">{abbr(match.teamB)}</span>
-                            </div>
-                            <div className="match-meta">
-                                <span className="competition">{match.competition}</span>
-                                {match.status === "LIVE" && match.score !== null ? (
-                                    <span className="live-pill">{match.score.clockLabel}</span>
-                                ) : (
-                                    <span>{statusText(match)}</span>
-                                )}
-                            </div>
-                        </div>
+                        <span className="team-abbr">{abbr(match.teamA)}</span>
+                        <span className="chip-score">
+                            {match.score !== null
+                                ? `${match.score.a}-${match.score.b}`
+                                : "vs"}
+                        </span>
+                        <span className="chip-clock">
+                            {match.score !== null
+                                ? match.score.clockLabel
+                                : kickoffLabel(match.kickoffTs)}
+                        </span>
+                    </button>
+                ))}
+            </div>
 
-                        <div className="board-teams-line">
-                            <span>{match.teamA}</span>
-                            <span className="pos-sub">vs</span>
-                            <span>{match.teamB}</span>
-                        </div>
+            <div className="match-grid" aria-label="Today's live soccer board">
+                {fixtures.map(({ match, markets }) => {
+                    const scoreText =
+                        match.score !== null
+                            ? `${match.score.a}-${match.score.b}`
+                            : "vs";
+                    const isExpanded = expandedMatchId === match.id;
+                    const stats = (statsByMatch ?? {})[match.id] ?? null;
+                    const leadMarket = markets[0];
+                    const leadYesScaled = leadMarket ? parse_scaled(leadMarket.entryPriceScaled) : null;
+                    const leadYesPct = leadYesScaled !== null ? leadYesScaled / 100n : null;
+                    const leadNoPct = leadYesPct !== null ? 100n - leadYesPct : null;
+                    const leadYesWidth = leadYesScaled !== null ? Number(leadYesScaled) / 100 : 50;
+                    const cardStyle = {
+                        viewTransitionName: `live-card-${match.id}`,
+                    } as CSSProperties;
 
-                        {markets.length > 0 ? (
+                    const marketsList =
+                        markets.length > 0 ? (
                             <div className="board-markets">
                                 {markets.map((market) => (
                                     <div className="board-market-row" key={market.marketId}>
@@ -126,6 +193,7 @@ export function LiveSoccerBoard({
                                                 href={market.url}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
+                                                onClick={(e) => e.stopPropagation()}
                                             >
                                                 Polymarket <ExternalLinkIcon width={12} height={12} />
                                             </a>
@@ -137,10 +205,103 @@ export function LiveSoccerBoard({
                             <p className="board-no-markets">
                                 No active Polymarket soccer market matched for this fixture.
                             </p>
-                        )}
-                    </section>
-                );
-            })}
-        </div>
+                        );
+
+                    return (
+                        <section
+                            id={`live-card-${match.id}`}
+                            className={`match-card glow-surface${match.status === "LIVE" ? " is-live" : ""}${isExpanded ? " is-expanded" : ""}`}
+                            key={match.id}
+                            style={cardStyle}
+                            aria-label={`${match.teamA} versus ${match.teamB}`}
+                            aria-expanded={isExpanded}
+                            tabIndex={0}
+                            onClick={() => toggleMatch(match.id)}
+                            onPointerMove={handleCardPointerMove}
+                            onKeyDown={(e) => {
+                                if (
+                                    (e.key === "Enter" || e.key === " ") &&
+                                    e.target === e.currentTarget
+                                ) {
+                                    e.preventDefault();
+                                    toggleMatch(match.id);
+                                }
+                            }}
+                        >
+                            <div className="match-header">
+                                <div className="match-teams">
+                                    <span className="team-abbr">{abbr(match.teamA)}</span>
+                                    <span className="score-bug">
+                                        <span className="score-flip">{scoreText}</span>
+                                    </span>
+                                    <span className="team-abbr">{abbr(match.teamB)}</span>
+                                </div>
+                                <div className="match-meta">
+                                    <span className="competition">{match.competition}</span>
+                                    {match.status === "LIVE" && match.score !== null ? (
+                                        <span className="live-pill">{match.score.clockLabel}</span>
+                                    ) : (
+                                        <span>{statusText(match)}</span>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="board-teams-line">
+                                <span>{match.teamA}</span>
+                                <span className="pos-sub">vs</span>
+                                <span>{match.teamB}</span>
+                            </div>
+
+                            {isExpanded ? (
+                                <div className="match-expanded-body">
+                                    <div className="match-expanded-main">
+                                        {leadYesPct !== null && leadNoPct !== null && (
+                                            <div className="implied-row">
+                                                <span className="implied-label">Lead market</span>
+                                                <div className="implied-bar">
+                                                    <div
+                                                        className="implied-yes"
+                                                        style={{ width: `${leadYesWidth}%` }}
+                                                    />
+                                                    <div
+                                                        className="implied-no"
+                                                        style={{ width: `${100 - leadYesWidth}%` }}
+                                                    />
+                                                </div>
+                                                <span className="implied-pct">
+                                                    {leadYesPct.toString()}% / {leadNoPct.toString()}%
+                                                </span>
+                                            </div>
+                                        )}
+                                        {stats !== null ? (
+                                            <MatchStory
+                                                stats={stats}
+                                                homeLabel={match.teamA}
+                                                awayLabel={match.teamB}
+                                                clockMinute={parseClockMinute(match)}
+                                            />
+                                        ) : (
+                                            <div className="match-story">
+                                                <p className="xg-caption">
+                                                    ESPN live fixture feed paired with {markets.length} active Polymarket market(s). Click any Polymarket link on the right to inspect orderbook depth.
+                                                </p>
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="match-expanded-side">
+                                        <div className="expanded-positions-head">
+                                            Polymarket markets ({markets.length})
+                                        </div>
+                                        {marketsList}
+                                    </div>
+                                </div>
+                            ) : (
+                                marketsList
+                            )}
+                        </section>
+                    );
+                })}
+            </div>
+        </>
     );
 }

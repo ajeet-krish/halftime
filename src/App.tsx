@@ -43,8 +43,9 @@ import {
     type WsConnectionStatus,
 } from "./solana/heliusWs";
 import { Topbar } from "./ui/Topbar";
-import { FeedStatusBar, type FeedHealth } from "./ui/FeedStatusBar";
+import type { FeedHealth } from "./ui/FeedStatusBar";
 import { LiveSoccerBoard } from "./ui/LiveSoccerBoard";
+import { ForecastsTicker } from "./ui/ForecastsTicker";
 import { OnChainHoldings } from "./ui/OnChainHoldings";
 import { ImportPositionsPanel } from "./ui/ImportPositionsPanel";
 import MatchRail from "./ui/MatchRail";
@@ -145,6 +146,7 @@ function Cockpit() {
     const [activeLeague, setActiveLeague] = useState("ALL");
     const [liveOnly, setLiveOnly] = useState(false);
     const [railCollapsed, setRailCollapsed] = useState(false);
+    const [focusMatchId, setFocusMatchId] = useState<string | null>(null);
     const [toasts, setToasts] = useState<ToastItem[]>([]);
     const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
@@ -698,6 +700,17 @@ function Cockpit() {
         });
     }, [liveFixtures, hasActiveFilters, normalizedQuery, activeLeague, liveOnly]);
 
+    const liveMatchCount = useMemo(
+        () =>
+            viewMode === "live-board"
+                ? liveFixtures.filter((f) => f.match.status === "LIVE").length
+                : effectiveMatches.filter((m) => m.status === "LIVE").length,
+        [viewMode, liveFixtures, effectiveMatches],
+    );
+
+    const clearExternalFocus = useCallback(() => {
+        setFocusMatchId(null);
+    }, []);
     const totalFilterCount =
         viewMode === "live-board" ? liveFixtures.length : result.groups.length;
     const shownFilterCount =
@@ -779,6 +792,19 @@ function Cockpit() {
                     walletTokenCount={walletTokenCount}
                     fallbackReason={fallbackReason}
                     lastSyncedTs={lastSyncedTs}
+                    viewMode={viewMode}
+                    onViewModeChange={(mode) => {
+                        setViewMode(mode);
+                        setActiveLeague("ALL");
+                    }}
+                    liveCount={liveMatchCount}
+                    searchQuery={searchQuery}
+                    onSearchQueryChange={setSearchQuery}
+                    isSyncing={isPolling || boardLoading}
+                    onSyncNow={() => {
+                        pushToast("Syncing live feeds...", "cyan");
+                        triggerNow();
+                    }}
                     onCopyAddress={(addr) =>
                         pushToast(
                             `Copied ${addr.slice(0, 4)}...${addr.slice(-4)}`,
@@ -786,29 +812,8 @@ function Cockpit() {
                         )
                     }
                 />
-                <FeedStatusBar
-                    viewMode={viewMode}
-                    onViewModeChange={(mode) => {
-                        setViewMode(mode);
-                        setActiveLeague("ALL");
-                    }}
-                    feeds={{
-                        heliusRpc: heliusRpcHealth,
-                        heliusWs: heliusWsStatus,
-                        espn: espnHealth,
-                        polymarket: polymarketHealth,
-                        jupiter: jupiterHealth,
-                    }}
-                    lastSyncedTs={lastSyncedTs}
-                    isSyncing={isPolling || boardLoading}
-                    onSyncNow={() => {
-                        pushToast("Syncing live feeds...", "cyan");
-                        triggerNow();
-                    }}
-                />
                 <SearchFilterBar
                     query={searchQuery}
-                    onQueryChange={setSearchQuery}
                     activeLeague={activeLeague}
                     onLeagueChange={setActiveLeague}
                     leagues={availableLeagues}
@@ -816,11 +821,34 @@ function Cockpit() {
                     onLiveOnlyChange={setLiveOnly}
                     resultCount={shownFilterCount}
                     totalCount={totalFilterCount}
+                    mode={sourceMode}
+                    fixtureLabel={sourceLabel || source.getLabel()}
+                    fallbackReason={fallbackReason}
+                    lastSyncedTs={lastSyncedTs}
+                    feeds={{
+                        heliusRpc: heliusRpcHealth,
+                        heliusWs: heliusWsStatus,
+                        espn: espnHealth,
+                        polymarket: polymarketHealth,
+                        jupiter: jupiterHealth,
+                    }}
+                />
+                <ForecastsTicker
+                    matches={effectiveMatches}
+                    positions={effectivePositions}
+                    catalog={discoveryCatalog}
+                    onSelectMatch={(matchId) => {
+                        if (viewMode !== "demo") {
+                            setViewMode("demo");
+                        }
+                        setFocusMatchId(matchId);
+                    }}
                 />
                 {viewMode === "live-board" ? (
                     <LiveSoccerBoard
                         fixtures={filteredLiveFixtures}
                         loading={boardLoading}
+                        statsByMatch={statsByMatch}
                         hasActiveFilters={hasActiveFilters}
                         onClearFilters={clearFilters}
                     />
@@ -833,6 +861,8 @@ function Cockpit() {
                             exposure={exposure ?? undefined}
                             hasActiveFilters={hasActiveFilters}
                             onClearFilters={clearFilters}
+                            externalFocusMatchId={focusMatchId}
+                            onExternalFocusHandled={clearExternalFocus}
                         />
                         <OnChainHoldings
                             walletAddress={activePubkey}

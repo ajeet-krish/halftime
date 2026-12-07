@@ -1,9 +1,9 @@
-import { useEffect, useRef } from "react";
-import { CloseIcon, SearchIcon } from "./Icons";
+import type { SourceMode } from "../data/source";
+import type { WsConnectionStatus } from "../solana/heliusWs";
+import type { FeedHealth, FeedStatusLevel } from "./FeedStatusBar";
 
 interface SearchFilterBarProps {
     query: string;
-    onQueryChange: (q: string) => void;
     activeLeague: string;
     onLeagueChange: (league: string) => void;
     leagues: string[];
@@ -11,11 +11,35 @@ interface SearchFilterBarProps {
     onLiveOnlyChange: (v: boolean) => void;
     resultCount: number;
     totalCount: number;
+    mode: SourceMode;
+    fixtureLabel: string;
+    fallbackReason?: string | null;
+    lastSyncedTs: number | null;
+    feeds: {
+        heliusRpc: FeedHealth;
+        heliusWs: WsConnectionStatus;
+        espn: FeedHealth;
+        polymarket: FeedHealth;
+        jupiter: FeedHealth;
+    };
+}
+
+function formatTime(ts: number): string {
+    const d = new Date(ts);
+    const hh = d.getHours().toString().padStart(2, "0");
+    const mm = d.getMinutes().toString().padStart(2, "0");
+    const ss = d.getSeconds().toString().padStart(2, "0");
+    return `${hh}:${mm}:${ss}`;
+}
+
+function wsToStatus(ws: WsConnectionStatus): FeedStatusLevel {
+    if (ws === "connected") return "live";
+    if (ws === "offline") return "fallback";
+    return "idle";
 }
 
 export function SearchFilterBar({
     query,
-    onQueryChange,
     activeLeague,
     onLeagueChange,
     leagues,
@@ -23,98 +47,46 @@ export function SearchFilterBar({
     onLiveOnlyChange,
     resultCount,
     totalCount,
+    mode,
+    fixtureLabel,
+    fallbackReason,
+    lastSyncedTs,
+    feeds,
 }: SearchFilterBarProps) {
-    const inputRef = useRef<HTMLInputElement>(null);
-
-    useEffect(() => {
-        const onKeyDown = (e: KeyboardEvent) => {
-            const target = e.target as HTMLElement | null;
-            const isEditable =
-                target !== null &&
-                (target.tagName === "INPUT" ||
-                    target.tagName === "TEXTAREA" ||
-                    target.tagName === "SELECT" ||
-                    target.isContentEditable);
-
-            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-                e.preventDefault();
-                inputRef.current?.focus();
-                inputRef.current?.select();
-                return;
-            }
-
-            if (e.key === "/" && !isEditable) {
-                e.preventDefault();
-                inputRef.current?.focus();
-            }
-        };
-
-        window.addEventListener("keydown", onKeyDown);
-        return () => window.removeEventListener("keydown", onKeyDown);
-    }, []);
-
     const isFiltered =
         query.trim() !== "" || activeLeague !== "ALL" || liveOnly;
 
+    const pills: Array<{ label: string; status: FeedStatusLevel; detail: string }> = [
+        { label: "RPC", ...feeds.heliusRpc },
+        {
+            label: "WS",
+            status: wsToStatus(feeds.heliusWs),
+            detail: `Solana WebSocket: ${feeds.heliusWs}`,
+        },
+        { label: "ESPN", ...feeds.espn },
+        { label: "Poly", ...feeds.polymarket },
+        { label: "Jup", ...feeds.jupiter },
+    ];
+
     return (
         <section
-            className="search-filter-bar"
-            aria-label="Search and filter matches"
+            className="subnav-bar"
+            aria-label="League filters and live feed status"
         >
-            <div className="search-pill">
-                <SearchIcon className="search-icon" width={16} height={16} />
-                <input
-                    ref={inputRef}
-                    type="search"
-                    className="search-input"
-                    value={query}
-                    onChange={(e) => onQueryChange(e.currentTarget.value)}
-                    onKeyDown={(e) => {
-                        if (e.key === "Escape") {
-                            if (query !== "") {
-                                e.stopPropagation();
-                                onQueryChange("");
-                            } else {
-                                inputRef.current?.blur();
-                            }
-                        }
-                    }}
-                    placeholder="Search matches, teams, leagues, or markets..."
-                    aria-label="Search matches, teams, leagues, or markets"
-                />
-                {query !== "" ? (
-                    <button
-                        type="button"
-                        className="search-clear"
-                        aria-label="Clear search"
-                        onClick={() => {
-                            onQueryChange("");
-                            inputRef.current?.focus();
-                        }}
-                    >
-                        <CloseIcon width={14} height={14} />
-                    </button>
-                ) : (
-                    <kbd className="search-kbd" aria-hidden="true">
-                        ⌘K
-                    </kbd>
-                )}
-            </div>
-
             <div className="filter-pills" role="group" aria-label="League and status filters">
                 <button
                     type="button"
-                    className={`filter-pill${activeLeague === "ALL" && !liveOnly ? " is-active" : ""}`}
+                    className={`subnav-tab${activeLeague === "ALL" && !liveOnly ? " is-active" : ""}`}
                     onClick={() => {
                         onLeagueChange("ALL");
                         onLiveOnlyChange(false);
                     }}
                 >
-                    All
+                    Trending
                 </button>
                 <button
                     type="button"
-                    className={`filter-pill filter-pill-live${liveOnly ? " is-active" : ""}`}
+                    className={`subnav-tab subnav-tab-live${liveOnly ? " is-active" : ""}`}
                     onClick={() => onLiveOnlyChange(!liveOnly)}
                     aria-pressed={liveOnly}
                 >
@@ -125,7 +97,7 @@ export function SearchFilterBar({
                     <button
                         type="button"
                         key={league}
-                        className={`filter-pill${activeLeague === league ? " is-active" : ""}`}
+                        className={`subnav-tab${activeLeague === league ? " is-active" : ""}`}
                         onClick={() =>
                             onLeagueChange(activeLeague === league ? "ALL" : league)
                         }
@@ -138,6 +110,30 @@ export function SearchFilterBar({
                     <span className="filter-count" aria-live="polite">
                         {resultCount} / {totalCount}
                     </span>
+                )}
+            </div>
+
+            <div className="subnav-telemetry">
+                <span
+                    className={`badge ${mode === "live" ? "badge-devnet" : "badge-fixture"}`}
+                    title={fallbackReason ?? fixtureLabel}
+                >
+                    {mode === "live" ? "Live mode" : "Fixture data"}
+                </span>
+                <div className="feed-pills">
+                    {pills.map((pill) => (
+                        <span
+                            key={pill.label}
+                            className={`feed-pill is-${pill.status}`}
+                            title={pill.detail}
+                        >
+                            <span className="feed-dot" aria-hidden="true" />
+                            {pill.label}
+                        </span>
+                    ))}
+                </div>
+                {lastSyncedTs !== null && (
+                    <span className="pos-sub">{formatTime(lastSyncedTs)}</span>
                 )}
             </div>
         </section>

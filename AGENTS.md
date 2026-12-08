@@ -24,8 +24,8 @@ cargo test   # Rust LiteSVM tests for programs/resolution_record
 
 ## Project Map
 
-- PLAN.md: architecture, phased build plan, judge demo script.
-- RULES.md: hackathon rules, timeline, sponsor bounties.
+- docs/PLAN.md: architecture, phased build plan, judge demo script.
+- docs/RULES.md: hackathon rules, timeline, sponsor bounties.
 - docs/research.md: verified Jupiter API, pm-AMM, dispute stats, competitor, and score-feed notes.
 - `api/`: Vercel serverless read-only proxies (`rpc.ts`, `prediction.ts`, `polymarket.ts`, `polymarket-positions.ts`).
 - `src/data/`: `source.ts`, `fixtureClient.ts`, `liveClient.ts`, `statsSource.ts`, `fixtureStatsClient.ts`, `espnBoard.ts`, `espnStatsClient.ts`, `polymarketDiscovery.ts`, `polymarketPositions.ts`, `csvImport.ts`, `useLivePolling.ts`.

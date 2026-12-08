@@ -1,4 +1,4 @@
-# Halftime Design System (`DESIGN.md`)
+# Halftime Design System (`docs/DESIGN.md`)
 
 This document locks every design decision for the Halftime cockpit UI at the repository root, combining **Liquid Glass minimalism** with **Marathon HUD** accents, informed by Polymarket, Kalshi, and JustSpark.
 

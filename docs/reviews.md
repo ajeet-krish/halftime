@@ -235,7 +235,7 @@ Verdict: FAIL at HEAD 2239a46, remediated in 2c420f4 (meta-docs moved into app r
 | Severity | Issue | Fix |
 |----------|-------|-----|
 | Must fix | README and architecture.md listed deleted capture-screenshots.mjs | Removed from both listings |
-| Must fix | PLAN.md demo script scheduled pm-AMM wow-moment; contradicts decisions.md section 1 (bounty dropped) | Superseded-by notes added |
+| Must fix | docs/PLAN.md demo script scheduled pm-AMM wow-moment; contradicts decisions.md section 1 (bounty dropped) | Superseded-by notes added |
 | Should fix | docs/tests.md linked uncommitted runtime screenshots under screenshots/test/ | Relabeled as runtime artifacts, gitignored |
 | Should fix | Generated test/capture PNGs not ignored in screenshots/ | screenshots/test/ and live-board-fullpage.png added to .gitignore |
 | Should fix | Tracked probe-cards*.mjs scratch files | git rm in 2c420f4 |

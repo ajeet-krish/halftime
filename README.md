@@ -130,7 +130,7 @@ A real devnet memo record exists and is viewable at [this transaction](https://e
 | `npm run build` | Production build |
 | `npm run record` | Write a devnet provenance record (needs devnet SOL in `scripts/driver-keypair.json`, keypair gitignored) |
 
-Run from the repository root. Append `?static=1` to the URL to freeze the live replay (used by tests and screenshots). The judge demo script (3 to 5 minutes) is PLAN.md section 6.
+Run from the repository root. Append `?static=1` to the URL to freeze the live replay (used by tests and screenshots). The judge demo script (3 to 5 minutes) is docs/PLAN.md section 6.
 
 ## Tests
 

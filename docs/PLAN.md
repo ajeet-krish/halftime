@@ -15,8 +15,8 @@ This document is the starting point for the Solana "Perps and Prediction Markets
 | Event | Solana Foundation "Perps and Prediction Markets" hackathon |
 | Official page | https://hackathons.solana.com/hackathons/perps-and-prediction-markets |
 | Build window | Starts Tue Dec 1, 2026 (user confirmed; official page previously said "one week to build") |
-| Submission deadline | Tue Dec 8, 2026, 4:00pm ET (confirmed against RULES.md on Dec 1) |
-| Main track prizes | $50,000 main track prize pool from the Solana Foundation (RULES.md; no public breakdown) |
+| Submission deadline | Tue Dec 8, 2026, 4:00pm ET (confirmed against docs/RULES.md on Dec 1) |
+| Main track prizes | $50,000 main track prize pool from the Solana Foundation (docs/RULES.md; no public breakdown) |
 | Sponsor bounty | PREDICTSpark, $1,000 for best use of the pm-AMM, judged on real on-chain traction. Our posture: one devnet pm-AMM market card with honest "devnet play money, devnet traction only" labeling. Do not spend main-track time chasing this prize. Superseded 2026-12-01: pm-AMM bounty dropped, see docs/decisions.md section 1. Main track only. |
 | Infrastructure sponsor | OrbitFlare free developer RPC plan. Optional, mention in submission if used |
 | Registration | Required on the hackathon site. Submission needs at least one public link (repo, live demo, or video). Up to 3 sponsor tracks per submission |

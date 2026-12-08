@@ -11,6 +11,8 @@ import { MatchEvents } from "./MatchEvents";
 interface LiveSoccerBoardProps {
     fixtures: LiveSoccerFixture[];
     loading: boolean;
+    dateKey: string;
+    onDateChange: (dateKey: string) => void;
     statsByMatch?: Record<string, MatchStats | null>;
     loadingStatsMatchId?: string | null;
     onExpandMatch?: (match: Match) => void;
@@ -24,16 +26,41 @@ function abbr(name: string): string {
     return name.slice(0, 3).toUpperCase();
 }
 
+function pad2(n: number): string {
+    return n.toString().padStart(2, "0");
+}
+
+/** Local calendar date as YYYY-MM-DD. */
+export function todayDateKey(ts: number = Date.now()): string {
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+function shiftDateKey(dateKey: string, days: number): string {
+    const [y, m, d] = dateKey.split("-").map(Number);
+    return todayDateKey(new Date(y, m - 1, d + days).getTime());
+}
+
+function kickoffDateLabel(kickoffTs: number): string {
+    return new Date(kickoffTs).toLocaleDateString(undefined, {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+    });
+}
+
 function kickoffLabel(kickoffTs: number): string {
     const d = new Date(kickoffTs);
     const hh = d.getHours().toString().padStart(2, "0");
     const mm = d.getMinutes().toString().padStart(2, "0");
-    return `${hh}:${mm}`;
+    return `${kickoffDateLabel(kickoffTs)} ${hh}:${mm}`;
 }
 
 function statusText(match: Match): string {
     if (match.score !== null) {
-        return match.score.clockLabel;
+        return match.status === "LIVE"
+            ? match.score.clockLabel
+            : `${match.score.clockLabel} · ${kickoffLabel(match.kickoffTs)}`;
     }
     return kickoffLabel(match.kickoffTs);
 }
@@ -66,7 +93,7 @@ function yesNoFromScaled(scaled: string): {
  * Gamma odds and direct event deep links, matching Demo Slate's MatchRail
  * positioning, View Transition expansion, and 2-column expanded layout.
  */
-export function LiveSoccerBoard({
+function LiveSoccerBoardBody({
     fixtures,
     loading,
     statsByMatch,
@@ -76,7 +103,7 @@ export function LiveSoccerBoard({
     onClearFilters,
     externalFocusMatchId,
     onExternalFocusHandled,
-}: LiveSoccerBoardProps) {
+}: Omit<LiveSoccerBoardProps, "dateKey" | "onDateChange">) {
     const [expandedMatchId, setExpandedMatchId] = useState<string | null>(null);
 
     const scrollElementBelowHeader = useCallback(
@@ -200,7 +227,7 @@ export function LiveSoccerBoard({
         }
         return (
             <div className="empty-state-card">
-                <span>No ESPN soccer matches returned for today&apos;s board right now.</span>
+                <span>No ESPN soccer matches returned for this date.</span>
             </div>
         );
     }
@@ -234,7 +261,7 @@ export function LiveSoccerBoard({
                                 : "vs"}
                         </span>
                         <span className="chip-clock">
-                            {match.score !== null
+                            {match.status === "LIVE" && match.score !== null
                                 ? match.score.clockLabel
                                 : kickoffLabel(match.kickoffTs)}
                         </span>
@@ -504,6 +531,61 @@ export function LiveSoccerBoard({
                     );
                 })}
             </div>
+        </>
+    );
+}
+
+export function LiveSoccerBoard({
+    dateKey,
+    onDateChange,
+    ...rest
+}: LiveSoccerBoardProps) {
+    const today = todayDateKey();
+    return (
+        <>
+            <div className="date-bar" role="group" aria-label="Select board date">
+                <button
+                    type="button"
+                    className="btn-glass"
+                    aria-label="Previous day"
+                    onClick={() => onDateChange(shiftDateKey(dateKey, -1))}
+                >
+                    ‹
+                </button>
+                <input
+                    type="date"
+                    className="date-input"
+                    aria-label="Board date"
+                    value={dateKey}
+                    onChange={(e) => {
+                        if (e.target.value) onDateChange(e.target.value);
+                    }}
+                />
+                <button
+                    type="button"
+                    className="btn-glass"
+                    aria-label="Next day"
+                    onClick={() => onDateChange(shiftDateKey(dateKey, 1))}
+                >
+                    ›
+                </button>
+                <button
+                    type="button"
+                    className="btn-glass"
+                    disabled={dateKey === today}
+                    onClick={() => onDateChange(today)}
+                >
+                    Today
+                </button>
+                <span className="date-note">
+                    {dateKey === today
+                        ? "Today"
+                        : dateKey < today
+                          ? "Past date"
+                          : "Upcoming"}
+                </span>
+            </div>
+            <LiveSoccerBoardBody {...rest} />
         </>
     );
 }

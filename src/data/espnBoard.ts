@@ -144,6 +144,7 @@ export async function fetchTodaysLiveSoccerBoard(
     leagues: ReadonlyArray<{ slug: string; label: string }> = BOARD_LEAGUES,
     proxyBaseUrl = "/api/polymarket",
     signal?: AbortSignal,
+    dateKey?: string,
 ): Promise<{
     fixtures: LiveSoccerFixture[];
     espnOk: boolean;
@@ -152,7 +153,9 @@ export async function fetchTodaysLiveSoccerBoard(
     const espnPromise = Promise.allSettled(
         leagues.map(async (league) => {
             const res = await fetch(
-                `${ESPN_SOCCER_BASE}/${league.slug}/scoreboard`,
+                `${ESPN_SOCCER_BASE}/${league.slug}/scoreboard${
+                    dateKey ? `?dates=${dateKey.replace(/-/g, "")}` : ""
+                }`,
                 { signal },
             );
             if (!res.ok) {

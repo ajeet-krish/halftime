@@ -18,6 +18,7 @@ import {
     fetchTodaysLiveSoccerBoard,
     type LiveSoccerFixture,
 } from "./data/espnBoard";
+import { todayDateKey } from "./ui/LiveSoccerBoard";
 import { loadDiscoveryCatalogWithFallback } from "./data/polymarketDiscovery";
 import { useLivePolling } from "./data/useLivePolling";
 import type { Match, Position, ProvenanceRecord, SourceMode } from "./data/source";
@@ -117,6 +118,7 @@ function Cockpit() {
     const [viewMode, setViewMode] = useState<"demo" | "live-board">("demo");
     const [liveFixtures, setLiveFixtures] = useState<LiveSoccerFixture[]>([]);
     const [boardLoading, setBoardLoading] = useState(false);
+    const [boardDate, setBoardDate] = useState<string>(() => todayDateKey());
     const [heliusWsStatus, setHeliusWsStatus] =
         useState<WsConnectionStatus>("idle");
     const [heliusRpcHealth, setHeliusRpcHealth] = useState<FeedHealth>({
@@ -382,6 +384,8 @@ function Cockpit() {
 
     const dataRef = useRef(data);
     dataRef.current = data;
+    const boardDateRef = useRef(boardDate);
+    boardDateRef.current = boardDate;
     const viewModeRef = useRef(viewMode);
     viewModeRef.current = viewMode;
 
@@ -480,6 +484,7 @@ function Cockpit() {
                               BOARD_LEAGUES,
                               "/api/polymarket",
                               signal,
+                              boardDateRef.current,
                           )
                               .then((res) => {
                                   if (signal.aborted) return;
@@ -559,7 +564,7 @@ function Cockpit() {
         if (viewMode === "live-board" && replayEnabled) {
             triggerNowRef.current();
         }
-    }, [viewMode, replayEnabled]);
+    }, [viewMode, replayEnabled, boardDate]);
 
     const replay = useMemo<ReplayState>(
         () => replayStateAt(replayTick),
@@ -873,6 +878,8 @@ function Cockpit() {
                     <LiveSoccerBoard
                         fixtures={filteredLiveFixtures}
                         loading={boardLoading}
+                        dateKey={boardDate}
+                        onDateChange={setBoardDate}
                         statsByMatch={statsByMatch}
                         loadingStatsMatchId={loadingStatsMatchId}
                         onExpandMatch={(match) => {

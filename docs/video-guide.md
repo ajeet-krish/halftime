@@ -45,4 +45,4 @@ Halftime already ships a Liquid Glass 3-column bento UI (`index.css`, `hud.css`,
 - [ ] Zoom keyframes (`1.15x` to `1.35x`, `0.45s` spring ease-out) on: (1) Arsenal 71' goal + PnL ticker, (2) `XgChart` + `MatchEvents`, (3) `VerifyCard` 10 PASS lines, (4) `LiveSoccerBoard` stats + `FuturesRail` YES/NO expand.
 - [ ] Frosted glass lower-third callout pills (`backdrop-filter: blur(16px)`, 1px white/15% border) kept to 3 to 5 words max.
 - [ ] Zero em dashes or hype claims ("official data", "win more", "AI") in title cards or voiceover.
-- [ ] Export at `1920x1080` or `3840x2160`, `60fps`, `H.264` MP4, upload to Loom (add link to `halftime/README.md`) and attach to the hackathon submission before Dec 8, 4:00pm ET.
+- [ ] Export at `1920x1080` or `3840x2160`, `60fps`, `H.264` MP4, upload to Loom (add link to `README.md`) and attach to the hackathon submission before Dec 8, 4:00pm ET.

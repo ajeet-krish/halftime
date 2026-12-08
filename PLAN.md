@@ -17,7 +17,7 @@ This document is the starting point for the Solana "Perps and Prediction Markets
 | Build window | Starts Tue Dec 1, 2026 (user confirmed; official page previously said "one week to build") |
 | Submission deadline | Tue Dec 8, 2026, 4:00pm ET (confirmed against RULES.md on Dec 1) |
 | Main track prizes | $50,000 main track prize pool from the Solana Foundation (RULES.md; no public breakdown) |
-| Sponsor bounty | PREDICTSpark, $1,000 for best use of the pm-AMM, judged on real on-chain traction. Our posture: one devnet pm-AMM market card with honest "devnet play money, devnet traction only" labeling. Do not spend main-track time chasing this prize |
+| Sponsor bounty | PREDICTSpark, $1,000 for best use of the pm-AMM, judged on real on-chain traction. Our posture: one devnet pm-AMM market card with honest "devnet play money, devnet traction only" labeling. Do not spend main-track time chasing this prize. Superseded 2026-12-01: pm-AMM bounty dropped, see docs/decisions.md section 1. Main track only. |
 | Infrastructure sponsor | OrbitFlare free developer RPC plan. Optional, mention in submission if used |
 | Registration | Required on the hackathon site. Submission needs at least one public link (repo, live demo, or video). Up to 3 sponsor tracks per submission |
 | Judging guide | "Could this be a real app that people will actually use?" Look for a real user and problem, a working end-to-end demo, a reason it belongs on Solana, and quality of execution |
@@ -111,7 +111,7 @@ No order book, no matching engine, no custody, no wallet signing for the user, n
 | US-5 | As Maya, see suggestions tied to matches I hold | Should | Strip populates from suggested endpoint with rationale and tooltip; ranking rules documented in the repo |
 | US-6 | As a judge, the demo works with no network | Must | Fixture mode completes the full script with zero network calls and a fixture badge |
 | US-7 | As a judge, see a resolution provenance record | Should | One devnet record with market id, outcome, source, timestamp, prior hash verifies in one click |
-| US-8 | As a judge, see the pm-AMM integration | Could, gated | One devnet pm-AMM market renders as a regular match card with YES/NO marks. No bounty work before US-1 through US-6 pass |
+| US-8 | As a judge, see the pm-AMM integration | Could, gated | One devnet pm-AMM market renders as a regular match card with YES/NO marks. No bounty work before US-1 through US-6 pass. Superseded: bounty dropped, see docs/decisions.md section 1. |
 
 ### 3.4 Cut order under pressure
 
@@ -158,7 +158,7 @@ The adapter boundary is the highest-value architectural decision: Jupiter's beta
 | `src/ui/PositionDrawer.tsx` | Resolution authority, criteria, provenance affordance | Quotes criteria verbatim, never interprets |
 | `src/ui/DisclosureFooter.tsx` | Data-source labels, geoblock notice, play-money badge | Always rendered |
 | `programs/halftime-provenance` | Thin Anchor program: resolution record accounts and `anchor_chain_head` | Port of settlement-race `anchor_chain_head`, `evidence`, and chain verification. No FX escrow logic |
-| `src/devnet/pmAmmCard.ts` | Optional devnet pm-AMM market card | Gated behind US-1 through US-6. Honest devnet label |
+| `src/devnet/pmAmmCard.ts` | Optional devnet pm-AMM market card | Gated behind US-1 through US-6. Honest devnet label. Superseded: not built, bounty dropped. |
 
 ### 4.3 Data contracts (minimum)
 
@@ -263,7 +263,7 @@ Call `program_autofixer` on the Rust code before considering it done, and re-run
 
 ### Step 5, discovery, share card, optional pm-AMM (Day 4)
 
-Wire the suggested endpoint with rules-based rationale and a "why am I seeing this?" tooltip. Add the share card and Blink deep link if time allows. Only after US-1 through US-6 pass, add one devnet pm-AMM market as a regular match card with the honest traction label.
+Wire the suggested endpoint with rules-based rationale and a "why am I seeing this?" tooltip. Add the share card and Blink deep link if time allows. Only after US-1 through US-6 pass, add one devnet pm-AMM market as a regular match card with the honest traction label. Superseded: pm-AMM card not built; bounty dropped per docs/decisions.md section 1.
 
 ### Step 6, demo and submission (Day 4 to Day 5)
 
@@ -298,7 +298,7 @@ Set the scene with soccer fixtures. Use a three-match Saturday slate with six po
 | 0:30 to 1:30 | Three match cards, scores ticking, PnL moving on mark updates. Zoom on one card with three positions, net +$6.40 | "One screen, grouped by match, not by category. Watch this number. A goal changes the mark, and the PnL recomputes in exact cents. This is the view a fan already has in their head." Wow 1 |
 | 1:30 to 2:15 | Open a position drawer: authority label, verbatim criteria, dispute badge, hash-chain record, one-click verify | "About 1 in 8 Polymarket disputes ends with a different outcome than the disputed proposal. So 'who decides and how' is not pedantry. We quote the criteria without spin and keep an independent record where we logged the outcome." Wow 2 |
 | 2:15 to 3:00 | Discovery strip: "Because you hold Arsenal vs Chelsea positions", rationale tooltip | "Discovery that knows what you hold. The ranking is rules we wrote and disclosed. No black box, no advice language." |
-| 3:00 to 3:45 | Optional devnet pm-AMM market appears as just another match card | "A PREDICT pm-AMM market for one match, devnet play money, labeled honestly. Venues come and go. The game-day layer is what the fan keeps." Wow 3 |
+| 3:00 to 3:45 | ~~Optional devnet pm-AMM market appears as just another match card~~ | "A PREDICT pm-AMM market for one match, devnet play money, labeled honestly. Venues come and go. The game-day layer is what the fan keeps." Wow 3. Superseded: cut from demo, see docs/decisions.md section 1. |
 | 3:45 to 4:30 | Close on the full cockpit | "Real user: the multi-match fan on a Saturday. Real problem: prediction markets solved liquidity and ignored the portfolio experience. Why Solana: positions, marks, and settlements are already on-chain accounts here, one wallet spans venues through Jupiter, sharing is a Blink not a screenshot, and a provenance record costs a fraction of a cent to write. Jupiter aggregates venues and scores, the venues hold the books and resolve. We own the game-shaped layer." |
 
 Memorize these lines:

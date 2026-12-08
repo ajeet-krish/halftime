@@ -6,10 +6,10 @@ Last updated: 2026-12-07
 
 Test files added (no src changes):
 
-- `halftime/src/domain/__tests__/money.test.ts` (17 tests)
-- `halftime/src/domain/__tests__/grouping.test.ts` (5 tests)
+- `src/domain/__tests__/money.test.ts` (17 tests)
+- `src/domain/__tests__/grouping.test.ts` (5 tests)
 
-Command: `npx vitest run` from `halftime/` (Vitest 5.1.2)
+Command: `npx vitest run` from the repository root (Vitest 5.1.2)
 
 ### Results
 
@@ -51,13 +51,13 @@ None. All 22 tests pass. `npx tsc -b --force` also exits 0, so the new test file
 
 ### Notes for Other Agents
 
-- Observation (resolved 2026-12-01): `halftime/tsconfig.app.json` now sets `"strict": true` (orchestrator enabled it after this note; zero fallout, tsc clean). The tests are written strict style (no any, explicit types) regardless.
+- Observation (resolved 2026-12-01): `tsconfig.app.json` now sets `"strict": true` (orchestrator enabled it after this note; zero fallout, tsc clean). The tests are written strict style (no any, explicit types) regardless.
 
 ## 2026-12-01 - Solana provenance module: Test Report
 
-Test file added (no src changes): `halftime/src/solana/__tests__/provenance.test.ts` (19 tests).
+Test file added (no src changes): `src/solana/__tests__/provenance.test.ts` (19 tests).
 
-Command: `npx vitest run --reporter=verbose` from `halftime/` (Vitest 5.1.2). Source SHA: fa41fcb.
+Command: `npx vitest run --reporter=verbose` from the repository root (Vitest 5.1.2). Source SHA: fa41fcb.
 
 ### Results
 
@@ -87,8 +87,8 @@ Command: `npx vitest run --reporter=verbose` from `halftime/` (Vitest 5.1.2). So
 
 | Artifact | Command | Result | Source SHA |
 |----------|---------|--------|------------|
-| Full suite (verbose) | `npx vitest run --reporter=verbose` in halftime/ | Test Files 3 passed (3), Tests 41 passed (41) | fa41fcb |
-| Type check | `npx tsc -b --force` in halftime/ | tsc exit 0 | fa41fcb |
+| Full suite (verbose) | `npx vitest run --reporter=verbose` in the repository root | Test Files 3 passed (3), Tests 41 passed (41) | fa41fcb |
+| Type check | `npx tsc -b --force` in the repository root | tsc exit 0 | fa41fcb |
 | Invariant: memo round trip | parseMemo(encodeMemo(r)) equals r plus matching recordHash | PASS (1 test) | fa41fcb |
 | Invariant: hash determinism and sensitivity | same record twice yields equal hash; any change to timestamp or priorHash yields a different hash | PASS (3 tests) | fa41fcb |
 | Invariant: chain genesis link | chainLink(GENESIS_HASH, recordWithGenesisPrior) is true | PASS (1 test) | fa41fcb |
@@ -111,9 +111,9 @@ None. All 41 tests pass (19 new plus 22 prior). No src bugs found: provenance.ts
 
 ## 2026-12-01 - Phase 3 (code review F3): verify.ts Test Report
 
-Test file added (no src changes): `halftime/src/solana/__tests__/verify.test.ts` (16 tests).
+Test file added (no src changes): `src/solana/__tests__/verify.test.ts` (16 tests).
 
-Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). Source SHA: HEAD 8d86ad4, verify.ts blob 2f54bc7.
+Command: `npx vitest run` from the repository root (Vitest 5.1.2). Source SHA: HEAD 8d86ad4, verify.ts blob 2f54bc7.
 
 ### Results
 
@@ -140,9 +140,9 @@ Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). Source SHA: HEAD 8d86
 
 | Artifact | Command | Result | Source SHA |
 |----------|---------|--------|------------|
-| Full suite | `npx vitest run` in halftime/ | Test Files 4 passed (4), Tests 57 passed (57) | 8d86ad4 (verify.ts blob 2f54bc7) |
-| Full suite verbose | `npx vitest run --reporter=verbose` in halftime/ | 16 new verify tests all pass, 57 total | 8d86ad4 |
-| Type check | `npx tsc -b --force` in halftime/ | tsc exit 0 | 8d86ad4 |
+| Full suite | `npx vitest run` in the repository root | Test Files 4 passed (4), Tests 57 passed (57) | 8d86ad4 (verify.ts blob 2f54bc7) |
+| Full suite verbose | `npx vitest run --reporter=verbose` in the repository root | 16 new verify tests all pass, 57 total | 8d86ad4 |
+| Type check | `npx tsc -b --force` in the repository root | tsc exit 0 | 8d86ad4 |
 | Lint of new file | `npx oxlint src/solana/__tests__/verify.test.ts` | oxlint exit 0 | 8d86ad4 |
 | Invariant: fixture memo integrity | recomputed SHA-256 of the canonical payload equals the recordHash inside fixtures/provenance-proof.json (55d3aea969d422a693d87a88fdfd5174be527873ec9cc86bc459579293af9ac4) | PASS | 2b74747 |
 | Invariant: local round trip | encodeMemo(record) then verifyLocal against the same record yields ok true with four passed checks | PASS (1 test) | 8d86ad4 |
@@ -166,9 +166,9 @@ None. All 57 tests pass (16 new plus 41 prior). No src bug found in verify.ts: e
 
 ## 2026-12-01 - Interactive UI test pass: Site Test Report
 
-Test script added (no src changes): `halftime/scripts/test-site.mjs` (Playwright, chromium, headless).
-Command: `node scripts/test-site.mjs` from `halftime/` against the Vite dev server at http://localhost:5173.
-Source SHA: 34826b4b7d9d5ca956cda51dc24b5be81309a619. Screenshots: `halftime/screenshots/test/01-desktop-fullpage.png`, `02-drawer-open.png`, `03-mobile-viewport.png`.
+Test script added (no src changes): `scripts/test-site.mjs` (Playwright, chromium, headless).
+Command: `node scripts/test-site.mjs` from the repository root against the Vite dev server at http://localhost:5173.
+Source SHA: 34826b4b7d9d5ca956cda51dc24b5be81309a619. Runtime screenshots written by `scripts/test-site.mjs` to `screenshots/test/` (gitignored, not committed): `01-desktop-fullpage.png`, `02-drawer-open.png`, `03-mobile-viewport.png`.
 
 ### Results
 
@@ -193,7 +193,7 @@ Covers console errors across the whole run, structural counts, money display con
 ### Failure Analysis
 
 Check 9 (responsive): real layout bug, first occurrence, not in hardening-backlog.md.
-Root cause: `halftime/src/index.css:82` `.badges { display: flex; gap: 8px; }` has no `flex-wrap`, and the paste input is fixed at `width: 180px` (`halftime/src/ui/WalletChip.tsx:27`), so the badge row cannot shrink below min-content (232px wallet chip). At 390px viewport the row measures 390px starting at x=16, right edge 406, producing 16px of horizontal page scroll and clipping the USE button.
+Root cause: `src/index.css:82` `.badges { display: flex; gap: 8px; }` has no `flex-wrap`, and the paste input is fixed at `width: 180px` (`src/ui/WalletChip.tsx:27`), so the badge row cannot shrink below min-content (232px wallet chip). At 390px viewport the row measures 390px starting at x=16, right edge 406, producing 16px of horizontal page scroll and clipping the USE button.
 Expected: `.badges` wraps (like `.topbar` at index.css:61) or the input shrinks; actual: scrollWidth 406 > 390.
 Suggested fix: add `flex-wrap: wrap` to `.badges` (and/or `min-width: 0` plus a flexible input width). Owner: frontend work, orchestrator to delegate.
 
@@ -239,10 +239,10 @@ None. No open backlog matches.
 
 Test files added (no src changes):
 
-- `halftime/src/data/__tests__/fixtureStats.test.ts` (38 tests)
-- `halftime/src/ui/__tests__/XgChart.test.tsx` (3 tests)
+- `src/data/__tests__/fixtureStats.test.ts` (38 tests)
+- `src/ui/__tests__/XgChart.test.tsx` (3 tests)
 
-Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). HEAD 97bd9c2; source blobs: statsSource.ts 0a1ab28, fixtureStatsClient.ts b291e39, XgChart.tsx 899f5b1, stats fixture a6d8bcd, slate fixture 977d80e.
+Command: `npx vitest run` from the repository root (Vitest 5.1.2). HEAD 97bd9c2; source blobs: statsSource.ts 0a1ab28, fixtureStatsClient.ts b291e39, XgChart.tsx 899f5b1, stats fixture a6d8bcd, slate fixture 977d80e.
 
 ### Results
 
@@ -272,9 +272,9 @@ Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). HEAD 97bd9c2; source 
 
 | Artifact Type | Command / Capture Method | Result Summary | Source SHA |
 |---------------|--------------------------|----------------|------------|
-| Full suite | `npx vitest run` in halftime/ | Test Files 7 passed (7), Tests 111 passed (111) | 97bd9c2 |
-| Full suite verbose | `npx vitest run --reporter=verbose` in halftime/ | 41 new tests all pass, 111 total | 97bd9c2 |
-| Type check | `npx tsc -b --force` in halftime/ | tsc exit 0 | 97bd9c2 |
+| Full suite | `npx vitest run` in the repository root | Test Files 7 passed (7), Tests 111 passed (111) | 97bd9c2 |
+| Full suite verbose | `npx vitest run --reporter=verbose` in the repository root | 41 new tests all pass, 111 total | 97bd9c2 |
+| Type check | `npx tsc -b --force` in the repository root | tsc exit 0 | 97bd9c2 |
 | Lint of new files | `npx oxlint src/data/__tests__/fixtureStats.test.ts src/ui/__tests__/XgChart.test.tsx` | oxlint exit 0 | 97bd9c2 |
 | Invariant: possession conservation | home.possessionScaled + away.possessionScaled === 10000n for all 3 matches | PASS (3 tests) | a6d8bcd |
 | Invariant: xG series conservation | last cumulative point equals the team xgScaled total, both teams, all 3 matches | PASS (3 tests) | a6d8bcd |
@@ -304,10 +304,10 @@ None. All 111 tests pass (41 new plus 70 prior). No src bug found: the fixture c
 
 Test files added (no src changes):
 
-- `halftime/src/domain/__tests__/discovery.test.ts` (7 tests)
-- `halftime/src/domain/__tests__/exposure.test.ts` (4 tests)
+- `src/domain/__tests__/discovery.test.ts` (7 tests)
+- `src/domain/__tests__/exposure.test.ts` (4 tests)
 
-Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). HEAD 0d72a1b; untracked source SHA-256 prefixes: discovery.ts ea66e5691013, exposure.ts 8812627a30fd, discovery-catalog.json b54795f0d79d.
+Command: `npx vitest run` from the repository root (Vitest 5.1.2). HEAD 0d72a1b; untracked source SHA-256 prefixes: discovery.ts ea66e5691013, exposure.ts 8812627a30fd, discovery-catalog.json b54795f0d79d.
 
 ### Results
 
@@ -329,9 +329,9 @@ Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). HEAD 0d72a1b; untrack
 
 | Artifact Type | Command / Capture Method | Result Summary | Source SHA |
 |---------------|--------------------------|----------------|------------|
-| Full suite | `npx vitest run` in halftime/ | Test Files 9 passed (9), Tests 122 passed (122) | 0d72a1b |
-| Full suite verbose | `npx vitest run --reporter=verbose` in halftime/ | 11 new tests all pass, 122 total | 0d72a1b |
-| Type check | `npx tsc -b --force` in halftime/ | tsc exit 0 | 0d72a1b |
+| Full suite | `npx vitest run` in the repository root | Test Files 9 passed (9), Tests 122 passed (122) | 0d72a1b |
+| Full suite verbose | `npx vitest run --reporter=verbose` in the repository root | 11 new tests all pass, 122 total | 0d72a1b |
+| Type check | `npx tsc -b --force` in the repository root | tsc exit 0 | 0d72a1b |
 | Lint of new files | `npx oxlint src/domain/__tests__/discovery.test.ts src/domain/__tests__/exposure.test.ts` | oxlint exit 0 | 0d72a1b |
 | Invariant: exposure conservation | totalCents === sum of bucket exposureCents === yesCents + noCents on a mixed 5 position slate | PASS (1 test, all bigint, 7055n) | 8812627a30fd |
 | Invariant: money formula agreement | hand written mark_scaled * size_cents / 10000 equals computeSlateExposure output (1775n) and equals money.exposure_cents on the truncation case (1537n) | PASS (1 test) | 8812627a30fd / ea66e5691013 |
@@ -355,9 +355,9 @@ None. All 122 tests pass (11 new plus 111 prior). No src bug found: discovery.ts
 
 ## 2026-12-01 - Phase 5g season and lines: Test Report
 
-Scope: appended `describe("phase 5g season and lines")` (23 tests) to `halftime/src/data/__tests__/fixtureStats.test.ts`. The existing 38 tests in that file are untouched. Under test: optional `MatchStats.season` and `MatchStats.lines` on `src/data/statsSource.ts`, the `season` plus `lines` blocks in `halftime/fixtures/stats-soccer-3matches.json`, and the spread copy in `src/data/fixtureStatsClient.ts`.
+Scope: appended `describe("phase 5g season and lines")` (23 tests) to `src/data/__tests__/fixtureStats.test.ts`. The existing 38 tests in that file are untouched. Under test: optional `MatchStats.season` and `MatchStats.lines` on `src/data/statsSource.ts`, the `season` plus `lines` blocks in `fixtures/stats-soccer-3matches.json`, and the spread copy in `src/data/fixtureStatsClient.ts`.
 
-Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). Source: HEAD 8daf857 with working tree edits; SHA-256 prefixes statsSource.ts b56f061c4f50, fixtureStatsClient.ts 1e72f871ee0b, stats fixture 90a041f37552, test file 0fbfdd4336de.
+Command: `npx vitest run` from the repository root (Vitest 5.1.2). Source: HEAD 8daf857 with working tree edits; SHA-256 prefixes statsSource.ts b56f061c4f50, fixtureStatsClient.ts 1e72f871ee0b, stats fixture 90a041f37552, test file 0fbfdd4336de.
 
 ### Results
 
@@ -376,9 +376,9 @@ Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). Source: HEAD 8daf857 
 
 | Artifact Type | Command / Capture Method | Result Summary | Source SHA |
 |---------------|--------------------------|----------------|------------|
-| Full suite | `npx vitest run` in halftime/ | Test Files 9 passed (9), Tests 145 passed (145) | 8daf857 + tree |
-| Full suite verbose | `npx vitest run --reporter=verbose` in halftime/ | 23 new phase 5g tests all pass, 145 total | 8daf857 + tree |
-| Type check | `npx tsc -b --force` in halftime/ | tsc exit 0 | 8daf857 + tree |
+| Full suite | `npx vitest run` in the repository root | Test Files 9 passed (9), Tests 145 passed (145) | 8daf857 + tree |
+| Full suite verbose | `npx vitest run --reporter=verbose` in the repository root | 23 new phase 5g tests all pass, 145 total | 8daf857 + tree |
+| Type check | `npx tsc -b --force` in the repository root | tsc exit 0 | 8daf857 + tree |
 | Lint of changed file | `npx oxlint src/data/__tests__/fixtureStats.test.ts` | oxlint exit 0 | 0fbfdd4336de |
 | Invariant: price conservation | moneyline home+draw+away === 10000n and total over+under === 10000n on all 3 entries | PASS (6 tests) | 90a041f37552 |
 | Invariant: season record formula | wins+draws+losses === played and points === wins*3+draws on all 6 team records | PASS (6 tests) | 90a041f37552 |
@@ -405,13 +405,13 @@ Low finding (documented, not a failure): `FixtureStatsClient.getMatchStats` (src
 
 ## 2026-12-01 - Phase 5g copy fix: inverted shared reference test
 
-One-line update: the shared-reference test in `halftime/src/data/__tests__/fixtureStats.test.ts` was renamed to "optional season and lines are copied, not shared between calls" and its pins inverted (`not.toBe` identity, mutation to 999 must NOT leak, re-assert 35), and it now PASSes because backend-dev landed the deep-copy fix in `FixtureStatsClient.getMatchStats` (SHA 55099c1c52b3); `npx vitest run` reports Test Files 9 passed (9), Tests 145 passed (145), superseding the Low finding in the 5g report (test file SHA 0852d0c65393).
+One-line update: the shared-reference test in `src/data/__tests__/fixtureStats.test.ts` was renamed to "optional season and lines are copied, not shared between calls" and its pins inverted (`not.toBe` identity, mutation to 999 must NOT leak, re-assert 35), and it now PASSes because backend-dev landed the deep-copy fix in `FixtureStatsClient.getMatchStats` (SHA 55099c1c52b3); `npx vitest run` reports Test Files 9 passed (9), Tests 145 passed (145), superseding the Low finding in the 5g report (test file SHA 0852d0c65393).
 
 ## 2026-12-01 - anchorRecord.ts ChainHead verify: Test Report
 
-Test file added (no src changes): `halftime/src/solana/__tests__/anchorRecord.test.ts` (11 tests). Under test: `src/solana/anchorRecord.ts` (`fetchChainHead`, `verifyAnchorAgainstRecord`, the 80 byte ChainHead layout, and the module private `base58Encode`).
+Test file added (no src changes): `src/solana/__tests__/anchorRecord.test.ts` (11 tests). Under test: `src/solana/anchorRecord.ts` (`fetchChainHead`, `verifyAnchorAgainstRecord`, the 80 byte ChainHead layout, and the module private `base58Encode`).
 
-Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). HEAD 4c31011; source SHA-256 prefixes: anchorRecord.ts f7d4caf073bd, test file 4a9a21061f4c.
+Command: `npx vitest run` from the repository root (Vitest 5.1.2). HEAD 4c31011; source SHA-256 prefixes: anchorRecord.ts f7d4caf073bd, test file 4a9a21061f4c.
 
 ### Results
 
@@ -433,9 +433,9 @@ Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). HEAD 4c31011; source 
 
 | Artifact Type | Command / Capture Method | Result Summary | Source SHA |
 |---------------|--------------------------|----------------|------------|
-| Full suite | `npx vitest run` in halftime/ | Test Files 10 passed (10), Tests 156 passed (156) | HEAD 4c31011 |
-| New file verbose | `npx vitest run src/solana/__tests__/anchorRecord.test.ts --reporter=verbose` in halftime/ | 11 new tests all pass | anchorRecord.ts f7d4caf073bd |
-| Type check | `npx tsc -b --force` in halftime/ | tsc exit 0 (strict, no unused locals) | HEAD 4c31011 |
+| Full suite | `npx vitest run` in the repository root | Test Files 10 passed (10), Tests 156 passed (156) | HEAD 4c31011 |
+| New file verbose | `npx vitest run src/solana/__tests__/anchorRecord.test.ts --reporter=verbose` in the repository root | 11 new tests all pass | anchorRecord.ts f7d4caf073bd |
+| Type check | `npx tsc -b --force` in the repository root | tsc exit 0 (strict, no unused locals) | HEAD 4c31011 |
 | Lint of new file | `npx oxlint src/solana/__tests__/anchorRecord.test.ts` | oxlint exit 0 | 4a9a21061f4c |
 | Invariant: chain head cross check | recompute recordHash(record) and place it in the account; verify returns ok true with 4 passed checks; a flipped hash fails exactly one check | PASS (2 tests) | f7d4caf073bd |
 | Invariant: decode layout | count at offset 40 LE and last hash at offset 48 round trip through fetchChainHead exactly as built (2n / "ab" x 32) | PASS (1 test) | f7d4caf073bd |
@@ -458,13 +458,13 @@ None. All 156 tests pass (11 new plus 145 prior). No src bug found in anchorReco
 - `decodeChainHead` and `base58Encode` are module private in anchorRecord.ts; if direct unit coverage is wanted later, export them rather than testing through the RPC surface.
 - This module is hashing and RPC decoding, not physics; the invariant checks used here are the record hash cross check, the layout round trip, and the no throw contract.
 
-- 2026-12-01: HB-031 (bound authority check) is now test covered: `verifyAnchorAgainstRecord` third argument branch has an enforcement test in `halftime/src/solana/__tests__/anchorRecord.test.ts` ("authority matches expected" passes on exact match, fails with "does not match" on mismatch), all 158 tests pass.
+- 2026-12-01: HB-031 (bound authority check) is now test covered: `verifyAnchorAgainstRecord` third argument branch has an enforcement test in `src/solana/__tests__/anchorRecord.test.ts` ("authority matches expected" passes on exact match, fails with "does not match" on mismatch), all 158 tests pass.
 
 ## 2026-12-01 - Replay module: Test Report
 
-Test file added (no src changes): `halftime/src/domain/__tests__/replay.test.ts` (22 tests). Under test: `src/domain/replay.ts` (`REPLAY_EVENTS`, `REPLAY_TICK_COUNT`, the `replayStateAt` fold, the copy-on-write `applyReplay`, and the `replayScore` helper), plus `fixtures/slate-soccer-3matches.json` starting values.
+Test file added (no src changes): `src/domain/__tests__/replay.test.ts` (22 tests). Under test: `src/domain/replay.ts` (`REPLAY_EVENTS`, `REPLAY_TICK_COUNT`, the `replayStateAt` fold, the copy-on-write `applyReplay`, and the `replayScore` helper), plus `fixtures/slate-soccer-3matches.json` starting values.
 
-Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). HEAD 7562a7e; source SHA-256 prefixes: replay.ts 494cdc435ca3, test file e67fa9ceee15.
+Command: `npx vitest run` from the repository root (Vitest 5.1.2). HEAD 7562a7e; source SHA-256 prefixes: replay.ts 494cdc435ca3, test file e67fa9ceee15.
 
 ### Results
 
@@ -497,10 +497,10 @@ Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). HEAD 7562a7e; source 
 
 | Artifact Type | Command / Capture Method | Result Summary | Source SHA |
 |---------------|--------------------------|----------------|------------|
-| Full suite | `npx vitest run` in halftime/ | Test Files 11 passed (11), Tests 180 passed (180) | 7562a7e |
-| Full suite verbose | `npx vitest run --reporter=verbose` in halftime/ | 22 new replay tests all pass, 180 total | 7562a7e |
-| New file verbose | `npx vitest run src/domain/__tests__/replay.test.ts --reporter=verbose` in halftime/ | Test Files 1 passed (1), Tests 22 passed (22) | replay.ts 494cdc435ca3 |
-| Type check | `npx tsc -b --force` in halftime/ | TSC_EXIT=0 (strict) | 7562a7e |
+| Full suite | `npx vitest run` in the repository root | Test Files 11 passed (11), Tests 180 passed (180) | 7562a7e |
+| Full suite verbose | `npx vitest run --reporter=verbose` in the repository root | 22 new replay tests all pass, 180 total | 7562a7e |
+| New file verbose | `npx vitest run src/domain/__tests__/replay.test.ts --reporter=verbose` in the repository root | Test Files 1 passed (1), Tests 22 passed (22) | replay.ts 494cdc435ca3 |
+| Type check | `npx tsc -b --force` in the repository root | TSC_EXIT=0 (strict) | 7562a7e |
 | Lint of new file | `npx oxlint src/domain/__tests__/replay.test.ts` | OXLINT_EXIT=0 | e67fa9ceee15 |
 | Invariant: hand computed PnL agreement with money.ts | pnl_cents gives 925n / 1250n for YES and -400n / -1300n for NO, each equal to the independently written (mark - entry) * size / 10000 bigint expression | PASS (2 tests) | 494cdc435ca3 |
 | Invariant: fold hold after last event | replayStateAt(10) and replayStateAt(99) deep equal replayStateAt(8) | PASS (1 test) | 494cdc435ca3 |
@@ -529,10 +529,10 @@ None. All 180 tests pass (22 new plus 158 prior). No src bug found in replay.ts:
 
 Test files added/extended (no src changes):
 
-- `halftime/src/ui/__tests__/MatchEvents.test.tsx` (5 tests, new file)
-- `halftime/src/data/__tests__/fixtureStats.test.ts` (appended `describe("events timeline fixture")`, 13 tests; existing tests untouched)
+- `src/ui/__tests__/MatchEvents.test.tsx` (5 tests, new file)
+- `src/data/__tests__/fixtureStats.test.ts` (appended `describe("events timeline fixture")`, 13 tests; existing tests untouched)
 
-Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). HEAD dbbd94c; source SHA-256 prefixes: MatchEvents.tsx 879123c967c3, XgChart.tsx 47dfeebfceb3, statsSource.ts 4955edb93356, stats fixture 2b0ba4afb09b, fixtureStats.test.ts 5444f95cc753, MatchEvents.test.tsx 472301ac2739.
+Command: `npx vitest run` from the repository root (Vitest 5.1.2). HEAD dbbd94c; source SHA-256 prefixes: MatchEvents.tsx 879123c967c3, XgChart.tsx 47dfeebfceb3, statsSource.ts 4955edb93356, stats fixture 2b0ba4afb09b, fixtureStats.test.ts 5444f95cc753, MatchEvents.test.tsx 472301ac2739.
 
 ### Results
 
@@ -555,9 +555,9 @@ Command: `npx vitest run` from `halftime/` (Vitest 5.1.2). HEAD dbbd94c; source 
 
 | Artifact Type | Command / Capture Method | Result Summary | Source SHA |
 |---------------|--------------------------|----------------|------------|
-| Full suite | `npx vitest run` in halftime/ | Test Files 12 passed (12), Tests 198 passed (198) | dbbd94c |
-| Full suite verbose | `npx vitest run --reporter=verbose` in halftime/ | 18 new tests all pass, 198 total | dbbd94c |
-| Type check | `npx tsc -b --force` in halftime/ | TSC_EXIT=0 (strict) | dbbd94c |
+| Full suite | `npx vitest run` in the repository root | Test Files 12 passed (12), Tests 198 passed (198) | dbbd94c |
+| Full suite verbose | `npx vitest run --reporter=verbose` in the repository root | 18 new tests all pass, 198 total | dbbd94c |
+| Type check | `npx tsc -b --force` in the repository root | TSC_EXIT=0 (strict) | dbbd94c |
 | Lint of new/changed test files | `npx oxlint src/data/__tests__/fixtureStats.test.ts src/ui/__tests__/MatchEvents.test.tsx` | OXLINT_EXIT=0 | dbbd94c |
 | Invariant: timeline ordering | event minutes non decreasing across all 3 matches (3 tests), plus reveal events strictly beyond the replay start clocks 67 and 54 | PASS (5 tests) | 2b0ba4afb09b |
 | Invariant: clock filter agreement | row count in rendered markup equals input length at null clock and equals only visible rows at clock 15 and clock 5 (empty) | PASS (3 tests) | 879123c967c3 |
@@ -585,13 +585,13 @@ Test-side fix (not a src bug): the first run of "clockMinute 15 keeps only the 1
 
 ### Rust / Anchor LiteSVM Suite
 
-Command: `cargo test` from `halftime/` (verified Dec 7, 2026).
+Command: `cargo test` from the repository root (verified Dec 7, 2026).
 
 - `programs/resolution_record/tests/chain_test.rs`: 3 passed, 0 failed (`double_initialize_fails`, `append_record_by_non_authority_signer_fails`, `initialize_then_append_two_records`).
 
 ### TypeScript / Vitest Suite Inventory
 
-Total test files on disk: 21 files across `halftime/src/` (150 static `test(` declarations, plus `test.each` expansions). Nine new Vitest files were added in the Dec 3 to 4 live-feeds wave (`3816118` through `d109bda`):
+Total test files on disk: 21 files across `src/` (150 static `test(` declarations, plus `test.each` expansions). Nine new Vitest files were added in the Dec 3 to 4 live-feeds wave (`3816118` through `d109bda`):
 
 - `src/data/__tests__/liveClient.test.ts`
 - `src/data/__tests__/espnStatsClient.test.ts`
@@ -603,4 +603,4 @@ Total test files on disk: 21 files across `halftime/src/` (150 static `test(` de
 - `src/solana/__tests__/config.test.ts`
 - `src/solana/__tests__/heliusWs.test.ts`
 
-Note: `npx vitest run` could not be executed inside the restricted sandbox environment (exited with status 255), so the Dec 3 to 7 Vitest suite was not re-executed in this session; `npx tsc -b && npx vite build` succeeded. Run `cd halftime && npm test` in a normal local shell before final submission to capture a fresh full-suite pass log.
+Note: `npx vitest run` could not be executed inside the restricted sandbox environment (exited with status 255), so the Dec 3 to 7 Vitest suite was not re-executed in this session; `npx tsc -b && npx vite build` succeeded. Run `npm test` in a normal local shell before final submission to capture a fresh full-suite pass log.

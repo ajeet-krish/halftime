@@ -130,24 +130,24 @@ A real devnet memo record exists and is viewable at [this transaction](https://e
 | `npm run build` | Production build |
 | `npm run record` | Write a devnet provenance record (needs devnet SOL in `scripts/driver-keypair.json`, keypair gitignored) |
 
-Run from the `halftime/` directory. Append `?static=1` to the URL to freeze the live replay (used by tests and screenshots). The judge demo script (3 to 5 minutes) is PLAN.md section 6.
+Run from the repository root. Append `?static=1` to the URL to freeze the live replay (used by tests and screenshots). The judge demo script (3 to 5 minutes) is PLAN.md section 6.
 
 ## Tests
 
-21 Vitest test files across `src/data`, `src/domain`, `src/solana`, and `src/ui`, plus 3 Rust LiteSVM tests (`cargo test` from `halftime/`): the money engine (hand-computed PnL in integer cents, truncation in both directions, signed dollar formatting, parse rejection of floats and exponents, exposure and max payout), the grouping engine (six positions into exactly three match groups, the Unmatched bucket for null or unknown match ids, futures tournament buckets, kickoff ordering, input immutability, and a summary invariant that every position appears exactly once), fixture loading and fixture stats (slate shape, cumulative xG conservation, season records, venue lines, copy isolation), live adapters and imports (`liveClient`, `espnStatsClient`, `espnBoard`, `polymarketDiscovery`, `polymarketPositions`, `csvImport`, `useLivePolling`), the Solana layer (`provenance`, `verify`, `anchorRecord`, `config`, `heliusWs`, plus 3 Rust LiteSVM tests in `programs/resolution_record/tests/chain_test.rs`), discovery (rationale order, cold markets never suggested), exposure (slate total, YES/NO split, per-match buckets), the replay fold (cumulative events, final hold, copy isolation, hand-checked PnL deltas), and UI components (`XgChart`, `MatchEvents`). No float enters any money path, proven by test.
+21 Vitest test files across `src/data`, `src/domain`, `src/solana`, and `src/ui`, plus 3 Rust LiteSVM tests (`cargo test` from the repository root): the money engine (hand-computed PnL in integer cents, truncation in both directions, signed dollar formatting, parse rejection of floats and exponents, exposure and max payout), the grouping engine (six positions into exactly three match groups, the Unmatched bucket for null or unknown match ids, futures tournament buckets, kickoff ordering, input immutability, and a summary invariant that every position appears exactly once), fixture loading and fixture stats (slate shape, cumulative xG conservation, season records, venue lines, copy isolation), live adapters and imports (`liveClient`, `espnStatsClient`, `espnBoard`, `polymarketDiscovery`, `polymarketPositions`, `csvImport`, `useLivePolling`), the Solana layer (`provenance`, `verify`, `anchorRecord`, `config`, `heliusWs`, plus 3 Rust LiteSVM tests in `programs/resolution_record/tests/chain_test.rs`), discovery (rationale order, cold markets never suggested), exposure (slate total, YES/NO split, per-match buckets), the replay fold (cumulative events, final hold, copy isolation, hand-checked PnL deltas), and UI components (`XgChart`, `MatchEvents`). No float enters any money path, proven by test.
 
 ## Project architecture
 
 - Stack: React 19, TypeScript strict, Vite, Vitest, `@solana/kit` + `@solana/react` + `@solana/kit-plugin-wallet` (deprecated `@solana/react-hooks` and Gill avoided).
 - `PredictionSource` adapter boundary: fixture replay (default, zero network) or Jupiter Prediction API (live, with automatic fixture fallback and permanent footer disclosure).
-- `halftime/api`: Vercel serverless read-only proxies (`rpc.ts`, `prediction.ts`, `polymarket.ts`, `polymarket-positions.ts`)
-- `halftime/src/data`: `source.ts`, `fixtureClient.ts`, `liveClient.ts`, `statsSource.ts`, `fixtureStatsClient.ts`, `espnBoard.ts`, `espnStatsClient.ts`, `polymarketDiscovery.ts`, `polymarketPositions.ts`, `csvImport.ts`, `useLivePolling.ts`
-- `halftime/src/domain`: `money.ts`, `grouping.ts`, `discovery.ts`, `exposure.ts`, `replay.ts`
-- `halftime/src/ui`: `Topbar`, `SearchFilterBar`, `FeedStatusBar`, `ForecastsTicker`, `MatchRail`, `LiveSoccerBoard`, `MatchStory`, `MatchEvents`, `XgChart`, `FuturesRail`, `DiscoveryStrip`, `OnChainHoldings`, `ImportPositionsPanel`, `ManualEntryForm`, `PositionDrawer`, `VerifyCard`, `WalletChip`, `ToastStack`, `GlassCursor`, `DisclosureFooter`
-- `halftime/src/solana`: `config.ts`, `provenance.ts`, `verify.ts`, `anchorRecord.ts`, `wallet.tsx`, `heliusPositions.ts`, `heliusWs.ts`
-- `halftime/programs/resolution_record`: Anchor `ChainHead` provenance program and LiteSVM tests
-- `halftime/scripts`: `record-provenance.ts` (devnet driver), `append-anchor-record.ts` (Anchor appender), `capture-fullpage.mjs`, `capture-screenshots.mjs`, `test-site.mjs`
-- `halftime/fixtures`: synthetic slate, stats, discovery catalog, provenance proof, anchor proof
+- `api`: Vercel serverless read-only proxies (`rpc.ts`, `prediction.ts`, `polymarket.ts`, `polymarket-positions.ts`)
+- `src/data`: `source.ts`, `fixtureClient.ts`, `liveClient.ts`, `statsSource.ts`, `fixtureStatsClient.ts`, `espnBoard.ts`, `espnStatsClient.ts`, `polymarketDiscovery.ts`, `polymarketPositions.ts`, `csvImport.ts`, `useLivePolling.ts`
+- `src/domain`: `money.ts`, `grouping.ts`, `discovery.ts`, `exposure.ts`, `replay.ts`
+- `src/ui`: `Topbar`, `SearchFilterBar`, `FeedStatusBar`, `ForecastsTicker`, `MatchRail`, `LiveSoccerBoard`, `MatchStory`, `MatchEvents`, `XgChart`, `FuturesRail`, `DiscoveryStrip`, `OnChainHoldings`, `ImportPositionsPanel`, `ManualEntryForm`, `PositionDrawer`, `VerifyCard`, `WalletChip`, `ToastStack`, `GlassCursor`, `DisclosureFooter`
+- `src/solana`: `config.ts`, `provenance.ts`, `verify.ts`, `anchorRecord.ts`, `wallet.tsx`, `heliusPositions.ts`, `heliusWs.ts`
+- `programs/resolution_record`: Anchor `ChainHead` provenance program and LiteSVM tests
+- `scripts`: `record-provenance.ts` (devnet driver), `append-anchor-record.ts` (Anchor appender), `capture-fullpage.mjs`, `test-site.mjs`
+- `fixtures`: synthetic slate, stats, discovery catalog, provenance proof, anchor proof
 - `docs`: `architecture.md`, `decisions.md`, `research.md`, `reviews.md`, `tests.md`, `video-guide.md`
 
 ## Honest disclosures

@@ -1,6 +1,6 @@
 # Halftime Design System (`DESIGN.md`)
 
-This document locks every design decision for the Halftime cockpit UI (`halftime/`), combining **Liquid Glass minimalism** with **Marathon HUD** accents, informed by Polymarket, Kalshi, and JustSpark.
+This document locks every design decision for the Halftime cockpit UI at the repository root, combining **Liquid Glass minimalism** with **Marathon HUD** accents, informed by Polymarket, Kalshi, and JustSpark.
 
 ## 1. Product Goal & Audience
 - **Primary Job-to-be-Done**: Match-grouped live PnL cockpit for soccer prediction markets on Solana devnet (play money, read-only wallet, fixture-first demo slate + live soccer board).
@@ -70,7 +70,7 @@ This document locks every design decision for the Halftime cockpit UI (`halftime
 - **GlassCursor**: Subtle dual-blob ambient refraction lens behind frosted cards (disabled on coarse pointers and `prefers-reduced-motion`).
 
 ## 9. Imagery, Media & Iconography
-- **Icons**: Clean `1.5px` stroke inline SVG icons (`halftime/src/ui/Icons.tsx`) for search, close, refresh, wallet, copy, check, filter, chevron, external link, and rail toggle, plus `12px` event glyphs in `MatchEvents.tsx`.
+- **Icons**: Clean `1.5px` stroke inline SVG icons (`src/ui/Icons.tsx`) for search, close, refresh, wallet, copy, check, filter, chevron, external link, and rail toggle, plus `12px` event glyphs in `MatchEvents.tsx`.
 - **Expanded Match Stats (3-Column Bento Telemetry Grid)**:
   - **Left (26%)**: Chronological `MatchEvents` icon rail with `[All | Key]` filter and internal scroll (`max-height: 510px`).
   - **Center (46%)**: Opta/FotMob-style `XgChart` with interactive hover crosshair + glass tooltip, derived 18-bucket Sofascore momentum strip, and Offside Stats diverging center-out stat comparison bars.

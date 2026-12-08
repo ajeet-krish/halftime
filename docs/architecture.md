@@ -4,7 +4,7 @@ Last updated: 2026-12-07
 
 ## Overview
 
-Fixture-first game-day cockpit for soccer prediction markets with a dual-mode interface: **Demo Slate** (default, deterministic 10-tick live replay) and **Live Soccer Board** (today's ESPN fixtures paired with live Polymarket Gamma markets). Headline features: match-grouped live PnL, Match Story deep dive (fixture modeled xG + events timeline on Demo Slate; pulled possession and shots on Live Soccer Board), and double on-chain resolution provenance. React 19, TypeScript strict, Vite, app in `halftime/`.
+Fixture-first game-day cockpit for soccer prediction markets with a dual-mode interface: **Demo Slate** (default, deterministic 10-tick live replay) and **Live Soccer Board** (today's ESPN fixtures paired with live Polymarket Gamma markets). Headline features: match-grouped live PnL, Match Story deep dive (fixture modeled xG + events timeline on Demo Slate; pulled possession and shots on Live Soccer Board), and double on-chain resolution provenance. React 19, TypeScript strict, Vite, app at the repository root.
 
 ## Data flow
 
@@ -50,7 +50,7 @@ Fixture-first game-day cockpit for soccer prediction markets with a dual-mode in
 | `src/domain` | `money.ts`, `grouping.ts`, `discovery.ts`, `exposure.ts`, `replay.ts` |
 | `src/ui` | `Topbar`, `SearchFilterBar`, `FeedStatusBar`, `ForecastsTicker`, `MatchRail`, `LiveSoccerBoard`, `MatchStory`, `MatchEvents`, `XgChart`, `FuturesRail`, `DiscoveryStrip`, `OnChainHoldings`, `ImportPositionsPanel`, `ManualEntryForm`, `PositionDrawer`, `VerifyCard`, `WalletChip`, `ToastStack`, `GlassCursor`, `DisclosureFooter` |
 | `src/solana` | `config.ts`, `provenance.ts`, `verify.ts`, `anchorRecord.ts`, `wallet.tsx`, `heliusPositions.ts`, `heliusWs.ts` |
-| `scripts/` | `record-provenance.ts`, `append-anchor-record.ts`, `capture-screenshots.mjs`, `test-site.mjs` |
+| `scripts/` | `record-provenance.ts`, `append-anchor-record.ts`, `capture-fullpage.mjs`, `test-site.mjs` |
 | `programs/` | `resolution_record` Anchor `ChainHead` program (`initialize`, `append_record`) + LiteSVM tests |
 | `fixtures/` | `slate-soccer-3matches.json`, `stats-soccer-3matches.json`, `discovery-catalog.json`, `provenance-proof.json`, `anchor-proof.json` |
 

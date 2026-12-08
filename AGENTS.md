@@ -5,7 +5,6 @@ Solo build: a match-grouped live PnL cockpit for soccer prediction markets. This
 ## Quick Commands
 
 ```bash
-cd halftime
 npm install
 npm run build
 npm test
@@ -28,13 +27,13 @@ cargo test   # Rust LiteSVM tests for programs/resolution_record
 - PLAN.md: architecture, phased build plan, judge demo script.
 - RULES.md: hackathon rules, timeline, sponsor bounties.
 - docs/research.md: verified Jupiter API, pm-AMM, dispute stats, competitor, and score-feed notes.
-- `halftime/api/`: Vercel serverless read-only proxies (`rpc.ts`, `prediction.ts`, `polymarket.ts`, `polymarket-positions.ts`).
-- `halftime/src/data/`: `source.ts`, `fixtureClient.ts`, `liveClient.ts`, `statsSource.ts`, `fixtureStatsClient.ts`, `espnBoard.ts`, `espnStatsClient.ts`, `polymarketDiscovery.ts`, `polymarketPositions.ts`, `csvImport.ts`, `useLivePolling.ts`.
-- `halftime/src/domain/`: `money.ts`, `grouping.ts`, `discovery.ts`, `exposure.ts`, `replay.ts`.
-- `halftime/src/solana/`: `config.ts`, `provenance.ts`, `verify.ts`, `anchorRecord.ts`, `wallet.tsx`, `heliusPositions.ts`, `heliusWs.ts`.
-- `halftime/src/ui/`: Liquid Glass 3-column bento cockpit (`Topbar`, `SearchFilterBar`, `FeedStatusBar`, `ForecastsTicker`, `MatchRail`, `LiveSoccerBoard`, `MatchStory`, `MatchEvents`, `XgChart`, `FuturesRail`, `DiscoveryStrip`, `OnChainHoldings`, `ImportPositionsPanel`, `ManualEntryForm`, `PositionDrawer`, `VerifyCard`, `WalletChip`, `ToastStack`, `GlassCursor`, `DisclosureFooter`).
-- `halftime/programs/resolution_record/`: deployed devnet Anchor `ChainHead` provenance program + LiteSVM tests.
-- `halftime/fixtures/`: synthetic slate, stats, discovery catalog, devnet provenance proof, Anchor proof.
+- `api/`: Vercel serverless read-only proxies (`rpc.ts`, `prediction.ts`, `polymarket.ts`, `polymarket-positions.ts`).
+- `src/data/`: `source.ts`, `fixtureClient.ts`, `liveClient.ts`, `statsSource.ts`, `fixtureStatsClient.ts`, `espnBoard.ts`, `espnStatsClient.ts`, `polymarketDiscovery.ts`, `polymarketPositions.ts`, `csvImport.ts`, `useLivePolling.ts`.
+- `src/domain/`: `money.ts`, `grouping.ts`, `discovery.ts`, `exposure.ts`, `replay.ts`.
+- `src/solana/`: `config.ts`, `provenance.ts`, `verify.ts`, `anchorRecord.ts`, `wallet.tsx`, `heliusPositions.ts`, `heliusWs.ts`.
+- `src/ui/`: Liquid Glass 3-column bento cockpit (`Topbar`, `SearchFilterBar`, `FeedStatusBar`, `ForecastsTicker`, `MatchRail`, `LiveSoccerBoard`, `MatchStory`, `MatchEvents`, `XgChart`, `FuturesRail`, `DiscoveryStrip`, `OnChainHoldings`, `ImportPositionsPanel`, `ManualEntryForm`, `PositionDrawer`, `VerifyCard`, `WalletChip`, `ToastStack`, `GlassCursor`, `DisclosureFooter`).
+- `programs/resolution_record/`: deployed devnet Anchor `ChainHead` provenance program + LiteSVM tests.
+- `fixtures/`: synthetic slate, stats, discovery catalog, devnet provenance proof, Anchor proof.
 
 ## Status
 

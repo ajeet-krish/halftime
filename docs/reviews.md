@@ -6,7 +6,7 @@ Last updated: 2026-12-07
 
 Verdict: FAIL
 
-Scope: src/App.tsx, src/ui/MatchRail.tsx, src/ui/PositionDrawer.tsx, src/ui/Topbar.tsx, src/ui/DisclosureFooter.tsx, src/index.css. Source: working tree under halftime/ (no git repo, no SHA available).
+Scope: src/App.tsx, src/ui/MatchRail.tsx, src/ui/PositionDrawer.tsx, src/ui/Topbar.tsx, src/ui/DisclosureFooter.tsx, src/index.css. Source: working tree at the repository root (no git repo, no SHA available).
 
 | Severity | File:Line | Issue | Fix |
 |----------|-----------|-------|-----|
@@ -48,7 +48,7 @@ Note: tsc clean, 22/22 vitest, vite build pass are orchestrator-reported and wer
 
 Verdict: FAIL
 
-Scope: src/solana/provenance.ts, src/solana/verify.ts, src/solana/config.ts, src/solana/wallet.tsx, src/ui/VerifyCard.tsx, src/ui/WalletChip.tsx, scripts/record-provenance.ts, src/App.tsx, src/ui/Topbar.tsx. Source: working tree under halftime/ (no git repo, no SHA available). npm test (41/41) is orchestrator-reported and was not spot-verified (review session has no shell).
+Scope: src/solana/provenance.ts, src/solana/verify.ts, src/solana/config.ts, src/solana/wallet.tsx, src/ui/VerifyCard.tsx, src/ui/WalletChip.tsx, scripts/record-provenance.ts, src/App.tsx, src/ui/Topbar.tsx. Source: working tree at the repository root (no git repo, no SHA available). npm test (41/41) is orchestrator-reported and was not spot-verified (review session has no shell).
 
 | Severity | File:Line | Issue | Fix |
 |----------|-----------|-------|-----|
@@ -73,7 +73,7 @@ Patterns for other agents: match the RPC encoding to the decoder shape (json = p
 
 Verdict: PASS
 
-Scope: claimed fixes F1 to F7 plus new-issue scan. Source: working tree under halftime/ (no git repo, no SHA available). tsc, vitest (57/57), and vite build are orchestrator-reported and were not spot-verified (review session has no shell). Fix verification was done by source reads with line references.
+Scope: claimed fixes F1 to F7 plus new-issue scan. Source: working tree at the repository root (no git repo, no SHA available). tsc, vitest (57/57), and vite build are orchestrator-reported and were not spot-verified (review session has no shell). Fix verification was done by source reads with line references.
 
 | Severity | File:Line | Issue | Fix |
 |----------|-----------|-------|-----|
@@ -91,7 +91,7 @@ Patterns for other agents: regression tests that pin the outgoing RPC request bo
 
 Verdict: FAIL
 
-Scope: uncommitted working tree under halftime/ on HEAD 28ba24f0d3c6473a40048b671854229ffd79a2e5. tsc -b clean and vitest 70/70 run by delegated tester session (verbatim output captured; not re-run in review session).
+Scope: uncommitted working tree at the repository root on HEAD 28ba24f0d3c6473a40048b671854229ffd79a2e5. tsc -b clean and vitest 70/70 run by delegated tester session (verbatim output captured; not re-run in review session).
 
 | Severity | File:Line | Issue | Fix |
 |----------|-----------|-------|-----|
@@ -100,7 +100,7 @@ Scope: uncommitted working tree under halftime/ on HEAD 28ba24f0d3c6473a40048b67
 | Low | src/ui/PositionDrawer.tsx:95-98, 151-156 | showBetSection uses !== undefined so an empty-string marketQuestion renders a blank Question row | Treat empty or whitespace-only strings as absent |
 | Low | src/ui/PositionDrawer.tsx:169-174 | Max payout row is gated behind enrichment presence though it is always computable from sizeCents | Render the row unconditionally or document the gate |
 
-Passes: partition invariant preserved (grouping.ts:68-99 routes each position exactly once; grouping.test.ts:364-397 asserts exactly-once across all three buckets), FUTURES edges covered (missing and empty tournamentId to unmatched, precedence over matchId both directions, tournamentId ignored for non-FUTURES: grouping.test.ts:212-290), schema back-compat (optional fields source.ts:64-70; fixtureClient.ts:56-59 spread passthrough; legacy-shaped rows in makePosition flow through grouping and drawer unharmed), drawer condition logic correct for defined values (PositionDrawer.tsx:95-102, 148-176), TS strict clean (npx tsc --noEmit exit 0), conventions clean (4-space TS/TSX, zero em/en dashes in halftime/ and docs/ per ripgrep), tests meaningful not tautological (edge cases, non-mutation, legacy rows, exactly-once accounting).
+Passes: partition invariant preserved (grouping.ts:68-99 routes each position exactly once; grouping.test.ts:364-397 asserts exactly-once across all three buckets), FUTURES edges covered (missing and empty tournamentId to unmatched, precedence over matchId both directions, tournamentId ignored for non-FUTURES: grouping.test.ts:212-290), schema back-compat (optional fields source.ts:64-70; fixtureClient.ts:56-59 spread passthrough; legacy-shaped rows in makePosition flow through grouping and drawer unharmed), drawer condition logic correct for defined values (PositionDrawer.tsx:95-102, 148-176), TS strict clean (npx tsc --noEmit exit 0), conventions clean (4-space TS/TSX, zero em/en dashes in the repo and docs/ per ripgrep), tests meaningful not tautological (edge cases, non-mutation, legacy rows, exactly-once accounting).
 
 Patterns for other agents: when a domain module and an architecture doc both describe routing precedence, one sentence in the doc can outlive a rewrite of the module; diff doc claims against the rewritten function, not against the previous doc. HB-004 occurrences now 16. HB-013 occurrences now 5 (the Phase 5a delegation again asked for "4-space TS/TSX" conventions in a TypeScript review).
 
@@ -111,14 +111,14 @@ Re-review of the three Phase 5a fix items. Verdict: PASS (all three confirmed).
 | Item | Verdict | Evidence |
 |------|---------|----------|
 | architecture.md precedence restated | Fixed | docs/architecture.md:21, 25 match grouping.ts:68-99 exactly: FUTURES with non-empty tournamentId to tournament bucket first (even with matchId), FUTURES missing/empty tournamentId to Unmatched, non-FUTURES follow matchId rules only with tournamentId ignored and no tournament fallback |
-| Drawer blank-value handling | Fixed | PositionDrawer.tsx:60-61 nonBlank helper; applied at :98-100; blank question/resolvesWhen rows skipped (:152-169); "What you are betting on" section unconditional with Max payout always rendered (:150-176); showBetSection removed (0 grep hits in halftime/) |
+| Drawer blank-value handling | Fixed | PositionDrawer.tsx:60-61 nonBlank helper; applied at :98-100; blank question/resolvesWhen rows skipped (:152-169); "What you are betting on" section unconditional with Max payout always rendered (:150-176); showBetSection removed (0 grep hits in the repo) |
 | 5d gap remains documented-only | Confirmed accepted state | App.tsx:95-109 totalPnl iterates groups + unmatched only; MatchRail.tsx:99 destructures groups + unmatched only; fixture slate-soccer-3matches.json has zero FUTURES rows (all 6 rows MATCH_RESULT). No half-fix; deferred to Phase 5d as agreed |
 
 ## 2026-12-01 - Phase 5b: StatsSource + Match Story xG deep dive review
 
 Verdict: PASS
 
-Scope: uncommitted working tree under halftime/ on HEAD 97bd9c2. tsc clean, 111/111 vitest, vite build, and 11/11 site pass are orchestrator-reported and were not spot-verified (review session has no shell). Source reads were spot-verified directly; integer math was spot-verified by running the transcribed algorithms in a JS runtime (9/9 formatScaledXg vectors including negatives and truncation, xgSharePct, yMaxScaledFor).
+Scope: uncommitted working tree at the repository root on HEAD 97bd9c2. tsc clean, 111/111 vitest, vite build, and 11/11 site pass are orchestrator-reported and were not spot-verified (review session has no shell). Source reads were spot-verified directly; integer math was spot-verified by running the transcribed algorithms in a JS runtime (9/9 formatScaledXg vectors including negatives and truncation, xgSharePct, yMaxScaledFor).
 
 Residual findings (not blocking):
 
@@ -161,7 +161,7 @@ Recurring patterns: dead-selector (3 occurrences) and comment drift (HB-004) rem
 
 Verdict: PASS
 
-Scope: uncommitted working tree under halftime/ on HEAD 78eb36d. Money math spot-verified by re-executing the transcribed algorithms in a JS runtime: totalPnl 752+20=772 (+$7.72), exposure 11355+3175=14530 ($145.30), implied 71/29 width 71, converter vectors correct.
+Scope: uncommitted working tree at the repository root on HEAD 78eb36d. Money math spot-verified by re-executing the transcribed algorithms in a JS runtime: totalPnl 752+20=772 (+$7.72), exposure 11355+3175=14530 ($145.30), implied 71/29 width 71, converter vectors correct.
 
 | Severity | File:Line | Issue | Fix |
 |----------|-----------|-------|-----|
@@ -178,7 +178,7 @@ Patterns: dollar-formatter duplication flagged in Phase 2 and 5c recurred a thir
 
 Verdict: PASS
 
-Scope: uncommitted working tree under halftime/ on HEAD 8daf857 (programs/, Anchor.toml, Cargo*, target/, rust-toolchain.toml excluded as Phase 5e). tsc clean, 145/145 vitest, build green, site 11/11, and the visual probe are orchestrator-reported and were not spot-verified (review session has no shell). Money and percent math spot-verified by re-executing the transcribed algorithms in a JS runtime: all three moneyline triples and totals sum to 10000, pct() renders 5400/2600/2000 as 54%/26%/20% and 5100/4900 as 51%/49% matching the probe, and every season record satisfies wins+draws+losses = 14 and points = 3*wins+draws.
+Scope: uncommitted working tree at the repository root on HEAD 8daf857 (programs/, Anchor.toml, Cargo*, target/, rust-toolchain.toml excluded as Phase 5e). tsc clean, 145/145 vitest, build green, site 11/11, and the visual probe are orchestrator-reported and were not spot-verified (review session has no shell). Money and percent math spot-verified by re-executing the transcribed algorithms in a JS runtime: all three moneyline triples and totals sum to 10000, pct() renders 5400/2600/2000 as 54%/26%/20% and 5100/4900 as 51%/49% matching the probe, and every season record satisfies wins+draws+losses = 14 and points = 3*wins+draws.
 
 | Severity | File:Line | Issue | Fix |
 |----------|-----------|-------|-----|
@@ -193,7 +193,7 @@ Patterns: nested optional fields added to a copied fixture shape need both the c
 
 ## 2026-12-01 - Phase 5e: Anchor resolution program + client + verify UI review
 
-Scope: uncommitted working tree under halftime/ on HEAD 4c31011 (programs/resolution_record, scripts/append-anchor-record.ts, fixtures/anchor-proof.json, src/solana/anchorRecord.ts, src/ui/VerifyCard.tsx, src/solana/__tests__/anchorRecord.test.ts). Verdict: PASS. Discriminators spot-verified with an independent pure-JS SHA-256 (initialize afaf6d1f0d989bed, append_record 4aa93e1b2f205f4c, matching the writer's sha256("global:<name>")[:8] construction); the 80-byte decode path re-executed against a canned buffer (zero authority renders as 111...1 equal to the writer's ZERO_PUBLIC_KEY, count 1 little-endian, hash prefix 63ca); program_autofixer returned zero issues. Devnet RPC fetch was denied in the review runtime, so on-chain state is not spot-verified here and rests on the orchestrator's independent curl decode and the successful writer run.
+Scope: uncommitted working tree at the repository root on HEAD 4c31011 (programs/resolution_record, scripts/append-anchor-record.ts, fixtures/anchor-proof.json, src/solana/anchorRecord.ts, src/ui/VerifyCard.tsx, src/solana/__tests__/anchorRecord.test.ts). Verdict: PASS. Discriminators spot-verified with an independent pure-JS SHA-256 (initialize afaf6d1f0d989bed, append_record 4aa93e1b2f205f4c, matching the writer's sha256("global:<name>")[:8] construction); the 80-byte decode path re-executed against a canned buffer (zero authority renders as 111...1 equal to the writer's ZERO_PUBLIC_KEY, count 1 little-endian, hash prefix 63ca); program_autofixer returned zero issues. Devnet RPC fetch was denied in the review runtime, so on-chain state is not spot-verified here and rests on the orchestrator's independent curl decode and the successful writer run.
 
 | Severity | File:Line | Issue | Fix |
 |----------|-----------|-------|-----|
@@ -218,7 +218,7 @@ Passes: stat-bar root cause (circular % width fixed by flex:1 1 auto), chart fil
 
 ## 2026-12-07 - Unreviewed Wave Notice (Commits 3816118 through 072c734)
 
-Scope: Dec 3 to 7 additions (`halftime/api/*`, `liveClient.ts`, `espnBoard.ts`, `espnStatsClient.ts`, `polymarketDiscovery.ts`, `polymarketPositions.ts`, `csvImport.ts`, `useLivePolling.ts`, `heliusPositions.ts`, `heliusWs.ts`, `FeedStatusBar.tsx`, `LiveSoccerBoard.tsx`, `ImportPositionsPanel.tsx`, `OnChainHoldings.tsx`, `SearchFilterBar.tsx`, `ForecastsTicker.tsx`, `ToastStack.tsx`, `GlassCursor.tsx`, `hud.css`, and the Liquid Glass 3-column bento layout updates).
+Scope: Dec 3 to 7 additions (`api/*`, `liveClient.ts`, `espnBoard.ts`, `espnStatsClient.ts`, `polymarketDiscovery.ts`, `polymarketPositions.ts`, `csvImport.ts`, `useLivePolling.ts`, `heliusPositions.ts`, `heliusWs.ts`, `FeedStatusBar.tsx`, `LiveSoccerBoard.tsx`, `ImportPositionsPanel.tsx`, `OnChainHoldings.tsx`, `SearchFilterBar.tsx`, `ForecastsTicker.tsx`, `ToastStack.tsx`, `GlassCursor.tsx`, `hud.css`, and the Liquid Glass 3-column bento layout updates).
 
 Status: NOT YET REVIEWED by a formal `04-code-reviewer` pass.
 
@@ -227,3 +227,19 @@ Pre-submission smoke-check checklist before Dec 8 4:00pm ET:
 1. Verify `https://halftime-kris-74da.vercel.app` loads cleanly with 0 console errors and 0 page errors in both Demo Slate and Live Soccer Board views.
 2. Verify Vercel serverless proxy fallback behavior when `HELIUS_API_KEY` or `JUPITER_API_KEY` is absent or rate-limited (graceful fallback badge, no unhandled rejections).
 3. Verify mobile responsiveness (`390x844`) across the new `SearchFilterBar`, `FeedStatusBar`, `LiveSoccerBoard`, `FuturesRail`, and `ImportPositionsPanel` components.
+
+## 2026-12-07 - Phase 6: Stale-artifact and submission-hygiene inventory
+
+Verdict: FAIL at HEAD 2239a46, remediated in 2c420f4 (meta-docs moved into app root, stale probe scripts removed, gitignore hardened). Read-only inventory; evidence from tracked-set greps and reference sweeps.
+
+| Severity | Issue | Fix |
+|----------|-------|-----|
+| Must fix | README and architecture.md listed deleted capture-screenshots.mjs | Removed from both listings |
+| Must fix | PLAN.md demo script scheduled pm-AMM wow-moment; contradicts decisions.md section 1 (bounty dropped) | Superseded-by notes added |
+| Should fix | docs/tests.md linked uncommitted runtime screenshots under screenshots/test/ | Relabeled as runtime artifacts, gitignored |
+| Should fix | Generated test/capture PNGs not ignored in screenshots/ | screenshots/test/ and live-board-fullpage.png added to .gitignore |
+| Should fix | Tracked probe-cards*.mjs scratch files | git rm in 2c420f4 |
+| Should fix | No root README for GitHub landing | Resolved by re-root: product README becomes repo root README |
+| Nice to have | Root .gitignore lacked *.local, target/, keypair variants | Patterns merged into .gitignore (now repo root) |
+
+Recurring patterns: (1) scripts inventory drifting from reality in docs; (2) generated artifacts written into tracked directories without ignore rules.

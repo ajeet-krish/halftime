@@ -157,7 +157,3 @@ Run from the `halftime/` directory. Append `?static=1` to the URL to freeze the 
 - Dispute statistics: 0.38% dispute rate (BullpenBrief, 143,286 Polymarket markets) and 13.9% flip rate among disputed markets (polym.uk, 432 disputes). The older "33.5% flip" figure was not reproduced and is not used.
 - Devnet play money throughout. Read-only wallet, Halftime never signs a trade.
 - Not a venue, not custody, not compliance, not investment advice, not a betting recommendation, not available where prohibited. No claims about returns.
-
-## Made for Solana Perps and Prediction Markets Hackathon 2026
-
-Built Dec 1 to 7, 2026. Main track. Fixture-first, devnet only, play money. Aligned with the Solana Foundation Request for Startups "Game-day mode for prediction markets".

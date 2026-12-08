@@ -31,3 +31,11 @@ scripts/driver-keypair.json
 target/
 .anchor/
 test-ledger/
+
+# Generated screenshots (never commit judge-facing artifacts)
+screenshots/test/
+screenshots/live-board-fullpage.png
+
+# Key material (never commit private keys)
+*keypair*.json
+*.key

@@ -1,8 +1,10 @@
 # Halftime: Your Home for Sports Prediction Markets
 
-Prediction markets solved liquidity. They forgot match day. On a Saturday afternoon you hold six positions across three live matches, maybe on two venues, and no venue shows you the whole picture: each one shows its own slice, grouped by category, in pro-trader language. Meanwhile match stats live in a second window, scores in a third, and "who resolves this and how" is buried where nobody looks.
+Prediction markets solved liquidity. They forgot match day. On a Saturday afternoon you hold six positions across three live matches, maybe on two venues, and no venue shows you the big picture of a match: each one shows its own slice, grouped by category, in pro-trader language. Meanwhile you need player stats on a second window, match scores in a third, and "who resolves this and how" is buried.
 
-**Halftime is the centralized hub for sports prediction markets with comprehensive match stats.** One screen groups your positions under the matches you actually care about, puts the live score and your PnL side by side, and opens into a resolution panel that quotes the venue's own criteria verbatim and links to an on-chain record you can check yourself. Your home for all things sports: match stats, betting positions, futures, and discovery in one window, so you never need multiple tabs open again.
+**Halftime is the centralized hub for sports prediction markets with comprehensive match stats.** 
+
+One screen groups your positions under the matches you actually care about, puts the live score and your PnL side by side, and opens into a resolution panel that quotes the venue's own criteria verbatim and links to an on-chain record you can check yourself. Your home for all things sports: match stats, betting positions, futures, and discovery in one window, so you never need multiple tabs open again.
 
 ![Match Story expanded on Liverpool versus Brighton: cumulative xG chart, minute-by-minute events, possession and shots telemetry, held positions with live PnL, and the season table](screenshots/match-card-expanded.png)
 
@@ -12,7 +14,7 @@ Prediction markets solved liquidity. They forgot match day. On a Saturday aftern
 
 ## The product
 
-Halftime is a read-only game-day cockpit built as a response to three gaps in the market, and as the consumer experience the Solana Foundation asked for.
+Halftime is a read-only game-day cockpit built as a response to three gaps in the market.
 
 **Kalshi** gives you event markets and a pro-oriented cross-market PnL view. The portfolio is grouped the way a trader thinks: by series, by category, by ticker. A fan holding six positions across three Saturday matches has to mentally reassemble that into "how am I doing on the 3pm slate?". Match stats, if you want them, live somewhere else entirely.
 
@@ -28,7 +30,7 @@ Halftime sits on top of all three as the game-day layer they do not build:
 | Venue aggregation, cross-venue positions | Jupiter Prediction API |
 | Match grouping, live PnL, match stats, resolution transparency, provenance | Halftime (this project) |
 
-The positioning comes straight from the Solana Foundation Request for Startups: "Game-day mode for prediction markets" (Kyle Samani, Nov 9 2026). The ask is to "build a live game-day experience around the positions a fan already holds": a single view of those positions alongside the action, plus discovery that relates new markets to the fan's existing interests, as a polished experience built on top of trading and resolution infrastructure. Halftime is that experience. Prediction market primitives let teams concentrate on the experience around live events; fans managing many positions have a specific workflow that a general trading screen does not fully serve. We use existing onchain trading and resolution layers as the foundation, then focus the product on organizing positions and following live games:
+The goal was to build a live game-day experience around the positions a fan already holds: a single view of those positions alongside the action, plus discovery that relates new markets to the fan's existing interests, as a polished experience built on top of trading and resolution infrastructure. Prediction market primitives let teams concentrate on the experience around live events; fans managing many positions have a specific workflow that a general trading screen does not fully serve. Halftime uses existing onchain trading and resolution layers as the foundation, then focus the product on organizing positions and following live games:
 
 - Show open positions across games in one readable live view.
 - Connect market discovery to the games and positions a fan follows.
